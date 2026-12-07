@@ -22,7 +22,7 @@ jobs:
       - run: npx cap add android
       - name: App icon
         run: |
-          mkdir -p assets && cp icon.png assets/icon-only.png && cp icon.png assets/icon-foreground.png
+          mkdir -p assets && cp icon.png assets/icon-only.png && cp icon.png assets/icon-foreground.png && cp icon-bg.png assets/icon-background.png
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#1D4971' || echo "icon step skipped"
       - run: npx cap sync android
       - name: Build APK
