@@ -1,5 +1,6 @@
 {
   "appId": "vn.baixep.nhatky",
   "appName": "Nhật ký thi công",
-  "webDir": "www"
+  "webDir": "www",
+  "android": { "adjustMarginsForEdgeToEdge": "force" }
 }
