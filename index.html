@@ -80,6 +80,7 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);fon
 .queue{display:flex;align-items:center;gap:10px;padding:8px 12px;background:light-dark(#fff4dc,#3a2e12);color:var(--ink);font-size:14px;border-top:1px solid var(--line);flex:none}.queue:empty{display:none}.queue span{flex:1}.queue .btn{flex:none;min-height:38px}
 body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 .chip{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:16px;min-height:34px;padding:0 12px;font:500 14px Roboto,sans-serif;cursor:pointer;flex:none}
+.aiopt{display:block;width:100%;text-align:left;min-height:56px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:10px 14px;margin:0 0 8px;cursor:pointer;font:16px Roboto,system-ui,sans-serif}.aiopt b{display:block;font-weight:500}.aiopt span{font-size:13px;color:var(--mute)}.aiopt.on{border:2px solid var(--blue)}
 .fl{display:block;font-size:14px;margin:6px 0 10px}
 select,input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px Roboto,system-ui,sans-serif;padding:8px 10px;margin-top:6px}
 fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:6px 12px 12px}
@@ -158,6 +159,11 @@ legend{font-weight:500;padding:0 4px}.hint{font-size:13px;color:var(--mute);marg
     <button class="btn" type="submit">Lưu</button>
     <button class="btn o" type="button" id="setClose">Đóng</button>
   </form>
+</div></div>
+<div class="sheet" id="aiPick" role="dialog" aria-modal="true" aria-labelledby="ap"><div>
+  <h3 id="ap">Chọn AI đọc báo cáo</h3>
+  <div id="aiList"></div>
+  <button class="btn o" type="button" id="aiPickClose">Đóng</button>
 </div></div>
 <div class="sheet" id="confirmNew" role="dialog" aria-modal="true" aria-labelledby="cn"><div>
   <h3 id="cn">Bắt đầu báo cáo ngày mới?</h3>
@@ -802,10 +808,21 @@ function openSettings() {
 }
 $("setBtn").onclick = openSettings;
 $("aiChip").onclick = () => {
-  const order = Object.keys(AIS), ready = order.filter(k => (CFG.keys[k] || "").trim());
-  if (ready.length < 2) { openSettings(); return; }
-  CFG.ai = ready[(ready.indexOf(CFG.ai) + 1) % ready.length]; saveCfg(); aiLabel();
+  const box = $("aiList"); box.textContent = "";
+  for (const k of Object.keys(AIS)) {
+    const has = !!(CFG.keys[k] || "").trim();
+    const btn = el("button", "aiopt" + (k === CFG.ai ? " on" : ""));
+    btn.type = "button";
+    btn.append(el("b", null, AIS[k].name), el("span", null, (AIS[k].free ? "Miễn phí" : "Trả phí theo lượt") + " · " + (has ? "đã có khóa" : "chưa có khóa, bấm để nhập")));
+    btn.onclick = () => {
+      CFG.ai = k; saveCfg(); aiLabel(); $("aiPick").classList.remove("on");
+      if (!has) openSettings();
+    };
+    box.append(btn);
+  }
+  $("aiPick").classList.add("on");
 };
+$("aiPickClose").onclick = () => $("aiPick").classList.remove("on");
 $("setForm").onsubmit = e => {
   e.preventDefault(); const f = e.target;
   for (const k in AIS) { CFG.keys[k] = f["key_" + k].value.trim(); CFG.models[k] = f["model_" + k].value.trim(); }
