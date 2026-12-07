@@ -167,6 +167,7 @@ main=main.replace('Sao chép nguyên văn tin nhắn của nhà thầu và gửi
 exec(open(A+'patch2.py',encoding='utf-8').read())
 exec(open(A+'patch3.py',encoding='utf-8').read())
 exec(open(A+'patch4.py',encoding='utf-8').read())
+exec(open(A+'patch5.py',encoding='utf-8').read())
 os.makedirs(OUT,exist_ok=True)
 open(OUT+'/index.html','w',encoding='utf-8').write(head+body+'<script>\n'+builder+main+'</script>\n</body></html>')
 print('exceljs.min.js giữ nguyên trong www/')

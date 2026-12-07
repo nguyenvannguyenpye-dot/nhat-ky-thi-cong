@@ -123,7 +123,7 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 .ail{display:flex;flex-direction:column;gap:8px;margin:10px 0}
 .ail label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
 .ail label.on{border-color:var(--blue);background:light-dark(#eef5ff,#13233a)}
-.ail input{margin-top:3px;accent-color:var(--blue)}.ail b{display:block;font-weight:500}.ail small{color:var(--mute);font-size:13px}
+.ail input{flex:none;width:18px;height:18px;margin-top:3px;accent-color:var(--blue)}.ail b{display:block;font-weight:500}.ail small{color:var(--mute);font-size:13px}
 .aik{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute);margin-top:6px}
 .aik input{font:15px Roboto,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .ain{min-height:20px;font-size:14px;margin:8px 0}.ain.ok{color:#1a8f4a}.ain.err{color:#d93025}
@@ -153,10 +153,9 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 <div class="sheet" id="help" role="dialog" aria-modal="true" aria-labelledby="hh"><div>
   <h3 id="hh">Cách dùng</h3>
   <ol>
-    <li>Dán báo cáo nhà thầu vào ô <b>Tin nhắn</b>, thêm ảnh, bấm gửi.</li>
-    <li>App mở bảng chia sẻ: chọn <b>Gemini, ChatGPT hoặc Claude</b> (app có sẵn trên máy), bấm gửi trong app AI.</li>
-    <li>AI trả lời xong, bấm <b>Sao chép</b> câu trả lời rồi quay lại app. App tự tạo file Excel (không được thì bấm <b>Dán kết quả</b>).</li>
-    <li>Muốn bỏ luôn bước chuyển app: bấm nút <b>AI trên máy</b> ở trên, chọn Gemini/Groq/OpenRouter và dán khóa miễn phí một lần, sau đó app tự đọc ngầm.</li>
+    <li>Lần đầu: bấm nút <b>Chọn AI</b> ở trên, chọn <b>Gemini</b> (khóa miễn phí), <b>ChatGPT</b> hoặc <b>Claude</b> (trả phí theo lượt). Bấm <b>Lấy khóa</b>, sao chép khóa, dán vào rồi bấm <b>Lưu và thử</b>.</li>
+    <li>Hằng ngày: dán báo cáo nhà thầu vào ô <b>Tin nhắn</b>, thêm ảnh, bấm gửi. App tự nhờ AI đọc và gửi lại file Excel.</li>
+    <li>AI lỗi hoặc hết lượt: app hiện lệnh để bạn gửi tay sang app AI trên máy, sao chép câu trả lời rồi quay lại (hoặc bấm <b>Dán kết quả</b>).</li>
     <li>Bấm biểu tượng ảnh để thêm ảnh hiện trường (tối đa 6 ảnh, xếp theo giờ chụp). Bấm × để bỏ ảnh sai, + để thêm. Đổi ảnh sau khi có file thì bấm <b>Cập nhật file</b>.</li>
     <li>Bấm nút <b>Chuyển tiếp</b> để gửi qua Zalo, Drive, Messenger… Nút <b>Tải về</b> lưu vào thư mục Documents.</li>
     <li>Muốn sửa nội dung thì nhắn tiếp như “HM09 là 18 người”, app soạn lệnh đính chính để gửi lại AI.</li>
@@ -167,7 +166,7 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 </div></div>
 <div class="sheet" id="aiSheet" role="dialog" aria-modal="true" aria-labelledby="ah"><div>
   <h3 id="ah">Chọn AI đọc báo cáo</h3>
-  <p class="aim">Chọn một AI và dán khóa miễn phí một lần. Sau đó bạn chỉ cần dán báo cáo và gửi, app tự đọc và xuất file Excel.</p>
+  <p class="aim">Chọn một AI và dán khóa một lần (Gemini miễn phí). Sau đó bạn chỉ cần dán báo cáo và gửi, app tự đọc và xuất file Excel.</p>
   <div id="aiList" class="ail"></div>
   <label class="aik">Khóa API <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Dán khóa vào đây"></label>
   <a id="aiGet" class="lk" target="_blank" rel="noopener">Lấy khóa miễn phí</a>
@@ -425,7 +424,7 @@ function render() {
   log.textContent = "";
   if (!S.msgs.length) {
     const w = el("div", "welcome"); w.append(el("div", "av", "NK"), el("b", null, "Dán báo cáo thi công từ Zalo"));
-    w.append(document.createTextNode("Dán tin nhắn của nhà thầu vào đây, thêm ảnh hiện trường rồi gửi. App chuyển báo cáo sang app AI trên máy (Gemini, ChatGPT, Claude), bạn sao chép câu trả lời rồi quay lại, app tự điền mẫu, gán ảnh và gửi file Excel."));
+    w.append(document.createTextNode("Dán tin nhắn của nhà thầu vào đây, thêm ảnh hiện trường rồi gửi. App tự nhờ AI bạn chọn (nút “Chọn AI” ở trên: Gemini, ChatGPT, Claude) đọc báo cáo, điền mẫu, gán ảnh và gửi lại file Excel."));
     log.append(w);
   }
   let lastDay = "";
@@ -861,10 +860,10 @@ msg.addEventListener("input", () => { grow(); updSend(); try { localStorage.setI
 msg.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } });
 // ---------- AI chạy ngầm ----------
 const AIS = {
-  device: { name: "AI trên máy", sub: "Dùng app Gemini, ChatGPT hoặc Claude có sẵn trên điện thoại · không cần khóa", get: "" },
-  gemini: { name: "Gemini", sub: "Google · nhanh, đọc tiếng Việt tốt (khuyên dùng)", get: "https://aistudio.google.com/apikey" },
-  groq: { name: "Groq", sub: "Rất nhanh · mô hình Llama / GPT-OSS", get: "https://console.groq.com/keys" },
-  openrouter: { name: "OpenRouter", sub: "Nhiều mô hình miễn phí, có lúc chậm", get: "https://openrouter.ai/keys" }
+  gemini: { name: "Gemini", sub: "Google · khóa MIỄN PHÍ, không cần thẻ (khuyên dùng)", get: "https://aistudio.google.com/apikey" },
+  openai: { name: "ChatGPT", sub: "OpenAI · trả phí theo lượt, phải nạp tiền trước", get: "https://platform.openai.com/api-keys" },
+  claude: { name: "Claude", sub: "Anthropic · trả phí theo lượt, phải nạp tiền trước", get: "https://console.anthropic.com/settings/keys" },
+  device: { name: "AI trên máy", sub: "Không cần khóa: chuyển sang app Gemini/ChatGPT/Claude, sao chép câu trả lời rồi quay lại", get: "" }
 };
 let AI = { p: "", keys: {}, models: {} };
 try { AI = Object.assign(AI, JSON.parse(localStorage.getItem("nk-ai") || "{}")); } catch (e) {}
@@ -891,18 +890,24 @@ async function models(p, key) {
     if (!list.length) throw new Error("Khóa đúng nhưng không thấy mô hình Flash miễn phí.");
     return list.slice(0, 4);
   }
-  if (p === "groq") {
-    const r = await http("GET", "https://api.groq.com/openai/v1/models", { Authorization: "Bearer " + key });
+  const num = s => (s.match(/\d+(\.\d+)?/g) || []).map(Number);
+  const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (y[i] || 0) - (x[i] || 0); if (d) return d; } return 0; };
+  if (p === "openai") {
+    const r = await http("GET", "https://api.openai.com/v1/models", { Authorization: "Bearer " + key });
     if (r.status !== 200) throw new Error(errMsg(r));
-    const ids = (r.data.data || []).map(m => m.id);
-    const pref = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "meta-llama/llama-4-maverick-17b-128e-instruct"];
-    const list = pref.filter(x => ids.includes(x)).concat(ids.filter(x => /70b|120b|maverick|qwen|kimi/i.test(x) && !pref.includes(x) && !/whisper|guard|tts/i.test(x)));
-    if (!list.length) throw new Error("Không thấy mô hình phù hợp trên Groq.");
-    return list.slice(0, 4);
+    const ids = (r.data.data || []).map(m => m.id).filter(x => /^gpt-\d/.test(x) && !/audio|realtime|image|search|transcribe|tts|codex|instruct|nano|pro|chat-latest|\d{4}-\d\d-\d\d/.test(x));
+    const score = x => /mini/.test(x) ? 0 : 1;
+    const list = ids.sort((a, b) => score(a) - score(b) || newer(a, b));
+    if (!list.length) throw new Error("Khóa đúng nhưng không thấy mô hình GPT dùng được.");
+    return list.slice(0, 3);
   }
-  const r = await http("GET", "https://openrouter.ai/api/v1/key", { Authorization: "Bearer " + key });
+  const r = await http("GET", "https://api.anthropic.com/v1/models?limit=100", { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" });
   if (r.status !== 200) throw new Error(errMsg(r));
-  return ["openrouter/free", "openai/gpt-oss-20b:free"];
+  const ids = (r.data.data || []).map(m => m.id);
+  const score = x => /sonnet/.test(x) ? 0 : /haiku/.test(x) ? 1 : 2;
+  const list = ids.filter(x => /sonnet|haiku/.test(x)).sort((a, b) => score(a) - score(b) || newer(a, b));
+  if (!list.length) throw new Error("Khóa đúng nhưng không thấy mô hình Claude.");
+  return list.slice(0, 3);
 }
 async function callModel(p, key, model, prompt) {
   if (p === "gemini") {
@@ -911,13 +916,14 @@ async function callModel(p, key, model, prompt) {
     const parts = (((r.data.candidates || [])[0] || {}).content || {}).parts || [];
     return parts.filter(x => !x.thought).map(x => x.text || "").join("");
   }
-  const url = p === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions";
-  const body = { model, temperature: 0.2, messages: [{ role: "user", content: prompt }] };
-  if (p === "groq") body.response_format = { type: "json_object" };
-  const r = await http("POST", url, { Authorization: "Bearer " + key, "X-Title": "Nhat ky thi cong" }, body);
+  if (p === "claude") {
+    const r = await http("POST", "https://api.anthropic.com/v1/messages", { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, { model, max_tokens: 8000, messages: [{ role: "user", content: prompt }] });
+    if (r.status !== 200) { const e = new Error(errMsg(r)); e.status = r.status; throw e; }
+    return (r.data.content || []).filter(x => x.type === "text").map(x => x.text).join("");
+  }
+  const r = await http("POST", "https://api.openai.com/v1/chat/completions", { Authorization: "Bearer " + key }, { model, messages: [{ role: "user", content: prompt }], response_format: { type: "json_object" } });
   if (r.status !== 200) { const e = new Error(errMsg(r)); e.status = r.status; throw e; }
-  const m = ((r.data.choices || [])[0] || {}).message || {};
-  return m.content || m.reasoning || "";
+  return (((r.data.choices || [])[0] || {}).message || {}).content || "";
 }
 async function runAI(prompt) {
   const p = AI.p, key = AI.keys[p];
@@ -931,11 +937,11 @@ async function runAI(prompt) {
   if (last && last.status === 404) { AI.models[p] = null; saveAI(); }
   throw last || new Error("Không gọi được AI");
 }
-function aiLabel() { $("aiBtn").textContent = AI.p && AI.p !== "device" && AI.keys[AI.p] ? AIS[AI.p].name : "AI máy"; }
+function aiLabel() { $("aiBtn").textContent = AI.p && AI.p !== "device" && AI.keys[AI.p] ? AIS[AI.p].name : AI.p === "device" ? "AI máy" : "Chọn AI"; }
 const useKeyAI = () => AI.p && AI.p !== "device" && AI.keys[AI.p];
 let aiPick = "";
 function openAI(note) {
-  aiPick = aiPick || AI.p || "device";
+  aiPick = aiPick || AI.p || "gemini";
   const list = $("aiList"); list.textContent = "";
   for (const [id, a] of Object.entries(AIS)) {
     const l = el("label", id === aiPick ? "on" : null), r = el("input"); r.type = "radio"; r.name = "aip"; r.checked = id === aiPick;
@@ -944,7 +950,7 @@ function openAI(note) {
     const t = el("div"); t.append(el("b", null, a.name + (AI.keys[id] ? " · đã có khóa" : "")), el("small", null, a.sub));
     l.append(r, t); list.append(l);
   }
-  $("aiKey").value = AI.keys[aiPick] || ""; $("aiGet").href = AIS[aiPick].get; $("aiGet").textContent = "Lấy khóa miễn phí của " + AIS[aiPick].name + " ↗";
+  $("aiKey").value = AI.keys[aiPick] || ""; $("aiGet").href = AIS[aiPick].get; $("aiGet").textContent = "Lấy khóa " + (aiPick === "gemini" ? "miễn phí " : "") + "của " + AIS[aiPick].name + " ↗";
   const dev = aiPick === "device"; $("aiKey").parentElement.hidden = dev; $("aiGet").hidden = dev; $("aiSave").textContent = dev ? "Dùng AI trên máy" : "Lưu và thử";
   const n = $("aiNote"); n.className = "ain"; n.textContent = note || (dev ? "Gửi báo cáo xong, app mở bảng chia sẻ: chọn Gemini, ChatGPT hoặc Claude, bấm gửi trong app AI, bấm Sao chép câu trả lời rồi quay lại đây. App tự tạo file." : "");
   $("aiSheet").classList.add("on");
@@ -972,7 +978,11 @@ async function send() {
   if (looksJSON(t)) { push({ role: "me", kind: "text", text: t.length > 400 ? "📋 Kết quả AI (" + t.length + " ký tự)" : t }); handleResult(t); return; }
   push({ role: "me", kind: "text", text: t });
   const prompt = buildPrompt([t]);
-  if (!useKeyAI()) { const pm = push({ role: "bot", kind: "prompt", prompt, dev: true }); shareToAI(pm); return; }
+  if (!useKeyAI()) {
+    if (AI.p === "device") { const pm = push({ role: "bot", kind: "prompt", prompt, dev: true }); shareToAI(pm); return; }
+    push({ role: "bot", kind: "text", text: "Bạn chưa dán khóa AI. Bấm nút “Chọn AI” ở trên, chọn Gemini (miễn phí), ChatGPT hoặc Claude và dán khóa một lần. Tạm thời bạn có thể dùng lệnh dưới đây với app AI trên máy." });
+    push({ role: "bot", kind: "prompt", prompt }); openAI(); return;
+  }
   busy = true; updSend();
   const tm = push({ role: "bot", kind: "typing", text: AIS[AI.p].name + " đang đọc báo cáo…" });
   try {
@@ -982,7 +992,7 @@ async function send() {
   } catch (e) {
     S.msgs = S.msgs.filter(m => m !== tm);
     const s = e && e.status, m = e && e.message || "lỗi";
-    const why = navigator.onLine === false ? "Máy đang mất mạng." : s === 429 ? "AI đang quá giới hạn miễn phí, thử lại sau ít phút hoặc chọn AI khác." : s === 400 || s === 401 || s === 403 ? "Khóa AI không dùng được (" + m + "). Bấm “Chọn AI” để kiểm tra khóa." : "Lỗi: " + m;
+    const why = navigator.onLine === false ? "Máy đang mất mạng." : s === 429 ? "AI đang quá giới hạn (hết lượt miễn phí hoặc hết tiền nạp), thử lại sau ít phút hoặc chọn AI khác." : s === 400 || s === 401 || s === 403 ? "Khóa AI không dùng được (" + m + "). Bấm “Chọn AI” để kiểm tra khóa." : "Lỗi: " + m;
     push({ role: "bot", kind: "text", text: "Chưa đọc được báo cáo. " + why + " Bấm gửi lại tin, hoặc dùng lệnh dưới đây với AI khác." });
     push({ role: "bot", kind: "prompt", prompt });
   } finally { busy = false; save(); render(); updSend(); }
