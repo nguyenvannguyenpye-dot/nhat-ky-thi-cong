@@ -148,7 +148,7 @@ legend{font-weight:500;padding:0 4px}.hint{font-size:13px;color:var(--mute);marg
       <input name="key_gemini" type="password" placeholder="Khóa Gemini (AIza…)" aria-label="Khóa Gemini">
       <input name="model_gemini" placeholder="" aria-label="Mô hình Gemini"></fieldset>
     <fieldset><legend>GPT · miễn phí qua OpenRouter</legend>
-      <p class="hint">Lấy khóa tại <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. Mặc định dùng gpt-oss-120b miễn phí của OpenAI. Nếu nhập khóa OpenAI (sk-…) thì gọi thẳng OpenAI, có tính phí.</p>
+      <p class="hint">Lấy khóa tại <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. Mặc định dùng gpt-oss-20b miễn phí của OpenAI; nếu mô hình đó hết suất miễn phí, app tự chuyển sang mô hình miễn phí khác của OpenRouter (không bao giờ tự dùng bản trả phí). Nếu nhập khóa OpenAI (sk-…) thì gọi thẳng OpenAI, có tính phí.</p>
       <input name="key_gpt" type="password" placeholder="Khóa OpenRouter (sk-or-…)" aria-label="Khóa GPT">
       <input name="model_gpt" placeholder="" aria-label="Mô hình GPT"></fieldset>
     <fieldset><legend>Claude · trả phí theo lượt</legend>
@@ -638,13 +638,14 @@ function norm(d) {
 let ctl = null, busy = false;
 const AIS = {
   gemini: { name: "Gemini", free: true, model: "gemini-flash-latest", keyUrl: "https://aistudio.google.com/apikey" },
-  gpt: { name: "GPT", free: true, model: "openai/gpt-oss-120b:free", keyUrl: "https://openrouter.ai/keys" },
+  gpt: { name: "GPT", free: true, model: "openai/gpt-oss-20b:free", keyUrl: "https://openrouter.ai/keys" },
   claude: { name: "Claude", free: false, model: "claude-sonnet-5-5", keyUrl: "https://console.anthropic.com/settings/keys" }
 };
 let CFG = { ai: "gemini", keys: {}, models: {} };
 try { const c = JSON.parse(localStorage.getItem("nk-cfg") || "null"); if (c) CFG = Object.assign(CFG, c); } catch (e) {}
 const saveCfg = () => { try { localStorage.setItem("nk-cfg", JSON.stringify(CFG)); } catch (e) {} };
 const model = id => (CFG.models[id] || "").trim() || AIS[id].model;
+let lastModel = "";
 function aiErr(code, message) { const e = new Error(message); e.code = code; return e; }
 async function http(url, opt, signal) {
   let r;
@@ -657,23 +658,59 @@ async function http(url, opt, signal) {
   }
   return j;
 }
+const cleanKey = k => String(k || "").replace(/[\s\u200B-\u200D\uFEFF"'`]/g, "");
+function keyHint(id, key) {
+  if (!key) return "";
+  if (id === "gemini" && /^sk-/.test(key)) return "Ô Gemini đang chứa khóa OpenRouter/OpenAI (sk-…). Khóa Gemini lấy ở aistudio.google.com/apikey, thường bắt đầu bằng AIza.";
+  if (id === "gpt" && /^AIza/.test(key)) return "Ô GPT đang chứa khóa Gemini (AIza…). Khóa OpenRouter bắt đầu bằng sk-or-.";
+  if (id === "claude" && !/^sk-ant-/.test(key)) return "Khóa Claude thường bắt đầu bằng sk-ant-.";
+  return "";
+}
+const GPT_FREE = ["openai/gpt-oss-20b:free", "openrouter/free"];
 async function callAI(id, prompt, signal) {
-  const key = (CFG.keys[id] || "").trim();
+  const key = cleanKey(CFG.keys[id]);
   if (!key) throw aiErr("nokey", `Chưa nhập khóa ${AIS[id].name}.`);
   if (id === "gemini") {
-    const j = await http(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model(id))}:generateContent`, {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } })
-    }, signal);
-    return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || "").join("");
+    const hint = keyHint(id, key); if (hint) throw aiErr("key", hint);
+    const models = [...new Set([model(id), "gemini-flash-latest", "gemini-flash-lite-latest"])];
+    let last;
+    for (const m of models) {
+      try {
+        const j = await http(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } })
+        }, signal);
+        lastModel = m;
+        return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || "").join("");
+      } catch (e) {
+        if (/API.?key|API_KEY_INVALID|PERMISSION_DENIED/i.test(e.message)) throw aiErr("key", "Google báo khóa Gemini không hợp lệ. Mở aistudio.google.com/apikey, bấm nút sao chép cạnh khóa (bắt đầu bằng AIza…), rồi dán lại vào ô Gemini.");
+        if (e.code === "cancelled" || e.code === "network") throw e;
+        last = e; if (!/^(404|400)/.test(e.message)) throw e;
+      }
+    }
+    throw last;
   }
   if (id === "gpt") {
+    const hint = keyHint(id, key); if (hint) throw aiErr("key", hint);
     const official = key.startsWith("sk-") && !key.startsWith("sk-or-");
-    const j = await http(official ? "https://api.openai.com/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST", headers: Object.assign({ "Content-Type": "application/json", Authorization: "Bearer " + key }, official ? {} : { "X-Title": "Nhat ky thi cong" }),
-      body: JSON.stringify({ model: official && model(id).includes("/") ? "gpt-4.1-mini" : model(id), messages: [{ role: "user", content: prompt }], temperature: 0.2 })
-    }, signal);
-    return j.choices?.[0]?.message?.content || "";
+    const own = (CFG.models.gpt || "").trim();
+    const list = official ? [own && !own.includes("/") ? own : "gpt-4.1-mini"] : [...new Set([own, ...GPT_FREE].filter(Boolean))];
+    let last;
+    for (const m of list) {
+      try {
+        const j = await http(official ? "https://api.openai.com/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST", headers: Object.assign({ "Content-Type": "application/json", Authorization: "Bearer " + key }, official ? {} : { "X-Title": "Nhat ky thi cong" }),
+          body: JSON.stringify({ model: m, messages: [{ role: "user", content: prompt }], temperature: 0.2 })
+        }, signal);
+        lastModel = j.model || m;
+        return j.choices?.[0]?.message?.content || "";
+      } catch (e) {
+        if (e.code === "key") throw aiErr("key", "OpenRouter báo khóa không hợp lệ. Mở openrouter.ai/keys, tạo khóa mới (bắt đầu bằng sk-or-) và dán lại vào ô GPT.");
+        if (e.code === "cancelled" || e.code === "network") throw e;
+        last = e; if (!/^(404|400|402|429)/.test(e.message)) throw e;
+      }
+    }
+    throw last;
   }
   const j = await http("https://api.anthropic.com/v1/messages", {
     method: "POST", headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
@@ -692,7 +729,7 @@ function parseJSON(t) {
 async function ask() {
   const ai = CFG.ai;
   if (!(CFG.keys[ai] || "").trim()) { push({ role: "bot", kind: "text", text: `Chưa có khóa ${AIS[ai].name}. Bấm biểu tượng bánh răng ở trên để nhập khóa (làm một lần).` }); openSettings(); return; }
-  busy = true; updSend();
+  busy = true; updSend(); lastModel = "";
   const tm = push({ role: "bot", kind: "typing", text: `${AIS[ai].name} đang soạn nhật ký…` });
   const now = new Date();
   let prompt = RULES + `\n\nHôm nay là ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}.`;
@@ -712,7 +749,7 @@ async function ask() {
       const isNew = !S.cur || S.cur.ngay !== data.ngay;
       if (isNew && S.cur) S.photoIds = S.photoIds.filter(id => !photos[id] || !photos[id].exif || dayISO(photos[id].time) === data.ngay);
       S.cur = data; S.pending = []; S.msgs.forEach(m => { if (m.queued) m.queued = false; });
-      push({ role: "bot", kind: "card", data, notes: res.tom_tat || {}, question: q, edit: !isNew, ai: AIS[ai].name });
+      push({ role: "bot", kind: "card", data, notes: res.tom_tat || {}, question: q, edit: !isNew, ai: AIS[ai].name + (lastModel && ai === "gpt" ? " (" + lastModel.replace(/^.*\//, "") + ")" : "") });
     }
   } catch (e) {
     S.msgs = S.msgs.filter(m => m !== tm);
@@ -720,7 +757,7 @@ async function ask() {
     const others = Object.keys(AIS).filter(k => k !== ai && (CFG.keys[k] || "").trim()).map(k => AIS[k].name);
     const alt = others.length ? ` Có thể đổi sang ${others.join(" hoặc ")} (bấm tên AI ở trên) rồi bấm “Xử lý ngay”.` : "";
     const t = c === "cancelled" ? "Đã dừng. Tin vẫn được giữ, bấm “Xử lý ngay” khi muốn chạy lại."
-      : c === "nokey" || c === "key" ? `Khóa ${AIS[ai].name} sai hoặc hết hiệu lực (${e.message}). Kiểm tra lại trong phần cài đặt.`
+      : c === "nokey" || c === "key" ? e.message + " (bấm bánh răng ở trên để sửa)"
       : c === "quota" ? `${AIS[ai].name} báo hết lượt miễn phí tạm thời (${e.message}).` + (alt || " Đợi vài phút rồi bấm “Xử lý ngay”.")
       : c === "invalid_json" ? `${AIS[ai].name} trả kết quả sai định dạng. Bấm “Xử lý ngay” để thử lại.` + alt
       : c === "api" ? `${AIS[ai].name} báo lỗi: ${e.message}.` + alt
@@ -825,7 +862,9 @@ $("aiChip").onclick = () => {
 $("aiPickClose").onclick = () => $("aiPick").classList.remove("on");
 $("setForm").onsubmit = e => {
   e.preventDefault(); const f = e.target;
-  for (const k in AIS) { CFG.keys[k] = f["key_" + k].value.trim(); CFG.models[k] = f["model_" + k].value.trim(); }
+  for (const k in AIS) { CFG.keys[k] = cleanKey(f["key_" + k].value); CFG.models[k] = f["model_" + k].value.trim(); }
+  const hints = Object.keys(AIS).map(k => keyHint(k, CFG.keys[k])).filter(Boolean);
+  if (hints.length) push({ role: "bot", kind: "text", text: hints.join("\n") });
   CFG.ai = f.ai.value; saveCfg(); aiLabel(); $("settings").classList.remove("on");
 };
 $("setClose").onclick = () => $("settings").classList.remove("on");
