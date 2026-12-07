@@ -897,7 +897,8 @@ async function models(p, key) {
     if (r.status !== 200) throw new Error(errMsg(r));
     const ids = (r.data.data || []).map(m => m.id).filter(x => /^gpt-\d/.test(x) && !/audio|realtime|image|search|transcribe|tts|codex|instruct|nano|pro|chat-latest|\d{4}-\d\d-\d\d/.test(x));
     const score = x => /mini/.test(x) ? 0 : 1;
-    const list = ids.sort((a, b) => score(a) - score(b) || newer(a, b));
+    let list = ids.sort((a, b) => score(a) - score(b) || newer(a, b));
+    if (!list.length) list = (r.data.data || []).map(m => m.id).filter(x => /^(gpt|sol|terra|luna|o\d)/i.test(x) && !/audio|realtime|image|search|transcribe|tts|embed|moderation|whisper|dall|\d{4}-\d\d-\d\d/i.test(x)).sort((a, b) => (/mini|luna|terra/i.test(a) ? 0 : 1) - (/mini|luna|terra/i.test(b) ? 0 : 1) || newer(a, b));
     if (!list.length) throw new Error("Khóa đúng nhưng không thấy mô hình GPT dùng được.");
     return list.slice(0, 3);
   }
