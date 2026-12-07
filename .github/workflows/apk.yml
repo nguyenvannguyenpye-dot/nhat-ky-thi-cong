@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - run: npm install
+      - run: cp node_modules/@capacitor/core/dist/capacitor.js www/capacitor.js
       - run: npx cap add android
       - name: App icon
         run: |
