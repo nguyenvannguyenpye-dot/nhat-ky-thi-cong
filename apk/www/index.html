@@ -863,16 +863,17 @@ const AIS = {
   gemini: { name: "Gemini", sub: "Google · khóa MIỄN PHÍ, không cần thẻ (khuyên dùng)", get: "https://aistudio.google.com/apikey" },
   openai: { name: "ChatGPT", sub: "OpenAI · trả phí theo lượt, phải nạp tiền trước", get: "https://platform.openai.com/api-keys" },
   claude: { name: "Claude", sub: "Anthropic · trả phí theo lượt, phải nạp tiền trước", get: "https://console.anthropic.com/settings/keys" },
+  ollama: { name: "Máy chủ riêng", sub: "Ollama trên máy tính của bạn · miễn phí, không cần khóa (cần máy bật suốt)", get: "" },
   device: { name: "AI trên máy", sub: "Không cần khóa: chuyển sang app Gemini/ChatGPT/Claude, sao chép câu trả lời rồi quay lại", get: "" }
 };
 let AI = { p: "", keys: {}, models: {} };
 try { AI = Object.assign(AI, JSON.parse(localStorage.getItem("nk-ai") || "{}")); } catch (e) {}
 const saveAI = () => { try { localStorage.setItem("nk-ai", JSON.stringify(AI)); } catch (e) {} };
-const cleanKey = k => String(k || "").replace(/["'`\s]/g, "");
+const cleanKey = k => { let s = String(k || "").replace(/["'`\s]/g, ""); if (aiPick === "ollama" && s && !/^https?:\/\//i.test(s)) s = "https://" + s; return s; };
 const HttpN = P("CapacitorHttp");
 async function http(method, url, headers, body) {
   if (HttpN) {
-    const r = await HttpN.request({ method, url, headers: Object.assign({ "Content-Type": "application/json" }, headers), data: body, connectTimeout: 30000, readTimeout: 120000 });
+    const r = await HttpN.request({ method, url, headers: Object.assign({ "Content-Type": "application/json" }, headers), data: body, connectTimeout: 30000, readTimeout: 300000 });
     return { status: r.status, data: typeof r.data === "string" ? (() => { try { return JSON.parse(r.data); } catch (e) { return { raw: r.data }; } })() : r.data };
   }
   const r = await fetch(url, { method, headers: Object.assign({ "Content-Type": "application/json" }, headers), body: body ? JSON.stringify(body) : undefined });
@@ -889,6 +890,16 @@ async function models(p, key) {
     const list = all.filter(n => score(n) < 9).sort((a, b) => score(a) - score(b) || b.localeCompare(a, "en", { numeric: true }));
     if (!list.length) throw new Error("Khóa đúng nhưng không thấy mô hình Flash miễn phí.");
     return list.slice(0, 4);
+  }
+  if (p === "ollama") {
+    const base = key.replace(/\/+$/, "");
+    const r = await http("GET", base + "/api/tags");
+    if (r.status !== 200) throw new Error("Không kết nối được máy chủ (" + errMsg(r) + ")");
+    const names = (r.data.models || []).map(m => m.name).filter(n => !/embed|vision|llava/i.test(n));
+    const score = n => /qwen/i.test(n) ? 0 : /gemma/i.test(n) ? 1 : /llama/i.test(n) ? 2 : 3;
+    const list = names.sort((a, b) => score(a) - score(b));
+    if (!list.length) throw new Error("Máy chủ chưa có mô hình nào. Chạy lệnh: ollama pull qwen2.5:7b");
+    return list.slice(0, 3);
   }
   const num = s => (s.match(/\d+(\.\d+)?/g) || []).map(Number);
   const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (y[i] || 0) - (x[i] || 0); if (d) return d; } return 0; };
@@ -916,6 +927,11 @@ async function callModel(p, key, model, prompt) {
     if (r.status !== 200) { const e = new Error(errMsg(r)); e.status = r.status; throw e; }
     const parts = (((r.data.candidates || [])[0] || {}).content || {}).parts || [];
     return parts.filter(x => !x.thought).map(x => x.text || "").join("");
+  }
+  if (p === "ollama") {
+    const r = await http("POST", key.replace(/\/+$/, "") + "/api/chat", {}, { model, messages: [{ role: "user", content: prompt }], format: "json", stream: false, options: { temperature: 0.2, num_ctx: 8192 } });
+    if (r.status !== 200) { const e = new Error(errMsg(r)); e.status = r.status >= 500 ? r.status : 0; throw e; }
+    return ((r.data || {}).message || {}).content || "";
   }
   if (p === "claude") {
     const r = await http("POST", "https://api.anthropic.com/v1/messages", { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, { model, max_tokens: 8000, messages: [{ role: "user", content: prompt }] });
@@ -952,7 +968,8 @@ function openAI(note) {
     l.append(r, t); list.append(l);
   }
   $("aiKey").value = AI.keys[aiPick] || ""; $("aiGet").href = AIS[aiPick].get; $("aiGet").textContent = "Lấy khóa " + (aiPick === "gemini" ? "miễn phí " : "") + "của " + AIS[aiPick].name + " ↗";
-  const dev = aiPick === "device"; $("aiKey").parentElement.hidden = dev; $("aiGet").hidden = dev; $("aiSave").textContent = dev ? "Dùng AI trên máy" : "Lưu và thử";
+  const dev = aiPick === "device", srv = aiPick === "ollama"; $("aiKey").parentElement.hidden = dev; $("aiGet").hidden = dev || srv;
+  $("aiKey").parentElement.firstChild.textContent = srv ? "Địa chỉ máy chủ " : "Khóa API "; $("aiKey").type = srv ? "url" : "password"; $("aiKey").placeholder = srv ? "https://….trycloudflare.com" : "Dán khóa vào đây"; $("aiSave").textContent = dev ? "Dùng AI trên máy" : "Lưu và thử";
   const n = $("aiNote"); n.className = "ain"; n.textContent = note || (dev ? "Gửi báo cáo xong, app mở bảng chia sẻ: chọn Gemini, ChatGPT hoặc Claude, bấm gửi trong app AI, bấm Sao chép câu trả lời rồi quay lại đây. App tự tạo file." : "");
   $("aiSheet").classList.add("on");
 }
@@ -961,7 +978,7 @@ $("aiClose").onclick = () => { aiPick = ""; $("aiSheet").classList.remove("on");
 $("aiSave").onclick = async () => {
   if (aiPick === "device") { AI.p = "device"; saveAI(); aiLabel(); aiPick = ""; $("aiSheet").classList.remove("on"); return; }
   const key = cleanKey($("aiKey").value), n = $("aiNote"), b = $("aiSave");
-  if (!key) { n.className = "ain err"; n.textContent = "Bạn chưa dán khóa."; return; }
+  if (!key) { n.className = "ain err"; n.textContent = (aiPick === "ollama" ? "Bạn chưa dán địa chỉ máy chủ." : "Bạn chưa dán khóa."); return; }
   b.disabled = true; n.className = "ain"; n.textContent = "Đang thử khóa…";
   try {
     const list = await models(aiPick, key);
@@ -969,7 +986,7 @@ $("aiSave").onclick = async () => {
     n.className = "ain ok"; n.textContent = "Đã kết nối " + AIS[aiPick].name + ". Giờ chỉ cần dán báo cáo và gửi.";
     setTimeout(() => { aiPick = ""; $("aiSheet").classList.remove("on"); }, 1200);
   } catch (e) {
-    n.className = "ain err"; n.textContent = "Khóa chưa dùng được: " + (e && e.message || "lỗi") + (navigator.onLine === false ? " (máy đang mất mạng)" : "");
+    n.className = "ain err"; n.textContent = (aiPick === "ollama" ? "Chưa dùng được máy chủ: " : "Khóa chưa dùng được: ") + (e && e.message || "lỗi") + (navigator.onLine === false ? " (máy đang mất mạng)" : "");
   } finally { b.disabled = false; }
 };
 aiLabel();
