@@ -1,0 +1,38 @@
+<body>
+<div class="app">
+<header>
+  <div class="av">NK</div>
+  <div class="who"><b>Nhật ký thi công</b><small id="sub">Ban QLDA Bãi Xép</small></div>
+  <button class="hb" id="newBtn" title="Báo cáo ngày mới" aria-label="Báo cáo ngày mới"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="hb" id="helpBtn" title="Hướng dẫn" aria-label="Hướng dẫn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4M12 17h.01"/></svg></button>
+</header>
+<div id="log" aria-live="polite"></div>
+<div class="queue" id="queue"></div>
+<div class="tray" id="tray"></div>
+<footer>
+  <button class="ic" id="picBtn" title="Gửi ảnh" aria-label="Gửi ảnh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/></svg></button>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <textarea id="msg" rows="1" placeholder="Tin nhắn" aria-label="Tin nhắn"></textarea>
+  <button class="send" id="sendBtn" title="Gửi" aria-label="Gửi" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.4 2-12.4 2z"/></svg></button>
+</footer>
+</div>
+<div class="sheet" id="help" role="dialog" aria-modal="true" aria-labelledby="hh"><div>
+  <h3 id="hh">Cách dùng</h3>
+  <ol>
+    <li>Sao chép báo cáo nhà thầu trong Zalo, dán vào ô <b>Tin nhắn</b> rồi bấm gửi. Viết sai chính tả, lộn xộn vẫn được.</li>
+    <li>Bấm biểu tượng ảnh để thêm ảnh hiện trường. Ảnh nằm trong khung ngay trên ô nhập (tối đa 6 ảnh, xếp theo giờ chụp); bấm × để bỏ ảnh chọn sai, bấm + để thêm.</li>
+    <li>Muốn sửa thì nhắn tiếp như nói chuyện, ví dụ “HM09 là 18 người”, “bỏ dòng tháo ván khuôn”.</li>
+    <li>Đọc xong, app gửi ngay file Excel thành một tin nhắn. Bấm <b>Tải về</b> để lưu vào điện thoại, hoặc <b>Chuyển tiếp</b> để gửi sang Zalo hay app khác. Đổi ảnh sau khi đã có file thì bấm <b>Cập nhật file</b> trong khung ảnh; sửa nội dung thì nhắn tiếp, app gửi file mới.</li>
+    <li><b>Không có mạng:</b> vẫn dán tin và gửi ảnh bình thường, app giữ lại trên máy. Có mạng lại, bấm <b>Xử lý ngay</b> ở thanh phía dưới. Xuất file vẫn dùng được khi offline. Lưu ý: cần mở app lúc còn mạng và giữ tab đó, vì khi mất mạng không mở link mới được.</li>
+    <li>Sang ngày khác bấm dấu <b>+</b> ở trên để bắt đầu báo cáo mới.</li>
+  </ol>
+  <p><b>Thêm vào màn hình chính:</b> mở link này bằng Safari (iPhone) hoặc Chrome (Android), bấm Chia sẻ hoặc menu ⋮ rồi chọn “Thêm vào MH chính”.</p>
+  <p style="color:var(--mute);font-size:13px">App dùng tài khoản Claude của bạn để đọc báo cáo. Lần đầu sẽ có hộp hỏi cho phép.</p>
+  <button class="btn" id="helpClose">Đã hiểu</button>
+</div></div>
+<div class="sheet" id="confirmNew" role="dialog" aria-modal="true" aria-labelledby="cn"><div>
+  <h3 id="cn">Bắt đầu báo cáo ngày mới?</h3>
+  <p>Cuộc trò chuyện hiện tại sẽ được xóa khỏi màn hình. File đã tải hoặc đã lưu Drive vẫn giữ nguyên.</p>
+  <button class="btn" id="newYes">Bắt đầu mới</button>
+  <button class="btn o" id="newNo">Hủy</button>
+</div></div>
