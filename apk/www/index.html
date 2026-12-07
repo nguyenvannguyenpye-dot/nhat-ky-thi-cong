@@ -573,7 +573,7 @@ async function prepPhoto(file) {
   return { blob, w: c.width, h: c.height, time: et || file.lastModified || Date.now(), exif: !!et };
 }
 async function addPhotos(files) {
-  files = [...files].filter(f => !f.type || /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+  files = [...files].filter(f => !/^(video|audio|text)\//.test(f.type));
   if (!files.length) return;
   const tm = push({ role: "bot", kind: "typing", text: `Đang xử lý ${files.length} ảnh…` });
   const ids = [], bad = [];
