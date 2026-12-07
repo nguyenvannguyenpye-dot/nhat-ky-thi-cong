@@ -166,6 +166,7 @@ body=body.replace('File đã tải hoặc đã lưu Drive vẫn giữ nguyên.',
 main=main.replace('Sao chép nguyên văn tin nhắn của nhà thầu và gửi vào đây, kèm ảnh hiện trường. Mình sẽ sửa chính tả, xếp đúng mẫu Ban QLDA và xuất file Excel.','Dán tin nhắn của nhà thầu vào đây và gửi. App soạn lệnh để bạn gửi sang AI miễn phí (ChatGPT, Gemini, Claude), dán kết quả về là app tự điền mẫu, gán ảnh và xuất file Excel.')
 exec(open(A+'patch2.py',encoding='utf-8').read())
 exec(open(A+'patch3.py',encoding='utf-8').read())
+exec(open(A+'patch4.py',encoding='utf-8').read())
 os.makedirs(OUT,exist_ok=True)
 open(OUT+'/index.html','w',encoding='utf-8').write(head+body+'<script>\n'+builder+main+'</script>\n</body></html>')
 print('exceljs.min.js giữ nguyên trong www/')
