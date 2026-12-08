@@ -2,7 +2,7 @@
 body=rep(body,'  <button class="hb" id="newBtn"','  <button class="aib" id="aiBtn" title="Chọn AI" aria-label="Chọn AI">AI</button>\n  <button class="hb" id="newBtn"')
 body=rep(body,'<div class="sheet" id="confirmNew"','''<div class="sheet" id="aiSheet" role="dialog" aria-modal="true" aria-labelledby="ah"><div>
   <h3 id="ah">Chọn AI đọc báo cáo</h3>
-  <p class="aim">Chọn một AI và dán khóa một lần (Gemini miễn phí). Sau đó bạn chỉ cần dán báo cáo và gửi, app tự đọc và xuất file Excel.</p>
+  <p class="aim">Mặc định dùng app AI có sẵn trên điện thoại, không cần khóa. Muốn app tự đọc ngầm thì chọn Gemini (khóa miễn phí), ChatGPT, Claude hoặc máy chủ riêng và dán khóa/địa chỉ một lần.</p>
   <div id="aiList" class="ail"></div>
   <label class="aik">Khóa API <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Dán khóa vào đây"></label>
   <a id="aiGet" class="lk" target="_blank" rel="noopener">Lấy khóa miễn phí</a>

@@ -131,6 +131,13 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 .b.js{max-width:min(88%,520px)}.b.js summary{cursor:pointer;color:var(--blue);font-size:14px;margin-top:6px}
 .b.js pre{margin:6px 0 0;max-height:220px;overflow:auto;background:light-dark(#f4f6f9,#1a1d22);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
 .b.js p{margin:6px 0 0;font-size:14px;color:var(--mute)}.b.js .jq{color:var(--ink)}
+.aia{display:flex;gap:8px;margin:10px 0 2px}
+.aiapp{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bot);color:var(--ink);border-radius:14px;padding:10px 4px;font:500 13.5px Roboto,sans-serif;cursor:pointer}
+.aiapp:active{transform:scale(.96)}
+.aic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center}.aic svg{width:24px;height:24px}
+.aic.gemini{background:linear-gradient(135deg,#4285f4,#9b72cb 60%,#d96570)}.aic.claude{background:#d97757}.aic.chatgpt{background:#10a37f}
+.bubt{display:flex;gap:10px;align-items:center;font-size:14px;margin:6px 0 10px}.bubt input{width:18px;height:18px;accent-color:var(--blue)}
+[hidden]{display:none!important}
 </style>
 <script src="exceljs.min.js"></script><script src="capacitor.js"></script>
 </head>
@@ -156,8 +163,8 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 <div class="sheet" id="help" role="dialog" aria-modal="true" aria-labelledby="hh"><div>
   <h3 id="hh">Cách dùng</h3>
   <ol>
-    <li>Lần đầu: bấm nút <b>Chọn AI</b> ở trên, chọn <b>Gemini</b> (khóa miễn phí), <b>ChatGPT</b> hoặc <b>Claude</b> (trả phí theo lượt). Bấm <b>Lấy khóa</b>, sao chép khóa, dán vào rồi bấm <b>Lưu và thử</b>.</li>
-    <li>Hằng ngày: dán báo cáo nhà thầu vào ô <b>Tin nhắn</b> rồi bấm gửi. AI đọc và trả kết quả JSON ngay trong chat.</li>
+    <li>Không cần khóa API. Nếu muốn app tự đọc ngầm, bấm nút <b>AI máy</b> ở trên và dán khóa (Gemini miễn phí; ChatGPT, Claude trả phí; hoặc máy chủ riêng).</li>
+    <li>Hằng ngày: dán báo cáo nhà thầu vào ô <b>Tin nhắn</b> rồi bấm gửi. Chọn biểu tượng <b>Gemini</b>, <b>Claude</b> hoặc <b>ChatGPT</b>: app chép sẵn lệnh và mở app AI trên máy. Bấm gửi trong app AI, AI trả lời xong bấm <b>Sao chép</b>, chạm <b>bong bóng nổi</b> để quay lại. App tự nhận kết quả JSON.</li>
     <li>Gửi ảnh hiện trường (biểu tượng ảnh hoặc nút <b>Gửi ảnh</b>), app xuất file nhật ký Excel. Không có ảnh thì bấm <b>Xuất file không ảnh</b>. Đã chọn ảnh trước khi gửi báo cáo thì app xuất file luôn.</li>
     <li>AI lỗi hoặc hết lượt: app hiện lệnh để bạn gửi tay sang app AI trên máy, sao chép câu trả lời rồi quay lại (hoặc bấm <b>Dán kết quả</b>).</li>
     <li>Bấm biểu tượng ảnh để thêm ảnh hiện trường (tối đa 6 ảnh, xếp theo giờ chụp). Bấm × để bỏ ảnh sai, + để thêm. Đổi ảnh sau khi có file thì bấm <b>Cập nhật file</b>.</li>
@@ -170,13 +177,21 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 </div></div>
 <div class="sheet" id="aiSheet" role="dialog" aria-modal="true" aria-labelledby="ah"><div>
   <h3 id="ah">Chọn AI đọc báo cáo</h3>
-  <p class="aim">Chọn một AI và dán khóa một lần (Gemini miễn phí). Sau đó bạn chỉ cần dán báo cáo và gửi, app tự đọc và xuất file Excel.</p>
+  <p class="aim">Mặc định dùng app AI có sẵn trên điện thoại, không cần khóa. Muốn app tự đọc ngầm thì chọn Gemini (khóa miễn phí), ChatGPT, Claude hoặc máy chủ riêng và dán khóa/địa chỉ một lần.</p>
   <div id="aiList" class="ail"></div>
   <label class="aik">Khóa API <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Dán khóa vào đây"></label>
   <a id="aiGet" class="lk" target="_blank" rel="noopener">Lấy khóa miễn phí</a>
   <div id="aiNote" class="ain"></div>
+  <label class="bubt"><input type="checkbox" id="bubOn"> Bong bóng chat nổi (chạm để quay lại app từ app AI)</label>
   <button class="btn" id="aiSave">Lưu và thử</button>
   <button class="btn o" id="aiClose">Đóng</button>
+</div></div>
+<div class="sheet" id="bubSheet" role="dialog" aria-modal="true" aria-labelledby="bh"><div>
+  <h3 id="bh">Bật bong bóng chat nổi?</h3>
+  <p>Giống bong bóng Zalo: khi bạn đang ở app AI, chạm bong bóng là quay lại app nhật ký ngay, app tự nhận câu trả lời đã sao chép.</p>
+  <p class="aim">Bấm <b>Bật</b>, tìm <b>Nhật ký thi công</b> trong danh sách rồi bật <b>Cho phép hiển thị trên ứng dụng khác</b>, sau đó quay lại.</p>
+  <button class="btn" id="bubYes">Bật</button>
+  <button class="btn o" id="bubNo">Để sau</button>
 </div></div>
 <div class="sheet" id="confirmNew" role="dialog" aria-modal="true" aria-labelledby="cn"><div>
   <h3 id="cn">Bắt đầu báo cáo ngày mới?</h3>
@@ -428,7 +443,7 @@ function render() {
   log.textContent = "";
   if (!S.msgs.length) {
     const w = el("div", "welcome"); w.append(el("div", "av", "NK"), el("b", null, "Dán báo cáo thi công từ Zalo"));
-    w.append(document.createTextNode("Dán tin nhắn của nhà thầu vào đây, thêm ảnh hiện trường rồi gửi. App tự nhờ AI bạn chọn (nút “Chọn AI” ở trên: Gemini, ChatGPT, Claude) đọc báo cáo, điền mẫu, gán ảnh và gửi lại file Excel."));
+    w.append(document.createTextNode("Dán tin nhắn của nhà thầu vào đây, thêm ảnh hiện trường rồi gửi. Dán tin nhắn của nhà thầu vào đây và gửi, chọn app AI trên máy (Gemini, Claude, ChatGPT) để đọc. Có kết quả JSON thì gửi ảnh, app xuất file nhật ký Excel."));
     log.append(w);
   }
   let lastDay = "";
@@ -760,6 +775,35 @@ async function readClip() {
   if (Clip) { const r = await Clip.read(); return r && r.value || ""; }
   return navigator.clipboard.readText();
 }
+const AIAPPS = {
+  gemini: { name: "Gemini", pkg: "com.google.android.apps.bard", web: "https://gemini.google.com/app", svg: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2c.6 5.3 4.7 9.4 10 10-5.3.6-9.4 4.7-10 10-.6-5.3-4.7-9.4-10-10 5.3-.6 9.4-4.7 10-10z"/></svg>' },
+  claude: { name: "Claude", pkg: "com.anthropic.claude", web: "https://claude.ai/new", svg: '<svg viewBox="0 0 24 24"><g stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g></svg>' },
+  chatgpt: { name: "ChatGPT", pkg: "com.openai.chatgpt", web: "https://chatgpt.com/", svg: '<svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5v7.5l6.5 3.7M12 12l-6.5 3.7"/></g></svg>' }
+};
+const Bubble = P("Bubble");
+async function ensureBubble() {
+  if (!Bubble) return;
+  try {
+    const st = await Bubble.status();
+    if (st.granted) { if (AI.bubble !== false) await Bubble.setEnabled({ enabled: true }); return; }
+    if (AI.bubbleAsked || AI.bubble === false) return;
+    AI.bubbleAsked = true; saveAI();
+    $("bubSheet").classList.add("on");
+  } catch (e) {}
+}
+async function openAIApp(m, id, set) {
+  const a = AIAPPS[id];
+  S.awaitClip = Date.now(); try { await copyText(m.prompt); } catch (e) {}
+  S.clipBefore = m.prompt; save();
+  await ensureBubble();
+  try {
+    if (Bubble) {
+      const r = await Bubble.openApp({ package: a.pkg, text: m.prompt });
+      if (r.result === "missing") { set("Máy chưa cài app " + a.name + ", đang mở bản web"); window.open(a.web, "_blank"); return; }
+      set(r.result === "shared" ? "Đã đưa lệnh sang " + a.name + " · bấm gửi trong app AI" : "Đã mở " + a.name + " · nhấn giữ ô nhập → Dán");
+    } else { window.open(a.web, "_blank"); set("Đã chép lệnh và mở " + a.name); }
+  } catch (e) { set("Không mở được " + a.name + ": " + (e && e.message || "lỗi")); }
+}
 async function shareToAI(m) {
   const set = t => { m.status = t; save(); render(); };
   S.awaitClip = Date.now(); save();
@@ -808,11 +852,17 @@ function jsonBubble(m) {
 }
 function promptBubble(m) {
   const b = el("div", "b pr");
-  b.append(el("b", null, m.dev ? "Đang nhờ AI trên máy đọc báo cáo" : "Lệnh cho AI (làm bằng tay)"));
-  b.append(el("p", null, "1. Chọn Gemini, ChatGPT hoặc Claude trong bảng chia sẻ rồi bấm gửi trong app AI."));
-  b.append(el("p", null, "2. Bấm Sao chép câu trả lời của AI rồi quay lại đây. App tự tạo file Excel."));
+  b.append(el("b", null, "Chọn app AI để đọc báo cáo"));
+  const apps = el("div", "aia");
+  for (const [id, a] of Object.entries(AIAPPS)) {
+    const k = el("button", "aiapp"); k.type = "button"; k.setAttribute("aria-label", "Mở " + a.name);
+    const ic = el("span", "aic " + id); ic.innerHTML = a.svg; k.append(ic, el("span", null, a.name));
+    k.onclick = () => openAIApp(m, id, set); apps.append(k);
+  }
+  b.append(apps);
+  b.append(el("p", null, "Lệnh đã được chép sẵn. Trong app AI bấm gửi (chưa có chữ thì nhấn giữ ô nhập → Dán). AI trả lời xong bấm Sao chép rồi chạm bong bóng nổi để quay lại, app tự nhận kết quả."));
   const row = el("div", "pra");
-  const s = el("button", "btn", "Gửi sang AI"), c = el("button", "btn o", "Sao chép"), v = el("button", "btn o", "Dán kết quả");
+  const s = el("button", "btn o", "App khác"), c = el("button", "btn o", "Sao chép"), v = el("button", "btn o", "Dán kết quả");
   const st = el("time", null, (m.status ? m.status + " · " : "") + hhmm(m.t));
   const set = t => { m.status = t; save(); st.textContent = t + " · " + hhmm(m.t); };
   s.onclick = () => shareToAI(m);
@@ -886,11 +936,12 @@ msg.addEventListener("input", () => { grow(); updSend(); try { localStorage.setI
 msg.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } });
 // ---------- AI chạy ngầm ----------
 const AIS = {
+  device: null,
   gemini: { name: "Gemini", sub: "Google · khóa MIỄN PHÍ, không cần thẻ (khuyên dùng)", get: "https://aistudio.google.com/apikey" },
   openai: { name: "ChatGPT", sub: "OpenAI · trả phí theo lượt, phải nạp tiền trước", get: "https://platform.openai.com/api-keys" },
   claude: { name: "Claude", sub: "Anthropic · trả phí theo lượt, phải nạp tiền trước", get: "https://console.anthropic.com/settings/keys" },
   ollama: { name: "Máy chủ riêng", sub: "Ollama trên máy tính của bạn · miễn phí, không cần khóa (cần máy bật suốt)", get: "" },
-  device: { name: "AI trên máy", sub: "Không cần khóa: chuyển sang app Gemini/ChatGPT/Claude, sao chép câu trả lời rồi quay lại", get: "" }
+  device: { name: "AI trên máy (mặc định)", sub: "Không cần khóa: mở app Gemini / Claude / ChatGPT trên điện thoại", get: "" }
 };
 let AI = { p: "", keys: {}, models: {} };
 try { AI = Object.assign(AI, JSON.parse(localStorage.getItem("nk-ai") || "{}")); } catch (e) {}
@@ -980,11 +1031,11 @@ async function runAI(prompt) {
   if (last && last.status === 404) { AI.models[p] = null; saveAI(); }
   throw last || new Error("Không gọi được AI");
 }
-function aiLabel() { $("aiBtn").textContent = AI.p && AI.p !== "device" && AI.keys[AI.p] ? AIS[AI.p].name : AI.p === "device" ? "AI máy" : "Chọn AI"; }
+function aiLabel() { $("aiBtn").textContent = AI.p && AI.p !== "device" && AI.keys[AI.p] ? AIS[AI.p].name : "AI máy"; }
 const useKeyAI = () => AI.p && AI.p !== "device" && AI.keys[AI.p];
 let aiPick = "";
 function openAI(note) {
-  aiPick = aiPick || AI.p || "gemini";
+  aiPick = aiPick || AI.p || "device";
   const list = $("aiList"); list.textContent = "";
   for (const [id, a] of Object.entries(AIS)) {
     const l = el("label", id === aiPick ? "on" : null), r = el("input"); r.type = "radio"; r.name = "aip"; r.checked = id === aiPick;
@@ -996,7 +1047,7 @@ function openAI(note) {
   $("aiKey").value = AI.keys[aiPick] || ""; $("aiGet").href = AIS[aiPick].get; $("aiGet").textContent = "Lấy khóa " + (aiPick === "gemini" ? "miễn phí " : "") + "của " + AIS[aiPick].name + " ↗";
   const dev = aiPick === "device", srv = aiPick === "ollama"; $("aiKey").parentElement.hidden = dev; $("aiGet").hidden = dev || srv;
   $("aiKey").parentElement.firstChild.textContent = srv ? "Địa chỉ máy chủ " : "Khóa API "; $("aiKey").type = srv ? "url" : "password"; $("aiKey").placeholder = srv ? "https://….trycloudflare.com" : "Dán khóa vào đây"; $("aiSave").textContent = dev ? "Dùng AI trên máy" : "Lưu và thử";
-  const n = $("aiNote"); n.className = "ain"; n.textContent = note || (dev ? "Gửi báo cáo xong, app mở bảng chia sẻ: chọn Gemini, ChatGPT hoặc Claude, bấm gửi trong app AI, bấm Sao chép câu trả lời rồi quay lại đây. App tự tạo file." : "");
+  const n = $("aiNote"); n.className = "ain"; n.textContent = note || (dev ? "Gửi báo cáo xong, chọn biểu tượng Gemini, Claude hoặc ChatGPT: app mở app AI trên máy với lệnh chép sẵn. AI trả lời xong bấm Sao chép rồi chạm bong bóng nổi để quay lại." : "");
   $("aiSheet").classList.add("on");
 }
 $("aiBtn").onclick = () => openAI();
@@ -1016,6 +1067,17 @@ $("aiSave").onclick = async () => {
   } finally { b.disabled = false; }
 };
 aiLabel();
+$("bubYes").onclick = async () => { $("bubSheet").classList.remove("on"); AI.bubble = true; saveAI(); try { await Bubble.requestPermission(); } catch (e) {} };
+$("bubNo").onclick = () => { $("bubSheet").classList.remove("on"); };
+$("bubOn").checked = AI.bubble !== false;
+$("bubOn").parentElement.hidden = !Bubble;
+$("bubOn").onchange = async () => {
+  AI.bubble = $("bubOn").checked; saveAI();
+  if (!Bubble) return;
+  if (AI.bubble) { const st = await Bubble.status(); if (!st.granted) { try { await Bubble.requestPermission(); } catch (e) {} } }
+  try { await Bubble.setEnabled({ enabled: AI.bubble }); } catch (e) {}
+};
+document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && Bubble && AI.bubble) { try { const st = await Bubble.status(); if (st.granted) await Bubble.setEnabled({ enabled: true }); } catch (e) {} } });
 async function send() {
   const t = msg.value.trim(); if (!t || busy) return;
   msg.value = ""; grow(); updSend(); try { localStorage.removeItem("nk-draft"); } catch (e) {}
@@ -1023,9 +1085,7 @@ async function send() {
   push({ role: "me", kind: "text", text: t });
   const prompt = buildPrompt([t]);
   if (!useKeyAI()) {
-    if (AI.p === "device") { const pm = push({ role: "bot", kind: "prompt", prompt, dev: true }); shareToAI(pm); return; }
-    push({ role: "bot", kind: "text", text: "Bạn chưa dán khóa AI. Bấm nút “Chọn AI” ở trên, chọn Gemini (miễn phí), ChatGPT hoặc Claude và dán khóa một lần. Tạm thời bạn có thể dùng lệnh dưới đây với app AI trên máy." });
-    push({ role: "bot", kind: "prompt", prompt }); openAI(); return;
+    push({ role: "bot", kind: "prompt", prompt, dev: true }); return;
   }
   busy = true; updSend();
   const tm = push({ role: "bot", kind: "typing", text: AIS[AI.p].name + " đang đọc báo cáo…" });

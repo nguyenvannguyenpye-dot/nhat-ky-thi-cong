@@ -26,7 +26,10 @@ jobs:
           mkdir -p assets && cp icon.png assets/icon-only.png && cp icon.png assets/icon-foreground.png && cp icon-bg.png assets/icon-background.png
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#1D4971' || echo "icon step skipped"
       - run: npx cap sync android
-      - run: cp MainActivity.java android/app/src/main/java/vn/baixep/nhatky/MainActivity.java
+      - run: |
+          cp MainActivity.java BubblePlugin.java android/app/src/main/java/vn/baixep/nhatky/
+          python3 patch-manifest.py android/app/src/main/AndroidManifest.xml
+          grep -n 'launchMode\|SYSTEM_ALERT' android/app/src/main/AndroidManifest.xml
       - name: Build APK
         working-directory: apk/android
         run: |
