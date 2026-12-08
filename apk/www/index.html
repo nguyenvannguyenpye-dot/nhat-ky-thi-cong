@@ -128,6 +128,9 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 .aik input{font:15px Roboto,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .ain{min-height:20px;font-size:14px;margin:8px 0}.ain.ok{color:#1a8f4a}.ain.err{color:#d93025}
 .aim{color:var(--mute)}
+.b.js{max-width:min(88%,520px)}.b.js summary{cursor:pointer;color:var(--blue);font-size:14px;margin-top:6px}
+.b.js pre{margin:6px 0 0;max-height:220px;overflow:auto;background:light-dark(#f4f6f9,#1a1d22);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+.b.js p{margin:6px 0 0;font-size:14px;color:var(--mute)}.b.js .jq{color:var(--ink)}
 </style>
 <script src="exceljs.min.js"></script><script src="capacitor.js"></script>
 </head>
@@ -154,7 +157,8 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
   <h3 id="hh">Cách dùng</h3>
   <ol>
     <li>Lần đầu: bấm nút <b>Chọn AI</b> ở trên, chọn <b>Gemini</b> (khóa miễn phí), <b>ChatGPT</b> hoặc <b>Claude</b> (trả phí theo lượt). Bấm <b>Lấy khóa</b>, sao chép khóa, dán vào rồi bấm <b>Lưu và thử</b>.</li>
-    <li>Hằng ngày: dán báo cáo nhà thầu vào ô <b>Tin nhắn</b>, thêm ảnh, bấm gửi. App tự nhờ AI đọc và gửi lại file Excel.</li>
+    <li>Hằng ngày: dán báo cáo nhà thầu vào ô <b>Tin nhắn</b> rồi bấm gửi. AI đọc và trả kết quả JSON ngay trong chat.</li>
+    <li>Gửi ảnh hiện trường (biểu tượng ảnh hoặc nút <b>Gửi ảnh</b>), app xuất file nhật ký Excel. Không có ảnh thì bấm <b>Xuất file không ảnh</b>. Đã chọn ảnh trước khi gửi báo cáo thì app xuất file luôn.</li>
     <li>AI lỗi hoặc hết lượt: app hiện lệnh để bạn gửi tay sang app AI trên máy, sao chép câu trả lời rồi quay lại (hoặc bấm <b>Dán kết quả</b>).</li>
     <li>Bấm biểu tượng ảnh để thêm ảnh hiện trường (tối đa 6 ảnh, xếp theo giờ chụp). Bấm × để bỏ ảnh sai, + để thêm. Đổi ảnh sau khi có file thì bấm <b>Cập nhật file</b>.</li>
     <li>Bấm nút <b>Chuyển tiếp</b> để gửi qua Zalo, Drive, Messenger… Nút <b>Tải về</b> lưu vào thư mục Documents.</li>
@@ -449,6 +453,7 @@ function render() {
     }
     else if (m.kind === "file") log.append(bubble("bot", fileBubble(m)));
     else if (m.kind === "prompt") log.append(bubble("bot", promptBubble(m)));
+    else if (m.kind === "json") log.append(bubble("bot", jsonBubble(m)));
   }
   renderQueue(); renderTray();
   requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
@@ -643,6 +648,7 @@ async function addPhotos(files) {
   if (bad.length) notes.push(`Không đọc được ${bad.length} ảnh. Ảnh HEIC hãy chọn lại dạng JPG.`);
   if (S.cur && ids.some(id => photos[id].exif && dayISO(photos[id].time) !== S.cur.ngay)) notes.push(`Có ảnh chụp ngày khác ${vnDate(S.cur.ngay)} (đánh dấu trên ảnh).`);
   trayNote = notes.join(" "); render();
+  if (ids.length && S.waitPhotos) { const c = S.msgs.find(k => k.id === S.waitPhotos); S.waitPhotos = null; save(); if (c) await exportFile(c); }
 }
 function removePhoto(id) { S.photoIds = S.photoIds.filter(x => x !== id); trayNote = ""; save(); render(); }
 function bumpCard() { const c = [...S.msgs].reverse().find(m => m.kind === "card"); if (c) { S.msgs = S.msgs.filter(m => m !== c); S.msgs.push(c); save(); render(); } }
@@ -737,7 +743,10 @@ function handleResult(text) {
   if (isNew && S.cur) S.photoIds = S.photoIds.filter(id => !photos[id] || !photos[id].exif || dayISO(photos[id].time) === data.ngay);
   S.cur = data;
   const cm = push({ role: "bot", kind: "card", data, notes: res.tom_tat || {}, question: q, edit: !isNew });
-  exportFile(cm).then(() => { if (q) push({ role: "bot", kind: "text", text: "AI ghi chú: " + q }); });
+  push({ role: "bot", kind: "json", data, q, card: cm.id });
+  const hadFile = !isNew && S.msgs.some(m => m.kind === "file");
+  if (sortedPhotos().length || hadFile) { S.waitPhotos = null; save(); exportFile(cm); }
+  else { S.waitPhotos = cm.id; save(); render(); }
 }
 const C0 = window.Capacitor;
 const Cap = C0 && ((C0.isNativePlatform && C0.isNativePlatform()) || (C0.getPlatform && C0.getPlatform() !== "web")) ? C0 : null;
@@ -780,6 +789,23 @@ async function checkClip() {
 }
 document.addEventListener("visibilitychange", () => setTimeout(checkClip, 400));
 window.addEventListener("focus", () => setTimeout(checkClip, 400));
+function jsonBubble(m) {
+  const b = el("div", "b js");
+  b.append(el("b", null, "AI đã đọc xong báo cáo ngày " + vnDate(m.data.ngay)));
+  const d = el("details"); d.open = !S.msgs.some(x => x.kind === "file" && x.t > m.t);
+  d.append(el("summary", null, "Kết quả JSON"), el("pre", null, JSON.stringify(m.data, null, 2)));
+  b.append(d);
+  if (m.q) b.append(el("p", "jq", "AI ghi chú: " + m.q));
+  if (S.waitPhotos === m.card) {
+    b.append(el("p", null, "Gửi ảnh hiện trường để app xuất file nhật ký."));
+    const row = el("div", "pra"), a = el("button", "btn", "Gửi ảnh"), x = el("button", "btn o", "Xuất file không ảnh");
+    a.onclick = () => $("file").click();
+    x.onclick = () => { const c = S.msgs.find(k => k.id === m.card); S.waitPhotos = null; save(); if (c) exportFile(c); };
+    row.append(a, x); b.append(row);
+  }
+  b.append(el("time", null, hhmm(m.t)));
+  return b;
+}
 function promptBubble(m) {
   const b = el("div", "b pr");
   b.append(el("b", null, m.dev ? "Đang nhờ AI trên máy đọc báo cáo" : "Lệnh cho AI (làm bằng tay)"));
@@ -1034,7 +1060,7 @@ $("newYes").onclick = async () => {
   if (ctl) ctl.abort();
   for (const id in photos) { URL.revokeObjectURL(photos[id].url); delete photos[id]; }
   for (const id in files) delete files[id];
-  S = { msgs: [], cur: null, pending: [], photoIds: [] }; trayNote = ""; save(); await idbClear(); render();
+  S = { msgs: [], cur: null, pending: [], photoIds: [], waitPhotos: null }; trayNote = ""; save(); await idbClear(); render();
 };
 document.querySelectorAll(".sheet").forEach(s => s.addEventListener("click", e => { if (e.target === s) s.classList.remove("on"); }));
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".sheet.on").forEach(s => s.classList.remove("on")); });
