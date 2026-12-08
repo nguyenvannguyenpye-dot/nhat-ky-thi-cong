@@ -12,4 +12,4 @@ adb exec-out screencap -p > $OUT/1-mo-app.png
 (cd test && npm install --silent ws@8 >/dev/null 2>&1)
 node test/emu.js 2>&1 | tee $OUT/emu-log.txt
 adb logcat -d | grep -iE "nhatky|AndroidRuntime|BubbleService|Capacitor|ForegroundService|chromium" | tail -400 > $OUT/logcat.txt
-exit 0
+node -e 'const r=require("./test-out/result.json");const f=r.filter(x=>!x.ok);console.log(r.length-f.length+"/"+r.length+" bước đạt");process.exit(f.length||r.length<10?1:0)'
