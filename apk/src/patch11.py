@@ -25,3 +25,8 @@ main=rep(main,'''  if (isPrompt(t)) {
     const r = reportFromPrompt(t);''','''  if (!isPrompt(t) && /^\\s*(```|\\{)/.test(t)) { handleResult(t); return; }
   if (isPrompt(t)) {
     const r = reportFromPrompt(t);''')
+# mọi tin Nguyện tự gửi đều hiện thành bong bóng trong chat (kể cả khi dán kết quả AI)
+main=rep(main,'''  if (looksJSON(t)) { S.awaitClip = 0; save(); setWanted(false); handleResult(t); return; }
+  if (!isPrompt(t) && /^\\s*(```|\\{)/.test(t)) { handleResult(t); return; }''','''  const meShort = s => push({ role: "me", kind: "text", text: s.length > 300 ? "📋 Kết quả AI dán vào (" + s.length + " ký tự)" : s });
+  if (looksJSON(t)) { meShort(t); S.awaitClip = 0; save(); setWanted(false); handleResult(t); return; }
+  if (!isPrompt(t) && /^\\s*(```|\\{)/.test(t)) { meShort(t); handleResult(t); return; }''')

@@ -1186,8 +1186,9 @@ document.addEventListener("visibilitychange", async () => { if (document.visibil
 async function send() {
   let t = msg.value.trim(); if (!t || busy) return;
   msg.value = ""; grow(); updSend(); try { localStorage.removeItem("nk-draft"); } catch (e) {}
-  if (looksJSON(t)) { S.awaitClip = 0; save(); setWanted(false); handleResult(t); return; }
-  if (!isPrompt(t) && /^\s*(```|\{)/.test(t)) { handleResult(t); return; }
+  const meShort = s => push({ role: "me", kind: "text", text: s.length > 300 ? "📋 Kết quả AI dán vào (" + s.length + " ký tự)" : s });
+  if (looksJSON(t)) { meShort(t); S.awaitClip = 0; save(); setWanted(false); handleResult(t); return; }
+  if (!isPrompt(t) && /^\s*(```|\{)/.test(t)) { meShort(t); handleResult(t); return; }
   if (isPrompt(t)) {
     const r = reportFromPrompt(t);
     if (!r) { toast("Đây là lệnh gửi AI, không phải báo cáo. Hãy dán báo cáo của nhà thầu."); return; }
