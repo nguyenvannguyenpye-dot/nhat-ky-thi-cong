@@ -149,6 +149,8 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 .aimi:active,.aimi.on{background:light-dark(#eef5ff,#13233a)}.aimi .aic{width:32px;height:32px;border-radius:9px}.aimi .aic svg{width:20px;height:20px}
 .aimt{flex:1}.aimc{color:var(--blue);font-weight:700}.aimd{height:1px;background:var(--line);margin:4px 6px}
 .aic.key{background:light-dark(#eef1f5,#2a2f36);font-size:16px}.aimi input{width:18px;height:18px;margin:0 7px;accent-color:var(--blue)}
+.bubol{padding-left:20px;margin:8px 0 12px}.bubol li{margin:4px 0}
+#bubSheet .btn+.btn{margin-top:8px}
 </style>
 <script src="exceljs.min.js"></script><script src="capacitor.js"></script>
 </head>
@@ -198,11 +200,21 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
   <button class="btn o" id="aiClose">Đóng</button>
 </div></div>
 <div class="sheet" id="bubSheet" role="dialog" aria-modal="true" aria-labelledby="bh"><div>
+  <div id="bub1">
   <h3 id="bh">Bật bong bóng chat nổi?</h3>
-  <p>Giống bong bóng Zalo: khi bạn đang ở app AI, chạm bong bóng là quay lại app nhật ký ngay, app tự nhận câu trả lời đã sao chép.</p>
-  <p class="aim">Bấm <b>Bật</b>, tìm <b>Nhật ký thi công</b> trong danh sách rồi bật <b>Cho phép hiển thị trên ứng dụng khác</b>, sau đó quay lại.</p>
+  <p>Giống bong bóng Zalo: khi đang ở app AI, chạm bong bóng là quay lại app nhật ký, app tự nhận câu trả lời đã sao chép.</p>
+  <p class="aim">Bấm <b>Bật</b>, bật công tắc <b>Cho phép hiển thị trên ứng dụng khác</b> cho <b>Nhật ký thi công</b>, rồi bấm nút quay lại của điện thoại.</p>
   <button class="btn" id="bubYes">Bật</button>
   <button class="btn o" id="bubNo">Để sau</button>
+  </div>
+  <div id="bub2" hidden>
+  <h3>Android đang chặn quyền này</h3>
+  <p>Với app cài từ file APK, Android 13 trở lên khóa công tắc "hiển thị trên ứng dụng khác" (công tắc bị mờ). Mở khóa một lần như sau:</p>
+  <ol class="aim bubol"><li>Bấm <b>Mở thông tin ứng dụng</b> bên dưới.</li><li>Chạm dấu <b>⋮</b> ở góc trên bên phải, chọn <b>Cho phép cài đặt bị hạn chế</b> (Allow restricted settings), xác nhận bằng vân tay hoặc mã PIN.</li><li>Quay lại đây, bấm <b>Bật quyền</b> rồi bật công tắc.</li></ol>
+  <button class="btn" id="bubInfo">Mở thông tin ứng dụng</button>
+  <button class="btn" id="bubAgain">Bật quyền</button>
+  <button class="btn o" id="bubSkip">Bỏ qua lần này</button>
+  </div>
 </div></div>
 <div class="sheet" id="confirmNew" role="dialog" aria-modal="true" aria-labelledby="cn"><div>
   <h3 id="cn">Bắt đầu báo cáo ngày mới?</h3>
@@ -814,25 +826,35 @@ const AIAPPS = {
   chatgpt: { name: "ChatGPT", pkg: "com.openai.chatgpt", web: "https://chatgpt.com/", svg: '<svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5v7.5l6.5 3.7M12 12l-6.5 3.7"/></g></svg>' }
 };
 const Bubble = P("Bubble");
-async function ensureBubble() {
-  if (!Bubble) return;
-  try {
-    const st = await Bubble.status();
-    if (st.granted) { await Bubble.setEnabled({ enabled: AI.bubble !== false }); return; }
-    if (AI.bubbleAsked || AI.bubble === false) return;
-    AI.bubbleAsked = true; saveAI();
-    $("bubSheet").classList.add("on");
-  } catch (e) {}
+let bubResolve = null, bubWaiting = false;
+function bubStep(n) { $("bub1").hidden = n !== 1; $("bub2").hidden = n !== 2; }
+function bubDone() { $("bubSheet").classList.remove("on"); bubWaiting = false; const r = bubResolve; bubResolve = null; if (r) r(); }
+async function bubCheck() {
+  if (!bubWaiting || !Bubble) return;
+  let st; try { st = await Bubble.status(); } catch (e) { return; }
+  if (st.granted) { AI.bubble = true; AI.bubbleLater = 0; saveAI(); try { await Bubble.setEnabled({ enabled: true }); } catch (e) {} toast("Đã bật bong bóng chat nổi."); bubDone(); }
+  else { bubWaiting = false; bubStep(2); }
 }
+function bubAsk(force) {
+  return new Promise(async res => {
+    if (!Bubble) return res();
+    let st; try { st = await Bubble.status(); } catch (e) { return res(); }
+    if (st.granted) { if (AI.bubble !== false) { try { await Bubble.setEnabled({ enabled: true }); } catch (e) {} } return res(); }
+    if (!force && (AI.bubble === false || (AI.bubbleLater && Date.now() - AI.bubbleLater < 864e5))) return res();
+    if (bubResolve) bubResolve();
+    bubResolve = res; bubStep(1); $("bubSheet").classList.add("on");
+  });
+}
+async function ensureBubble() { await bubAsk(false); }
 async function openAIApp(m, id, set) {
   const a = AIAPPS[id];
-  S.awaitClip = Date.now(); S.waitPhotos = null; try { await copyText(m.prompt); } catch (e) {}
-  S.clipBefore = m.prompt; save(); render();
+  if (m.prompt) { S.awaitClip = Date.now(); S.waitPhotos = null; S.lastPrompt = m.prompt; try { await copyText(m.prompt); } catch (e) {} S.clipBefore = m.prompt; save(); render(); }
   await ensureBubble(); await setWanted(true);
   try {
     if (Bubble) {
       const r = await Bubble.openApp({ package: a.pkg, text: m.prompt });
       if (r.result === "missing") { set("Máy chưa cài app " + a.name + ". Đang mở " + a.name + " trên trình duyệt, lệnh đã chép sẵn: dán vào rồi gửi."); await Bubble.openUrl({ url: a.web }); return; }
+      if (!m.prompt) { set(r.result === "missing" ? "" : "Đã mở " + a.name + ". Chạm bong bóng để quay lại app nhật ký."); return; }
       set(r.result === "shared" ? "Đã đưa lệnh sang " + a.name + ". Bấm gửi trong " + a.name + ", xong bấm Sao chép rồi chạm bong bóng để quay lại." : "Đã mở " + a.name + ". Nhấn giữ ô nhập → Dán → gửi. Xong bấm Sao chép rồi chạm bong bóng để quay lại.");
     } else { window.open(a.web, "_blank"); set("Đã chép lệnh và mở " + a.name); }
   } catch (e) { set("Không mở được " + a.name + ": " + (e && e.message || "lỗi")); }
@@ -1100,7 +1122,12 @@ function aiMenu() {
     const it = el("button", "aimi" + (!keyMode && (AI.app || "gemini") === id ? " on" : "")); it.setAttribute("role", "menuitemradio");
     const ic = el("span", "aic " + id); ic.innerHTML = a.svg;
     it.append(ic, el("span", "aimt", a.name), el("span", "aimc", !keyMode && (AI.app || "gemini") === id ? "✓" : ""));
-    it.onclick = () => { AI.p = "device"; AI.app = id; saveAI(); aiLabel(); mnu.remove(); toast("Đã chọn " + a.name + ". Dán báo cáo rồi gửi."); };
+    it.onclick = () => {
+      AI.p = "device"; AI.app = id; saveAI(); aiLabel(); mnu.remove();
+      if (msg.value.trim() && !looksJSON(msg.value)) { send(); return; }
+      if (S.awaitClip && S.lastPrompt && Date.now() - S.awaitClip < 3600e3) { openAIApp({ prompt: S.lastPrompt }, id, t => toast(t)); return; }
+      openAIApp({ prompt: "" }, id, t => t && toast(t));
+    };
     mnu.append(it);
   }
   mnu.append(el("div", "aimd"));
@@ -1108,7 +1135,7 @@ function aiMenu() {
   k.onclick = () => { mnu.remove(); aiPick = ""; openAI(); }; mnu.append(k);
   if (Bubble) {
     const b = el("label", "aimi"); const cb = el("input"); cb.type = "checkbox"; cb.checked = AI.bubble !== false;
-    cb.onchange = async () => { AI.bubble = cb.checked; saveAI(); if (cb.checked) { const st = await Bubble.status(); if (!st.granted) await Bubble.requestPermission(); } await Bubble.setEnabled({ enabled: cb.checked }); };
+    cb.onchange = async () => { AI.bubble = cb.checked; AI.bubbleLater = 0; saveAI(); if (cb.checked) { mnu.remove(); await bubAsk(true); } else { try { await Bubble.setEnabled({ enabled: false }); } catch (e) {} } };
     b.append(cb, el("span", "aimt", "Bong bóng chat nổi"));
     mnu.append(b);
   }
@@ -1132,8 +1159,10 @@ $("aiSave").onclick = async () => {
   } finally { b.disabled = false; }
 };
 aiLabel();
-$("bubYes").onclick = async () => { $("bubSheet").classList.remove("on"); AI.bubble = true; saveAI(); try { await Bubble.requestPermission(); } catch (e) {} };
-$("bubNo").onclick = () => { $("bubSheet").classList.remove("on"); };
+$("bubYes").onclick = $("bubAgain").onclick = async () => { AI.bubble = true; saveAI(); bubWaiting = true; try { await Bubble.requestPermission(); } catch (e) {} setTimeout(bubCheck, 1200); };
+$("bubInfo").onclick = async () => { try { await Bubble.openAppInfo(); } catch (e) {} };
+$("bubNo").onclick = $("bubSkip").onclick = () => { AI.bubbleLater = Date.now(); saveAI(); bubDone(); };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("bubSheet").classList.contains("on")) { bubWaiting = true; setTimeout(bubCheck, 500); } });
 $("bubOn").checked = AI.bubble !== false;
 
 $("bubOn").onchange = async () => {

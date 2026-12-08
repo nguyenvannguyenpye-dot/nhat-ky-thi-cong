@@ -41,19 +41,48 @@ function ev(expr) {
   const size = sh("adb shell wm size").match(/(\d+)x(\d+)/), dens = +(sh("adb shell wm density").match(/(\d+)\s*$/) || [0, 420])[1] / 160;
   const W = +size[1], H = +size[2];
   check("Có plugin Bubble", await ev(`return !!(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Bubble) || !!(Capacitor.registerPlugin)`));
-  check("Quyền hiển thị nổi", await ev(`const B=Capacitor.registerPlugin?Capacitor.Plugins.Bubble||Capacitor.registerPlugin("Bubble"):null; return (await B.status()).granted;`));
+  const TOP = () => sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1`);
+  const backToApp = async () => { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000); };
+  const B = `(Capacitor.Plugins.Bubble || Capacitor.registerPlugin("Bubble"))`;
+  check("Lúc đầu chưa có quyền hiển thị nổi", (await ev(`return (await ${B}.status()).granted`)) === false);
   // 1. nút sổ xuống chọn AI
   await ev(`document.getElementById("aiBtn").click(); return 1`); await sleep(600); shot("2-menu-chon-ai");
   const items = await ev(`return [...document.querySelectorAll(".aimi")].map(x=>x.innerText.trim())`);
   check("Menu có Gemini/Claude/ChatGPT", Array.isArray(items) && ["Gemini", "Claude", "ChatGPT"].every(n => items.some(i => i.startsWith(n))), items);
-  await ev(`document.querySelectorAll(".aimi")[2].click(); return 1`); await sleep(500);
+  await ev(`document.querySelectorAll(".aimi")[2].click(); return 1`); await sleep(1200);
   check("Đã chọn ChatGPT", (await ev(`return document.getElementById("aiBtn").innerText`)) === "ChatGPT ▾", await ev(`return document.getElementById("aiBtn").innerText`));
+  // 1b. chưa có quyền: hiện bảng bật bong bóng TRƯỚC khi mở app AI
+  check("Hỏi bật bong bóng trước khi mở app AI", (await ev(`return document.getElementById("bubSheet").classList.contains("on") && !document.getElementById("bub1").hidden`)) === true);
+  shot("2b-hoi-bat-bong-bong");
+  await ev(`document.getElementById("bubYes").click(); return 1`); await sleep(3500);
+  const tSet = TOP(); check("Bấm Bật mở trang quyền hiển thị nổi", /settings/i.test(tSet), tSet);
+  shot("2c-trang-quyen");
+  // giả lập Android chặn (không bật được công tắc): quay lại -> hiện hướng dẫn "Cho phép cài đặt bị hạn chế"
+  sh("adb shell input keyevent 4"); await sleep(3000);
+  check("Chưa cấp quyền: hiện hướng dẫn cài đặt bị hạn chế", (await ev(`return !document.getElementById("bub2").hidden && document.getElementById("bubSheet").classList.contains("on")`)) === true);
+  shot("2d-huong-dan-han-che");
+  await ev(`document.getElementById("bubInfo").click(); return 1`); await sleep(3000);
+  const tInfo = TOP(); check("Mở được trang thông tin ứng dụng", /settings/i.test(tInfo), tInfo);
+  sh("adb shell input keyevent 4"); await sleep(2000);
+  await ev(`document.getElementById("bubAgain").click(); return 1`); await sleep(3000);
+  sh(`adb shell appops set ${PKG} SYSTEM_ALERT_WINDOW allow`); await sleep(500);
+  sh("adb shell input keyevent 4"); await sleep(5000);
+  check("Quyền hiển thị nổi", (await ev(`return (await ${B}.status()).granted`)) === true);
+  const tAI = TOP(); check("Cấp quyền xong tự mở ChatGPT (máy giả lập: bản web)", !tAI.includes(PKG), tAI);
+  shot("2e-mo-chatgpt");
+  await backToApp();
+  // 1c. gửi thẳng vào app nhận chia sẻ (ACTION_SEND): máy giả lập dùng app Tin nhắn thay cho app AI
+  const shr = await ev(`return (await ${B}.openApp({package:"com.google.android.apps.messaging", text:"Thử lệnh AI"})).result`);
+  await sleep(3500); const tMsg = TOP();
+  check("Đưa lệnh thẳng vào app khác bằng chia sẻ (ACTION_SEND)", shr === "shared" && /messaging/.test(tMsg), shr + " " + tMsg);
+  shot("2f-gui-thang-vao-app");
+  await backToApp();
   // 2. gửi báo cáo -> không có tin của app trong chat, mở app AI
   await ev(`const m=document.getElementById("msg"); m.value="bc ngày 8/12: nắng 25-30 độ, bch 2, hm8 13 ng buộc thép cột trục A, máy cắt thép"; m.dispatchEvent(new Event("input")); document.getElementById("sendBtn").click(); return 1`);
   await sleep(4000);
   check("Chat không có tin của app sau khi gửi", (await ev(`return document.querySelectorAll("#log .row.bot").length`)) === 0);
   const top1 = sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity|ResumedActivity" | head -3`);
-  results.push({ name: "Activity sau khi gửi", ok: true, info: top1 }); console.log(top1);
+  check("Gửi báo cáo mở app AI", !top1.split("\n")[0].includes(PKG), top1);
   shot("3-sau-khi-gui");
   // máy giả lập không có app ChatGPT nên app mở chatgpt.com trên Chrome. Nếu app vẫn ở trên cùng thì mở Chrome.
   // (Không dùng màn hình Cài đặt: Cài đặt của Android cố ý ẩn mọi cửa sổ nổi.)

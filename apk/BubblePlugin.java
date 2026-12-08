@@ -36,8 +36,10 @@ public class BubblePlugin extends Plugin {
     public void requestPermission(PluginCall call) {
         if (!canDraw(getContext())) {
             Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(i);
+            try { start(i); } catch (Exception e) {
+                Intent j = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+                try { start(j); } catch (Exception ignored) {}
+            }
         }
         call.resolve();
     }
@@ -75,20 +77,34 @@ public class BubblePlugin extends Plugin {
         call.resolve(r);
     }
 
+    private void start(Intent i) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (getActivity() != null) getActivity().startActivity(i); else getContext().startActivity(i);
+    }
+
+    /** Trang "Thông tin ứng dụng": nơi bật "Cho phép cài đặt bị hạn chế" (Android 13+ chặn quyền hiển thị nổi với app cài từ file APK). */
+    @PluginMethod
+    public void openAppInfo(PluginCall call) {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            start(i);
+            call.resolve();
+        } catch (Exception e) { call.reject("Không mở được thông tin ứng dụng"); }
+    }
+
     @PluginMethod
     public void openApp(PluginCall call) {
         String pkg = call.getString("package");
         String text = call.getString("text", "");
         PackageManager pm = getContext().getPackageManager();
         JSObject r = new JSObject();
-        try {
+        if (!text.isEmpty()) try {
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("text/plain");
             send.putExtra(Intent.EXTRA_TEXT, text);
             send.setPackage(pkg);
-            send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (send.resolveActivity(pm) != null) {
-                getContext().startActivity(send);
+                start(send);
                 r.put("result", "shared");
                 call.resolve(r);
                 return;
@@ -96,9 +112,8 @@ public class BubblePlugin extends Plugin {
         } catch (Exception ignored) {}
         Intent launch = pm.getLaunchIntentForPackage(pkg);
         if (launch != null) {
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(launch);
-            r.put("result", "opened");
+            try { start(launch); r.put("result", "opened"); }
+            catch (Exception e) { r.put("result", "missing"); }
         } else {
             r.put("result", "missing");
         }

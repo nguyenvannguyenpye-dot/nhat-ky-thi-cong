@@ -3,7 +3,7 @@
 OUT=test-out; mkdir -p $OUT
 PKG=vn.baixep.nhatky
 adb install -r NhatKyThiCong.apk > $OUT/install.txt 2>&1
-adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
+adb shell appops set $PKG SYSTEM_ALERT_WINDOW deny
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell settings put global window_animation_scale 0
 adb shell am start -n $PKG/.MainActivity
