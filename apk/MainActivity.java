@@ -71,6 +71,7 @@ public class MainActivity extends BridgeActivity {
         super.onStart();
         visible = true;
         if (BubbleService.instance != null) BubbleService.instance.hide();
+        stopService(new Intent(this, BubbleService.class));
     }
 
     @Override

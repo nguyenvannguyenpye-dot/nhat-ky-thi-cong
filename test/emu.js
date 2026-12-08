@@ -78,7 +78,11 @@ function ev(expr) {
   await sleep(2500);
   const st = await ev(`return [...document.querySelectorAll(".stbar")].map(x=>x.innerText).join(" | ")`);
   check("Tự nhận câu trả lời AI khi quay lại", /Đã có kết quả AI/.test(st || ""), st);
-  check("Bong bóng ẩn khi đang ở trong app", !/BubbleService/.test(sh(`adb shell dumpsys activity services ${PKG} | grep BubbleService`)));
+  const dbg = await ev(`return await (Capacitor.Plugins.Bubble || Capacitor.registerPlugin("Bubble")).debugState()`);
+  const svc = sh(`adb shell dumpsys activity services ${PKG} | grep -E "ServiceRecord|isForeground" || true`);
+  const win = sh(`adb shell dumpsys window windows | grep -E "Window\\{.*${PKG}" || true`);
+  const overlay = win.split("\n").filter(l => !/MainActivity|Splash/.test(l) && l.includes(PKG)).join("\n");
+  check("Bong bóng ẩn khi đang ở trong app", dbg && dbg.service === false && !overlay.trim(), JSON.stringify({dbg, svc, win}));
   shot("6-da-nhan-ket-qua");
   await ev(`const b=[...document.querySelectorAll(".stbar.ok button")].find(x=>x.innerText.includes("Không ảnh")); b&&b.click(); return 1`);
   await sleep(5000);
