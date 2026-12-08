@@ -55,13 +55,15 @@ function ev(expr) {
   const top1 = sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity|ResumedActivity" | head -3`);
   results.push({ name: "Activity sau khi gửi", ok: true, info: top1 }); console.log(top1);
   shot("3-sau-khi-gui");
-  // đảm bảo app ở nền (máy giả lập không có app ChatGPT)
-  sh(`adb shell am start -a android.settings.SETTINGS`); await sleep(5000);
+  // máy giả lập không có app ChatGPT nên app mở chatgpt.com trên Chrome. Nếu app vẫn ở trên cùng thì mở Chrome.
+  // (Không dùng màn hình Cài đặt: Cài đặt của Android cố ý ẩn mọi cửa sổ nổi.)
+  if (top1.includes(PKG)) sh(`adb shell am start -a android.intent.action.VIEW -d https://example.com`);
+  await sleep(5000);
   const svc = sh(`adb shell dumpsys activity services ${PKG} | grep -E "BubbleService|isForeground" | head -5`);
   check("Dịch vụ bong bóng đang chạy nền", /BubbleService/.test(svc), svc);
   const win = sh(`adb shell dumpsys window windows | grep -iE "Window\\{.*${PKG}" | head -8`);
   results.push({ name: "Cửa sổ của app", ok: true, info: win }); console.log(win);
-  shot("4-bong-bong-tren-settings");
+  shot("4-bong-bong-tren-app-khac");
   // chờ 25 giây để chắc tiến trình không bị Android đóng băng
   await sleep(25000);
   const ans = { loai: "moi", cau_hoi: "Báo cáo không ghi nhiệt độ cụ thể", data: { ngay: "2026-12-08", thoi_tiet: "Nắng, dải nhiệt độ từ 25 - 30 °C", bch: 2, to_doi: [["HM08", 13]], tong_cong_nhan: null, thiet_bi: [["Máy cắt thép", null, "máy"]], cong_viec: [["HM08", ["Buộc thép cột trục A"]]], nghiem_thu: [], nghiem_thu_ghi_chu: null, atld: "Tốt", vsmt: "Tốt", y_kien: { a: "", b: "", c: "" }, nguoi_bao_cao: "Nguyễn Văn Nguyện" } };
