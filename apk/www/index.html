@@ -817,6 +817,7 @@ async function copyText(t) {
   await navigator.clipboard.writeText(t);
 }
 async function readClip() {
+  if (Bubble && Bubble.readClip) { const r = await Bubble.readClip(); return r && r.value || ""; }
   if (Clip) { const r = await Clip.read(); return r && r.value || ""; }
   return navigator.clipboard.readText();
 }
@@ -881,7 +882,7 @@ async function pasteResult() {
 async function setWanted(w) { if (Bubble && Bubble.setWanted) { try { await Bubble.setWanted({ wanted: !!w }); } catch (e) {} } }
 let clipBusy = false;
 async function checkClip() {
-  if (clipBusy || !S.awaitClip || Date.now() - S.awaitClip > 3600e3 || document.visibilityState !== "visible") return;
+  if (clipBusy || !S.awaitClip || Date.now() - S.awaitClip > 3600e3 || document.visibilityState !== "visible" || !document.hasFocus()) return;
   clipBusy = true;
   try {
     const t = await readClip();

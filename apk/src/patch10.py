@@ -70,3 +70,10 @@ main=rep(main,'''    it.onclick = () => { AI.p = "device"; AI.app = id; saveAI()
       openAIApp({ prompt: "" }, id, t => t && toast(t));
     };''')
 main=rep(main,'''    cb.onchange = async () => { AI.bubble = cb.checked; saveAI(); if (cb.checked) { const st = await Bubble.status(); if (!st.granted) await Bubble.requestPermission(); } await Bubble.setEnabled({ enabled: cb.checked }); };''','''    cb.onchange = async () => { AI.bubble = cb.checked; AI.bubbleLater = 0; saveAI(); if (cb.checked) { mnu.remove(); await bubAsk(true); } else { try { await Bubble.setEnabled({ enabled: false }); } catch (e) {} } };''')
+
+# đọc bộ nhớ tạm bằng plugin Bubble (không làm sập app khi bộ nhớ tạm rỗng)
+main=rep(main,"""async function readClip() {
+  if (Clip) { const r = await Clip.read(); return r && r.value || ""; }""","""async function readClip() {
+  if (Bubble && Bubble.readClip) { const r = await Bubble.readClip(); return r && r.value || ""; }
+  if (Clip) { const r = await Clip.read(); return r && r.value || ""; }""")
+main=rep(main,'  if (clipBusy || !S.awaitClip || Date.now() - S.awaitClip > 3600e3 || document.visibilityState !== "visible") return;','  if (clipBusy || !S.awaitClip || Date.now() - S.awaitClip > 3600e3 || document.visibilityState !== "visible" || !document.hasFocus()) return;')

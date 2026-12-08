@@ -77,6 +77,23 @@ public class BubblePlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Đọc bộ nhớ tạm an toàn: plugin Clipboard của Capacitor làm sập app khi bộ nhớ tạm rỗng hoặc app không ở trên cùng. */
+    @PluginMethod
+    public void readClip(PluginCall call) {
+        JSObject r = new JSObject();
+        String v = "";
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            android.content.ClipData cd = cm != null ? cm.getPrimaryClip() : null;
+            if (cd != null && cd.getItemCount() > 0) {
+                CharSequence t = cd.getItemAt(0).coerceToText(getContext());
+                if (t != null) v = t.toString();
+            }
+        } catch (Exception ignored) {}
+        r.put("value", v);
+        call.resolve(r);
+    }
+
     private void start(Intent i) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (getActivity() != null) getActivity().startActivity(i); else getContext().startActivity(i);
