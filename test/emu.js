@@ -124,6 +124,14 @@ function ev(expr) {
   check("Chuyển tiếp mở bảng chia sẻ Android", /chooser|ResolverActivity|intentresolver/i.test(top3), top3);
   shot("8-bang-chia-se");
   sh("adb shell input keyevent 4"); await sleep(1500);
+  // ô chat nhận nhầm cả lệnh gửi AI (bàn phím gợi ý dán mục vừa chép): app phải lấy lại báo cáo, không báo lỗi kết quả AI
+  await backToApp();
+  await ev(`const m=document.getElementById("msg"); m.value=buildPrompt(["bc thử dán nhầm lệnh ngày 9/12"]); m.dispatchEvent(new Event("input")); document.getElementById("sendBtn").click(); return 1`);
+  await sleep(4000);
+  const tP = TOP();
+  const lastMe = await ev(`const r=[...document.querySelectorAll("#log .row.me")]; return r.length ? r[r.length-1].innerText : ""`);
+  check("Dán nhầm lệnh vào ô chat vẫn được coi là báo cáo và mở app AI", /bc thử dán nhầm lệnh ngày 9\/12/.test(lastMe || "") && !tP.includes(PKG), JSON.stringify({ lastMe, tP }));
+  shot("9-dan-nham-lenh");
   fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results, null, 2));
   console.log(`\n${results.filter(r => r.ok).length}/${results.length} bước đạt`);
   process.exit(0);

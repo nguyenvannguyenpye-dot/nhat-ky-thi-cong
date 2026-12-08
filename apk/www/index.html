@@ -790,7 +790,17 @@ function findJSON(t) {
   }
   return null;
 }
-const looksJSON = t => /\{[\s\S]*"(ngay|data|loai)"\s*:/.test(t);
+const PROMPT_HEAD = "Bạn là trợ lý lập NHẬT KÝ THI CÔNG";
+const isPrompt = t => String(t || "").includes(PROMPT_HEAD);
+function reportFromPrompt(t) {
+  const k = t.indexOf("TIN NHẮN MỚI CỦA NGƯỜI DÙNG"); if (k < 0) return "";
+  return t.slice(t.indexOf("\n", k) + 1).replace(/^--- tin \d+ ---\s*$/gm, "").trim();
+}
+const looksJSON = t => {
+  if (!t || isPrompt(t) || !/\{[\s\S]*"(ngay|data|loai)"\s*:/.test(t)) return false;
+  const j = findJSON(t);
+  return !!(j && typeof j === "object" && (j.ngay || j.data || j.loai));
+};
 function handleResult(text) {
   const res0 = findJSON(text);
   if (!res0) { push({ role: "bot", kind: "text", text: "Mình chưa đọc được kết quả AI. Hãy sao chép nguyên khối mã AI trả về (bấm nút Sao chép ở khối mã) rồi dán lại." }); return; }
@@ -1174,9 +1184,15 @@ $("bubOn").onchange = async () => {
 };
 document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && Bubble && AI.bubble) { try { const st = await Bubble.status(); if (st.granted) await Bubble.setEnabled({ enabled: true }); } catch (e) {} } });
 async function send() {
-  const t = msg.value.trim(); if (!t || busy) return;
+  let t = msg.value.trim(); if (!t || busy) return;
   msg.value = ""; grow(); updSend(); try { localStorage.removeItem("nk-draft"); } catch (e) {}
   if (looksJSON(t)) { S.awaitClip = 0; save(); setWanted(false); handleResult(t); return; }
+  if (!isPrompt(t) && /^\s*(```|\{)/.test(t)) { handleResult(t); return; }
+  if (isPrompt(t)) {
+    const r = reportFromPrompt(t);
+    if (!r) { toast("Đây là lệnh gửi AI, không phải báo cáo. Hãy dán báo cáo của nhà thầu."); return; }
+    t = r; toast("Ô chat nhận nhầm lệnh gửi AI, app đã lấy lại phần báo cáo bên trong.");
+  }
   push({ role: "me", kind: "text", text: t });
   const prompt = buildPrompt([t]);
   if (!useKeyAI()) {
