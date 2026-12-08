@@ -19,9 +19,6 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
-    private ImageView bubble;
-    private WindowManager wm;
-
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BubblePlugin.class);
@@ -42,83 +39,44 @@ public class MainActivity extends BridgeActivity {
         ViewCompat.requestApplyInsets(webView);
     }
 
+    static boolean visible = false;
+
+    private boolean bubbleWanted() {
+        android.content.SharedPreferences p = BubblePlugin.prefs(this);
+        return p.getBoolean("on", false) && p.getBoolean("wanted", false) && BubblePlugin.canDraw(this);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        visible = true;
+        stopService(new Intent(this, BubbleService.class));
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Start the foreground service while the app is still in the foreground; it only draws the
+        // bubble once the activity is really hidden (onStop).
+        if (bubbleWanted() && !isFinishing()) {
+            try {
+                Intent s = new Intent(this, BubbleService.class);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s);
+            } catch (Exception ignored) {}
+        }
+    }
+
     @Override
     public void onStart() {
         super.onStart();
-        hideBubble();
+        visible = true;
+        if (BubbleService.instance != null) BubbleService.instance.hide();
     }
 
     @Override
     public void onStop() {
         super.onStop();
-        if (BubblePlugin.prefs(this).getBoolean("on", false) && BubblePlugin.canDraw(this) && !isFinishing()) showBubble();
-    }
-
-    @Override
-    public void onDestroy() {
-        hideBubble();
-        super.onDestroy();
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private void showBubble() {
-        if (bubble != null) return;
-        try {
-            wm = (WindowManager) getApplicationContext().getSystemService(WINDOW_SERVICE);
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            final int size = Math.round(58 * dm.density);
-            ImageView v = new ImageView(getApplicationContext());
-            v.setImageResource(R.mipmap.ic_launcher_round);
-            v.setContentDescription("Quay lại Nhật ký thi công");
-            int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
-            final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(size, size, type,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                    PixelFormat.TRANSLUCENT);
-            lp.gravity = Gravity.TOP | Gravity.START;
-            lp.x = BubblePlugin.prefs(this).getInt("x", dm.widthPixels - size - Math.round(8 * dm.density));
-            lp.y = BubblePlugin.prefs(this).getInt("y", dm.heightPixels / 3);
-            final int slop = ViewConfiguration.get(this).getScaledTouchSlop();
-            v.setOnTouchListener(new View.OnTouchListener() {
-                float downX, downY; int startX, startY; boolean moved;
-                @Override
-                public boolean onTouch(View view, MotionEvent e) {
-                    switch (e.getAction()) {
-                        case MotionEvent.ACTION_DOWN:
-                            downX = e.getRawX(); downY = e.getRawY(); startX = lp.x; startY = lp.y; moved = false;
-                            return true;
-                        case MotionEvent.ACTION_MOVE:
-                            float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
-                            if (Math.abs(dx) > slop || Math.abs(dy) > slop) moved = true;
-                            if (moved) { lp.x = startX + Math.round(dx); lp.y = startY + Math.round(dy); wm.updateViewLayout(view, lp); }
-                            return true;
-                        case MotionEvent.ACTION_UP:
-                            if (!moved) { openApp(); return true; }
-                            if (e.getRawY() > dm.heightPixels - 140 * dm.density) { hideBubble(); return true; } // kéo xuống đáy để ẩn
-                            lp.x = (lp.x + size / 2 < dm.widthPixels / 2) ? 0 : dm.widthPixels - size;
-                            wm.updateViewLayout(view, lp);
-                            BubblePlugin.prefs(MainActivity.this).edit().putInt("x", lp.x).putInt("y", lp.y).apply();
-                            return true;
-                    }
-                    return false;
-                }
-            });
-            wm.addView(v, lp);
-            bubble = v;
-        } catch (Exception ignored) {
-            bubble = null;
-        }
-    }
-
-    private void hideBubble() {
-        if (bubble != null && wm != null) {
-            try { wm.removeView(bubble); } catch (Exception ignored) {}
-        }
-        bubble = null;
-    }
-
-    private void openApp() {
-        Intent i = new Intent(getApplicationContext(), MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(i);
+        visible = false;
+        if (BubbleService.instance != null && bubbleWanted()) BubbleService.instance.show();
     }
 }

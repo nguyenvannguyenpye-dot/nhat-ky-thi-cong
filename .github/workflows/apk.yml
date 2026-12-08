@@ -2,7 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths: ["apk/**", ".github/workflows/apk.yml"]
+    paths: ["apk/**", "test/**", ".github/workflows/apk.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -27,7 +27,7 @@ jobs:
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#1D4971' || echo "icon step skipped"
       - run: npx cap sync android
       - run: |
-          cp MainActivity.java BubblePlugin.java android/app/src/main/java/vn/baixep/nhatky/
+          cp MainActivity.java BubblePlugin.java BubbleService.java android/app/src/main/java/vn/baixep/nhatky/
           python3 patch-manifest.py android/app/src/main/AndroidManifest.xml
           grep -n 'launchMode\|SYSTEM_ALERT' android/app/src/main/AndroidManifest.xml
       - name: Build APK
@@ -36,6 +36,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../../NhatKyThiCong.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: NhatKyThiCong.apk }
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -44,3 +46,36 @@ jobs:
           body: "Tải file NhatKyThiCong.apk bên dưới để cài trên Android."
           files: NhatKyThiCong.apk
           make_latest: true
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash test/emu.sh
+      - name: Publish test results
+        if: always()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: emulator-test
+          name: Kết quả thử trên máy giả lập
+          body: "Ảnh chụp và nhật ký thử tự động (commit ${{ github.sha }})."
+          files: test-out/*
+          prerelease: true
+          make_latest: false

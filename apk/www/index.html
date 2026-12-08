@@ -138,6 +138,17 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
 .aic.gemini{background:linear-gradient(135deg,#4285f4,#9b72cb 60%,#d96570)}.aic.claude{background:#d97757}.aic.chatgpt{background:#10a37f}
 .bubt{display:flex;gap:10px;align-items:center;font-size:14px;margin:6px 0 10px}.bubt input{width:18px;height:18px;accent-color:var(--blue)}
 [hidden]{display:none!important}
+.toast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 66px);z-index:60;background:rgba(28,32,38,.94);color:#fff;border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transform:translateY(-8px);transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:none;pointer-events:auto}
+.stbar{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13.5px;color:var(--ink);border-bottom:1px solid var(--line)}
+.stbar span{flex:1;min-width:0}.stbar.ok{background:light-dark(#eaf7ef,#132a1c)}.stbar.wait{background:light-dark(#eef5ff,#13233a)}
+.stbar .typing{flex:none}.trb.o{background:none;color:var(--blue);border:1px solid var(--blue)}
+.aib{max-width:130px}
+.aimenu{position:fixed;top:calc(env(safe-area-inset-top) + 56px);right:10px;z-index:40;background:var(--bar);color:var(--ink);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;min-width:250px;border:1px solid var(--line)}
+.aimi{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:inherit;font:15px Roboto,sans-serif;padding:9px 10px;border-radius:10px;cursor:pointer;text-align:left}
+.aimi:active,.aimi.on{background:light-dark(#eef5ff,#13233a)}.aimi .aic{width:32px;height:32px;border-radius:9px}.aimi .aic svg{width:20px;height:20px}
+.aimt{flex:1}.aimc{color:var(--blue);font-weight:700}.aimd{height:1px;background:var(--line);margin:4px 6px}
+.aic.key{background:light-dark(#eef1f5,#2a2f36);font-size:16px}.aimi input{width:18px;height:18px;margin:0 7px;accent-color:var(--blue)}
 </style>
 <script src="exceljs.min.js"></script><script src="capacitor.js"></script>
 </head>
@@ -164,7 +175,7 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
   <h3 id="hh">Cách dùng</h3>
   <ol>
     <li>Không cần khóa API. Nếu muốn app tự đọc ngầm, bấm nút <b>AI máy</b> ở trên và dán khóa (Gemini miễn phí; ChatGPT, Claude trả phí; hoặc máy chủ riêng).</li>
-    <li>Hằng ngày: dán báo cáo nhà thầu vào ô <b>Tin nhắn</b> rồi bấm gửi. Chọn biểu tượng <b>Gemini</b>, <b>Claude</b> hoặc <b>ChatGPT</b>: app chép sẵn lệnh và mở app AI trên máy. Bấm gửi trong app AI, AI trả lời xong bấm <b>Sao chép</b>, chạm <b>bong bóng nổi</b> để quay lại. App tự nhận kết quả JSON.</li>
+    <li>Chọn AI ở nút sổ xuống trên cùng (Gemini, Claude, ChatGPT). Dán báo cáo nhà thầu vào ô <b>Tin nhắn</b> rồi gửi: app mở app AI với lệnh soạn sẵn. Bấm gửi trong app AI, trả lời xong bấm <b>Sao chép</b>, chạm <b>bong bóng nổi</b> để quay lại. App tự nhận kết quả.</li>
     <li>Gửi ảnh hiện trường (biểu tượng ảnh hoặc nút <b>Gửi ảnh</b>), app xuất file nhật ký Excel. Không có ảnh thì bấm <b>Xuất file không ảnh</b>. Đã chọn ảnh trước khi gửi báo cáo thì app xuất file luôn.</li>
     <li>AI lỗi hoặc hết lượt: app hiện lệnh để bạn gửi tay sang app AI trên máy, sao chép câu trả lời rồi quay lại (hoặc bấm <b>Dán kết quả</b>).</li>
     <li>Bấm biểu tượng ảnh để thêm ảnh hiện trường (tối đa 6 ảnh, xếp theo giờ chụp). Bấm × để bỏ ảnh sai, + để thêm. Đổi ảnh sau khi có file thì bấm <b>Cập nhật file</b>.</li>
@@ -182,7 +193,7 @@ body.off header{background:linear-gradient(90deg,#5b6b80,#71839a)}
   <label class="aik">Khóa API <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Dán khóa vào đây"></label>
   <a id="aiGet" class="lk" target="_blank" rel="noopener">Lấy khóa miễn phí</a>
   <div id="aiNote" class="ain"></div>
-  <label class="bubt"><input type="checkbox" id="bubOn"> Bong bóng chat nổi (chạm để quay lại app từ app AI)</label>
+  <label class="bubt" hidden><input type="checkbox" id="bubOn"></label>
   <button class="btn" id="aiSave">Lưu và thử</button>
   <button class="btn o" id="aiClose">Đóng</button>
 </div></div>
@@ -430,10 +441,17 @@ const idbPut = (k, v) => db && new Promise(r => { try { const t = db.transaction
 const idbGet = k => db ? new Promise(r => { try { const q = db.transaction("p").objectStore("p").get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch (e) { r(null); } }) : null;
 const idbClear = () => db && new Promise(r => { try { const t = db.transaction("p", "readwrite"); t.objectStore("p").clear(); t.oncomplete = r; t.onerror = r; } catch (e) { r(); } });
 
-function push(m) { m.id = m.id || Date.now() + Math.random().toString(36).slice(2, 6); m.t = m.t || Date.now(); S.msgs.push(m); save(); render(); return m; }
+function push(m) { if (m.role === "bot" && m.kind === "text") { toast(m.text); return m; } m.id = m.id || Date.now() + Math.random().toString(36).slice(2, 6); m.t = m.t || Date.now(); S.msgs.push(m); save(); render(); return m; }
 function sortedPhotos() { return S.photoIds.filter(id => photos[id]).sort((a, b) => photos[a].time - photos[b].time); }
 
 // ---------- render ----------
+let toastT = null;
+function toast(text, ms) {
+  let t = document.getElementById("toast");
+  if (!t) { t = el("div", "toast"); t.id = "toast"; t.setAttribute("role", "status"); document.body.append(t); t.onclick = () => t.classList.remove("on"); }
+  t.textContent = text; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), ms || Math.min(9000, 3500 + text.length * 40));
+}
 function bubble(role, node) {
   const row = el("div", "row " + role);
   if (role === "bot") row.append(el("div", "av", "NK"));
@@ -443,12 +461,13 @@ function render() {
   log.textContent = "";
   if (!S.msgs.length) {
     const w = el("div", "welcome"); w.append(el("div", "av", "NK"), el("b", null, "Dán báo cáo thi công từ Zalo"));
-    w.append(document.createTextNode("Dán tin nhắn của nhà thầu vào đây, thêm ảnh hiện trường rồi gửi. Dán tin nhắn của nhà thầu vào đây và gửi, chọn app AI trên máy (Gemini, Claude, ChatGPT) để đọc. Có kết quả JSON thì gửi ảnh, app xuất file nhật ký Excel."));
+    w.append(document.createTextNode("Chọn AI ở nút phía trên, dán báo cáo của nhà thầu vào đây rồi gửi. App mở app AI với lệnh soạn sẵn; AI trả lời xong bấm Sao chép và chạm bong bóng nổi để quay lại. Gửi ảnh hiện trường là có file nhật ký Excel."));
     log.append(w);
   }
   let lastDay = "";
   const lastCard = [...S.msgs].reverse().find(m => m.kind === "card");
   for (const m of S.msgs) {
+    if (m.role === "bot" && m.kind !== "file") continue;
     const day = dayISO(m.t);
     if (day !== lastDay) { log.append(el("div", "sep", day === todayISO() ? "Hôm nay" : vnDate(day))); lastDay = day; }
     if (m.kind === "text") { const b = el("div", "b", m.text); b.append(el("time", null, hhmm(m.t) + (m.queued ? " · ⏱ chờ mạng" : ""))); log.append(bubble(m.role, b)); }
@@ -551,6 +570,19 @@ function photoSig() { return sortedPhotos().slice(0, 6).join(","); }
 let trayNote = "";
 function renderTray() {
   tray.textContent = "";
+  const busyM = S.msgs.filter(m => m.kind === "typing").pop();
+  if (busyM) { const s = el("div", "stbar"); const d = el("div", "typing"); d.append(el("i"), el("i"), el("i")); s.append(d, el("span", null, busyM.text || "Đang xử lý…")); tray.append(s); }
+  else if (S.awaitClip && Date.now() - S.awaitClip < 3600e3) {
+    const s = el("div", "stbar wait"); s.append(el("span", null, "Đang chờ câu trả lời từ " + AIAPPS[AI.app || "gemini"].name + " · sao chép câu trả lời rồi quay lại"));
+    const v = el("button", "trb", "Dán"); v.onclick = pasteResult; const x = el("button", "trb o", "Hủy"); x.onclick = () => { S.awaitClip = 0; save(); setWanted(false); render(); };
+    s.append(v, x); tray.append(s);
+  }
+  if (S.waitPhotos && S.cur) {
+    const s = el("div", "stbar ok"); s.append(el("span", null, "✓ Đã có kết quả AI ngày " + vnDate(S.cur.ngay) + ". Gửi ảnh để xuất file."));
+    const a = el("button", "trb", "Gửi ảnh"); a.onclick = () => $("file").click();
+    const x = el("button", "trb o", "Không ảnh"); x.onclick = () => { const c = S.msgs.find(k => k.id === S.waitPhotos); S.waitPhotos = null; save(); if (c) exportFile(c); else render(); };
+    s.append(a, x); tray.append(s);
+  }
   const ids = sortedPhotos();
   if (S.trayHidden && ids.length) {
     const bar = el("button", "trmini", `🖼  ${Math.min(ids.length, 6)} ảnh nhật ký · Xem / đổi ảnh`);
@@ -761,7 +793,8 @@ function handleResult(text) {
   push({ role: "bot", kind: "json", data, q, card: cm.id });
   const hadFile = !isNew && S.msgs.some(m => m.kind === "file");
   if (sortedPhotos().length || hadFile) { S.waitPhotos = null; save(); exportFile(cm); }
-  else { S.waitPhotos = cm.id; save(); render(); }
+  else { S.waitPhotos = cm.id; save(); render(); toast("Đã nhận kết quả AI ngày " + vnDate(data.ngay) + ". Gửi ảnh hiện trường để xuất file."); }
+  if (q) setTimeout(() => toast("AI ghi chú: " + q, 9000), 2500);
 }
 const C0 = window.Capacitor;
 const Cap = C0 && ((C0.isNativePlatform && C0.isNativePlatform()) || (C0.getPlatform && C0.getPlatform() !== "web")) ? C0 : null;
@@ -785,7 +818,7 @@ async function ensureBubble() {
   if (!Bubble) return;
   try {
     const st = await Bubble.status();
-    if (st.granted) { if (AI.bubble !== false) await Bubble.setEnabled({ enabled: true }); return; }
+    if (st.granted) { await Bubble.setEnabled({ enabled: AI.bubble !== false }); return; }
     if (AI.bubbleAsked || AI.bubble === false) return;
     AI.bubbleAsked = true; saveAI();
     $("bubSheet").classList.add("on");
@@ -793,14 +826,14 @@ async function ensureBubble() {
 }
 async function openAIApp(m, id, set) {
   const a = AIAPPS[id];
-  S.awaitClip = Date.now(); try { await copyText(m.prompt); } catch (e) {}
-  S.clipBefore = m.prompt; save();
-  await ensureBubble();
+  S.awaitClip = Date.now(); S.waitPhotos = null; try { await copyText(m.prompt); } catch (e) {}
+  S.clipBefore = m.prompt; save(); render();
+  await ensureBubble(); await setWanted(true);
   try {
     if (Bubble) {
       const r = await Bubble.openApp({ package: a.pkg, text: m.prompt });
-      if (r.result === "missing") { set("Máy chưa cài app " + a.name + ", đang mở bản web"); window.open(a.web, "_blank"); return; }
-      set(r.result === "shared" ? "Đã đưa lệnh sang " + a.name + " · bấm gửi trong app AI" : "Đã mở " + a.name + " · nhấn giữ ô nhập → Dán");
+      if (r.result === "missing") { set("Máy chưa cài app " + a.name + ". Đang mở " + a.name + " trên trình duyệt, lệnh đã chép sẵn: dán vào rồi gửi."); await Bubble.openUrl({ url: a.web }); return; }
+      set(r.result === "shared" ? "Đã đưa lệnh sang " + a.name + ". Bấm gửi trong " + a.name + ", xong bấm Sao chép rồi chạm bong bóng để quay lại." : "Đã mở " + a.name + ". Nhấn giữ ô nhập → Dán → gửi. Xong bấm Sao chép rồi chạm bong bóng để quay lại.");
     } else { window.open(a.web, "_blank"); set("Đã chép lệnh và mở " + a.name); }
   } catch (e) { set("Không mở được " + a.name + ": " + (e && e.message || "lỗi")); }
 }
@@ -818,6 +851,12 @@ async function shareToAI(m) {
     try { await copyText(m.prompt); set("Đã sao chép lệnh, hãy dán vào app AI"); } catch (x) { set("Không gửi được"); }
   }
 }
+async function pasteResult() {
+  try { const t = await readClip(); if (!t || !looksJSON(t)) { toast("Bộ nhớ tạm chưa có câu trả lời của AI. Trong app AI hãy bấm Sao chép ở cuối câu trả lời."); return; }
+    S.lastClip = t; S.awaitClip = 0; save(); setWanted(false); handleResult(t);
+  } catch (e) { toast("Không đọc được bộ nhớ tạm. Hãy dán câu trả lời vào ô tin nhắn rồi gửi."); msg.focus(); }
+}
+async function setWanted(w) { if (Bubble && Bubble.setWanted) { try { await Bubble.setWanted({ wanted: !!w }); } catch (e) {} } }
 let clipBusy = false;
 async function checkClip() {
   if (clipBusy || !S.awaitClip || Date.now() - S.awaitClip > 3600e3 || document.visibilityState !== "visible") return;
@@ -825,14 +864,15 @@ async function checkClip() {
   try {
     const t = await readClip();
     if (t && t !== S.clipBefore && t !== S.lastClip && looksJSON(t)) {
-      S.lastClip = t; S.awaitClip = 0; save();
-      push({ role: "me", kind: "text", text: "📋 Câu trả lời của AI (" + t.length + " ký tự)" });
+      S.lastClip = t; S.awaitClip = 0; save(); setWanted(false);
       handleResult(t);
     }
   } catch (e) {} finally { clipBusy = false; }
 }
-document.addEventListener("visibilitychange", () => setTimeout(checkClip, 400));
-window.addEventListener("focus", () => setTimeout(checkClip, 400));
+const clipSoon = () => { for (const ms of [350, 900, 1800, 3500]) setTimeout(checkClip, ms); };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { clipSoon(); render(); } });
+window.addEventListener("focus", clipSoon);
+if (Cap && Cap.Plugins && Cap.Plugins.App) { try { Cap.Plugins.App.addListener("resume", clipSoon); } catch (e) {} }
 function jsonBubble(m) {
   const b = el("div", "b js");
   b.append(el("b", null, "AI đã đọc xong báo cáo ngày " + vnDate(m.data.ngay)));
@@ -894,6 +934,7 @@ async function exportFile(m, btn) {
     const id = "f" + Date.now() + Math.random().toString(36).slice(2, 6);
     files[id] = blob; await idbPut(id, { file: blob });
     m.exported = true; S.exportSig = photoSig(); S.trayHidden = true; trayNote = "";
+    { const tt = document.getElementById("toast"); if (tt) tt.classList.remove("on"); }
     push({ id, role: "bot", kind: "file", name: fileName(m.data), size: blob.size, photos: Math.min(sortedPhotos().length, 6) });
   } catch (e) {
     push({ role: "bot", kind: "text", text: "Không tạo được file: " + (e && e.message || "lỗi không rõ") });
@@ -1031,7 +1072,7 @@ async function runAI(prompt) {
   if (last && last.status === 404) { AI.models[p] = null; saveAI(); }
   throw last || new Error("Không gọi được AI");
 }
-function aiLabel() { $("aiBtn").textContent = AI.p && AI.p !== "device" && AI.keys[AI.p] ? AIS[AI.p].name : "AI máy"; }
+function aiLabel() { $("aiBtn").textContent = (AI.p && AI.p !== "device" && AI.keys[AI.p] ? AIS[AI.p].name : (AIAPPS[AI.app || "gemini"] || AIAPPS.gemini).name) + " ▾"; }
 const useKeyAI = () => AI.p && AI.p !== "device" && AI.keys[AI.p];
 let aiPick = "";
 function openAI(note) {
@@ -1050,10 +1091,34 @@ function openAI(note) {
   const n = $("aiNote"); n.className = "ain"; n.textContent = note || (dev ? "Gửi báo cáo xong, chọn biểu tượng Gemini, Claude hoặc ChatGPT: app mở app AI trên máy với lệnh chép sẵn. AI trả lời xong bấm Sao chép rồi chạm bong bóng nổi để quay lại." : "");
   $("aiSheet").classList.add("on");
 }
-$("aiBtn").onclick = () => openAI();
+function aiMenu() {
+  let mnu = $("aiMenu");
+  if (mnu) { mnu.remove(); return; }
+  mnu = el("div", "aimenu"); mnu.id = "aiMenu"; mnu.setAttribute("role", "menu");
+  const keyMode = useKeyAI();
+  for (const [id, a] of Object.entries(AIAPPS)) {
+    const it = el("button", "aimi" + (!keyMode && (AI.app || "gemini") === id ? " on" : "")); it.setAttribute("role", "menuitemradio");
+    const ic = el("span", "aic " + id); ic.innerHTML = a.svg;
+    it.append(ic, el("span", "aimt", a.name), el("span", "aimc", !keyMode && (AI.app || "gemini") === id ? "✓" : ""));
+    it.onclick = () => { AI.p = "device"; AI.app = id; saveAI(); aiLabel(); mnu.remove(); toast("Đã chọn " + a.name + ". Dán báo cáo rồi gửi."); };
+    mnu.append(it);
+  }
+  mnu.append(el("div", "aimd"));
+  const k = el("button", "aimi" + (keyMode ? " on" : "")); k.append(el("span", "aic key", "🔑"), el("span", "aimt", keyMode ? AIS[AI.p].name + " (tự đọc bằng khóa)" : "Tự đọc bằng khóa API…"), el("span", "aimc", keyMode ? "✓" : ""));
+  k.onclick = () => { mnu.remove(); aiPick = ""; openAI(); }; mnu.append(k);
+  if (Bubble) {
+    const b = el("label", "aimi"); const cb = el("input"); cb.type = "checkbox"; cb.checked = AI.bubble !== false;
+    cb.onchange = async () => { AI.bubble = cb.checked; saveAI(); if (cb.checked) { const st = await Bubble.status(); if (!st.granted) await Bubble.requestPermission(); } await Bubble.setEnabled({ enabled: cb.checked }); };
+    b.append(cb, el("span", "aimt", "Bong bóng chat nổi"));
+    mnu.append(b);
+  }
+  document.body.append(mnu);
+  setTimeout(() => document.addEventListener("click", function off(e) { if (!mnu.contains(e.target) && e.target !== $("aiBtn")) { mnu.remove(); document.removeEventListener("click", off); } }), 0);
+}
+$("aiBtn").onclick = aiMenu;
 $("aiClose").onclick = () => { aiPick = ""; $("aiSheet").classList.remove("on"); };
 $("aiSave").onclick = async () => {
-  if (aiPick === "device") { AI.p = "device"; saveAI(); aiLabel(); aiPick = ""; $("aiSheet").classList.remove("on"); return; }
+  if (aiPick === "device") { AI.p = "device"; saveAI(); aiLabel(); aiPick = ""; $("aiSheet").classList.remove("on"); toast("Đã chuyển về dùng app AI trên máy."); return; }
   const key = cleanKey($("aiKey").value), n = $("aiNote"), b = $("aiSave");
   if (!key) { n.className = "ain err"; n.textContent = (aiPick === "ollama" ? "Bạn chưa dán địa chỉ máy chủ." : "Bạn chưa dán khóa."); return; }
   b.disabled = true; n.className = "ain"; n.textContent = "Đang thử khóa…";
@@ -1070,7 +1135,7 @@ aiLabel();
 $("bubYes").onclick = async () => { $("bubSheet").classList.remove("on"); AI.bubble = true; saveAI(); try { await Bubble.requestPermission(); } catch (e) {} };
 $("bubNo").onclick = () => { $("bubSheet").classList.remove("on"); };
 $("bubOn").checked = AI.bubble !== false;
-$("bubOn").parentElement.hidden = !Bubble;
+
 $("bubOn").onchange = async () => {
   AI.bubble = $("bubOn").checked; saveAI();
   if (!Bubble) return;
@@ -1081,11 +1146,11 @@ document.addEventListener("visibilitychange", async () => { if (document.visibil
 async function send() {
   const t = msg.value.trim(); if (!t || busy) return;
   msg.value = ""; grow(); updSend(); try { localStorage.removeItem("nk-draft"); } catch (e) {}
-  if (looksJSON(t)) { push({ role: "me", kind: "text", text: t.length > 400 ? "📋 Kết quả AI (" + t.length + " ký tự)" : t }); handleResult(t); return; }
+  if (looksJSON(t)) { S.awaitClip = 0; save(); setWanted(false); handleResult(t); return; }
   push({ role: "me", kind: "text", text: t });
   const prompt = buildPrompt([t]);
   if (!useKeyAI()) {
-    push({ role: "bot", kind: "prompt", prompt, dev: true }); return;
+    openAIApp({ prompt }, AI.app || "gemini", t => toast(t)); return;
   }
   busy = true; updSend();
   const tm = push({ role: "bot", kind: "typing", text: AIS[AI.p].name + " đang đọc báo cáo…" });

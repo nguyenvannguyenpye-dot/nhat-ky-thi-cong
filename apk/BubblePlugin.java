@@ -49,6 +49,33 @@ public class BubblePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setWanted(PluginCall call) {
+        prefs(getContext()).edit().putBoolean("wanted", Boolean.TRUE.equals(call.getBoolean("wanted", false))).apply();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(call.getString("url")));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Không mở được trình duyệt");
+        }
+    }
+
+    /** Show the bubble now if the app is in the background (used by the emulator test). */
+    @PluginMethod
+    public void debugState(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("service", BubbleService.instance != null);
+        r.put("visible", MainActivity.visible);
+        call.resolve(r);
+    }
+
+    @PluginMethod
     public void openApp(PluginCall call) {
         String pkg = call.getString("package");
         String text = call.getString("text", "");

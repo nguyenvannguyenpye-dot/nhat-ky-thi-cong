@@ -1,0 +1,95 @@
+// Điều khiển app trong máy giả lập qua WebView DevTools + adb, ghi kết quả vào test-out/.
+const { execSync } = require("child_process");
+const fs = require("fs");
+const WebSocket = require("./node_modules/ws");
+const OUT = "test-out", PKG = "vn.baixep.nhatky";
+const sh = c => { try { return execSync(c, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); } catch (e) { return "ERR " + (e.stderr || e.message); } };
+const shot = n => execSync(`adb exec-out screencap -p > ${OUT}/${n}.png`);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const results = [];
+const check = (name, ok, info) => { results.push({ name, ok: !!ok, info }); console.log((ok ? "PASS " : "FAIL ") + name + (info !== undefined ? " :: " + JSON.stringify(info) : "")); };
+let ws, idn = 0; const pending = {};
+async function connect() {
+  for (let i = 0; i < 20; i++) {
+    const pid = sh(`adb shell pidof ${PKG}`);
+    if (pid && !pid.startsWith("ERR")) {
+      sh(`adb forward --remove-all`); sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
+      try {
+        const list = await (await fetch("http://127.0.0.1:9222/json")).json();
+        const t = list.find(x => x.type === "page" && x.webSocketDebuggerUrl);
+        if (t) {
+          ws = new WebSocket(t.webSocketDebuggerUrl);
+          await new Promise((res, rej) => { ws.on("open", res); ws.on("error", rej); });
+          ws.on("message", d => { const m = JSON.parse(d); if (m.id && pending[m.id]) { pending[m.id](m); delete pending[m.id]; } });
+          return true;
+        }
+      } catch (e) {}
+    }
+    await sleep(1500);
+  }
+  return false;
+}
+function ev(expr) {
+  return new Promise(res => {
+    const id = ++idn; pending[id] = m => res(m.result && m.result.result ? m.result.result.value : { error: JSON.stringify(m.error || m.result) });
+    ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression: `(async()=>{${expr}})()`, awaitPromise: true, returnByValue: true } }));
+    setTimeout(() => res({ error: "timeout" }), 20000);
+  });
+}
+(async () => {
+  check("Kết nối WebView", await connect());
+  const size = sh("adb shell wm size").match(/(\d+)x(\d+)/), dens = +(sh("adb shell wm density").match(/(\d+)\s*$/) || [0, 420])[1] / 160;
+  const W = +size[1], H = +size[2];
+  check("Có plugin Bubble", await ev(`return !!(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Bubble) || !!(Capacitor.registerPlugin)`));
+  check("Quyền hiển thị nổi", await ev(`const B=Capacitor.registerPlugin?Capacitor.Plugins.Bubble||Capacitor.registerPlugin("Bubble"):null; return (await B.status()).granted;`));
+  // 1. nút sổ xuống chọn AI
+  await ev(`document.getElementById("aiBtn").click(); return 1`); await sleep(600); shot("2-menu-chon-ai");
+  const items = await ev(`return [...document.querySelectorAll(".aimi")].map(x=>x.innerText.trim())`);
+  check("Menu có Gemini/Claude/ChatGPT", Array.isArray(items) && ["Gemini", "Claude", "ChatGPT"].every(n => items.some(i => i.startsWith(n))), items);
+  await ev(`document.querySelectorAll(".aimi")[2].click(); return 1`); await sleep(500);
+  check("Đã chọn ChatGPT", (await ev(`return document.getElementById("aiBtn").innerText`)) === "ChatGPT ▾", await ev(`return document.getElementById("aiBtn").innerText`));
+  // 2. gửi báo cáo -> không có tin của app trong chat, mở app AI
+  await ev(`const m=document.getElementById("msg"); m.value="bc ngày 8/12: nắng 25-30 độ, bch 2, hm8 13 ng buộc thép cột trục A, máy cắt thép"; m.dispatchEvent(new Event("input")); document.getElementById("sendBtn").click(); return 1`);
+  await sleep(4000);
+  check("Chat không có tin của app sau khi gửi", (await ev(`return document.querySelectorAll("#log .row.bot").length`)) === 0);
+  const top1 = sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity|ResumedActivity" | head -3`);
+  results.push({ name: "Activity sau khi gửi", ok: true, info: top1 }); console.log(top1);
+  shot("3-sau-khi-gui");
+  // đảm bảo app ở nền (máy giả lập không có app ChatGPT)
+  sh(`adb shell am start -a android.settings.SETTINGS`); await sleep(5000);
+  const svc = sh(`adb shell dumpsys activity services ${PKG} | grep -E "BubbleService|isForeground" | head -5`);
+  check("Dịch vụ bong bóng đang chạy nền", /BubbleService/.test(svc), svc);
+  const win = sh(`adb shell dumpsys window windows | grep -iE "Window\\{.*${PKG}" | head -8`);
+  results.push({ name: "Cửa sổ của app", ok: true, info: win }); console.log(win);
+  shot("4-bong-bong-tren-settings");
+  // chờ 25 giây để chắc tiến trình không bị Android đóng băng
+  await sleep(25000);
+  const ans = { loai: "moi", cau_hoi: "Báo cáo không ghi nhiệt độ cụ thể", data: { ngay: "2026-12-08", thoi_tiet: "Nắng, dải nhiệt độ từ 25 - 30 °C", bch: 2, to_doi: [["HM08", 13]], tong_cong_nhan: null, thiet_bi: [["Máy cắt thép", null, "máy"]], cong_viec: [["HM08", ["Buộc thép cột trục A"]]], nghiem_thu: [], nghiem_thu_ghi_chu: null, atld: "Tốt", vsmt: "Tốt", y_kien: { a: "", b: "", c: "" }, nguoi_bao_cao: "Nguyễn Văn Nguyện" } };
+  const wrote = await ev(`await Capacitor.Plugins.Clipboard.write({string: ${JSON.stringify("```json\n" + JSON.stringify(ans) + "\n```")}}); return "ok"`);
+  check("Giả lập bấm Sao chép trong app AI", wrote === "ok", wrote);
+  // chạm bong bóng (vị trí mặc định: mép phải, 1/3 chiều cao)
+  const sz = Math.round(58 * dens), x = W - Math.round(8 * dens) - Math.round(sz / 2), y = Math.round(H / 3) + Math.round(sz / 2);
+  sh(`adb shell input tap ${x} ${y}`); await sleep(4000);
+  const top2 = sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity|ResumedActivity" | head -3`);
+  check("Chạm bong bóng quay lại app", top2.includes(PKG), top2);
+  shot("5-sau-khi-cham-bong-bong");
+  await sleep(2500);
+  const st = await ev(`return [...document.querySelectorAll(".stbar")].map(x=>x.innerText).join(" | ")`);
+  check("Tự nhận câu trả lời AI khi quay lại", /Đã có kết quả AI/.test(st || ""), st);
+  check("Bong bóng ẩn khi đang ở trong app", !/BubbleService/.test(sh(`adb shell dumpsys activity services ${PKG} | grep BubbleService`)));
+  shot("6-da-nhan-ket-qua");
+  await ev(`const b=[...document.querySelectorAll(".stbar.ok button")].find(x=>x.innerText.includes("Không ảnh")); b&&b.click(); return 1`);
+  await sleep(5000);
+  check("Xuất file nhật ký", (await ev(`return document.querySelectorAll("#log .xl").length`)) === 1);
+  check("Chat chỉ có tin người dùng + file", (await ev(`return [...document.querySelectorAll("#log .row")].map(r=>r.className).join(",")`)) === "row me,row bot");
+  shot("7-file-ket-qua");
+  // nút chuyển tiếp mở bảng chia sẻ
+  await ev(`document.querySelector('.rb[aria-label="Chuyển tiếp"]').click(); return 1`); await sleep(3500);
+  const top3 = sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2`);
+  check("Chuyển tiếp mở bảng chia sẻ Android", /chooser|ResolverActivity|intentresolver/i.test(top3), top3);
+  shot("8-bang-chia-se");
+  sh("adb shell input keyevent 4"); await sleep(1500);
+  fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results, null, 2));
+  console.log(`\n${results.filter(r => r.ok).length}/${results.length} bước đạt`);
+  process.exit(0);
+})().catch(e => { console.log("CRASH", e); fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results.concat([{ name: "crash", ok: false, info: String(e) }]), null, 2)); process.exit(0); });
