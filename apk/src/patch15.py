@@ -154,3 +154,5 @@ body = rep(body, '<h4>Mẹo</h4>', '''<h4>Báo cáo tuần</h4>
   <li>Bấm <b>Nhập file tiến độ</b> và chọn file Tiến độ thi công (hoặc BAI XEP PROJECT OS). Chỉ cần nhập lại khi file có số liệu mới.</li>
   <li>Dùng ‹ › chọn tuần, bỏ dấu tích ngày không muốn đưa vào, rồi bấm <b>Xuất báo cáo tuần</b>. File hiện trong tab Nhật ký.</li></ol>
   <h4>Mẹo</h4>''')
+# tin file báo cáo tuần: không có nút "Thêm ảnh"
+main = rep(main, '  if (m.photos !== undefined) { const e = el("button", "lk", m.photos ?', '  if (m.photos !== undefined && !m.weekly) { const e = el("button", "lk", m.photos ?')

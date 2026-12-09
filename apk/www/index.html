@@ -835,7 +835,7 @@ function fileBubble(m) {
   top.onclick = () => openWithApp(m);
   b.append(top);
   const foot = el("div", "ff");
-  if (m.photos !== undefined) { const e = el("button", "lk", m.photos ? `Xem / đổi ${m.photos} ảnh` : "Thêm ảnh"); e.onclick = () => { if (!sortedPhotos().length) { $("file").click(); return; } S.trayHidden = false; save(); render(); }; foot.append(e); }
+  if (m.photos !== undefined && !m.weekly) { const e = el("button", "lk", m.photos ? `Xem / đổi ${m.photos} ảnh` : "Thêm ảnh"); e.onclick = () => { if (!sortedPhotos().length) { $("file").click(); return; } S.trayHidden = false; save(); render(); }; foot.append(e); }
   if (has) { const q = el("button", "lk", "Xem nhanh"); q.onclick = () => previewFile(m); foot.append(q); }
   foot.append(el("time", null, (m.status ? m.status + " · " : has ? "" : "File đã hết hạn trên máy, bấm Cập nhật file · ") + hhmm(m.t)));
   b.append(foot);

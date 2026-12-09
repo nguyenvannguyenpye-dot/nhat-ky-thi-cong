@@ -188,6 +188,7 @@ function ev(expr) {
   const wf = await ev(`const f = [...document.querySelectorAll("#log .file b")].map(b => b.innerText); return (document.getElementById("week").hidden ? "log|" : "week|") + f[f.length - 1]`);
   check("Xuất báo cáo tuần thành tin file trong chat", /^log\|Bao-cao-tuan_Tuan-50-2026\.xlsx$/.test(wf || ""), wf);
   shot("10b-file-bao-cao-tuan");
+  check("Tin báo cáo tuần không có nút Thêm ảnh", (await ev(`const f = [...document.querySelectorAll("#log .fwrap")].pop(); return /Thêm ảnh/.test(f.innerText)`)) === false);
   const wc = await ev(`const r = await NKW.makeWeekly("2026-12-07", ["2026-12-08"], await NKW.LIB.kvGet("tiendo")); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await r.blob.arrayBuffer());
     const s = wb.worksheets; let t = ""; s[1].eachRow(x => x.eachCell(c => { if (typeof c.value === "string") t += c.value + "\\n"; }));
     return s.map(w => w.name).join(",") + "|" + s[0].getCell("A2").value + "|" + s[3].getImages().length + "|" + /HM08-002/.test(t) + "|" + /Chậm/.test(t)`);
