@@ -79,6 +79,7 @@ head = rep(head, '</style>', '''.pvw{position:relative}.pvw img.pvi{position:abs
 .selbar{display:flex;align-items:center;gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:var(--bar);border-top:1px solid var(--line);flex:none}
 .selbar[hidden]{display:none}.selbar span{flex:1;font-size:14px;line-height:1.3}.selbar .btn{flex:none;min-height:40px;padding:0 14px;font-size:14px}
 .app.selmode footer,.app.selmode #tray,.app.selmode #queue{display:none!important}
+.ff time{white-space:nowrap}.fwrap.sel .ff .lk{display:none}
 </style>''')
 body = rep(body, '<footer>', '''<div class="selbar" id="selBar" hidden><span id="selTxt">Chọn nhật ký</span><button class="btn o" id="selCancel" type="button">Hủy</button><button class="btn" id="selGo" type="button">Xuất báo cáo tuần</button></div>
 <footer>''')
