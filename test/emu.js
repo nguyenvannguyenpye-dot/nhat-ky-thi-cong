@@ -158,6 +158,40 @@ function ev(expr) {
   shot("7g-huong-dan");
   sh("adb shell input keyevent 4"); await sleep(1000);
   check("Nút quay lại đóng hướng dẫn", (await ev(`return document.getElementById("help").classList.contains("on")`)) === false);
+  // ---- logo mới + báo cáo tuần
+  check("Ảnh đại diện mặc định là logo mới", (await ev(`return document.getElementById("hdAv").classList.contains("logo") && getComputedStyle(document.getElementById("hdAv")).backgroundImage.includes("logo.jpg")`)) === true);
+  const libN = await ev(`return (await NKW.LIB.all()).map(e => e.date + ":" + e.src).join(",")`);
+  check("Nhật ký app vừa xuất được lưu vào thư viện báo cáo tuần", /:app/.test(libN || ""), libN);
+  await ev(`document.getElementById("tabWeek").click(); return 1`); await sleep(1200);
+  check("Mở tab Báo cáo tuần", (await ev(`return !document.getElementById("week").hidden && document.getElementById("log").offsetParent === null`)) === true);
+  const imp = await ev(`const d = { ngay: "2026-12-08", thoi_tiet: "Nắng, dải nhiệt độ từ 24 - 29 °C", bch: 3, to_doi: [["HM08", 31], ["HM09", 12]], thiet_bi: [["Xe cẩu 25T", null, "xe"]], cong_viec: [["HM08", ["Đổ bê tông sàn tầng 2"]], ["HM09", ["Lắp cốp pha cột trục A"]]], nghiem_thu: [{ tieu_de: "Nghiệm thu trong ngày", nhom: [["HM08", ["Nghiệm thu cốt thép sàn tầng 2"]]] }], atld: "Tốt", vsmt: "Tốt", y_kien: { a: "", b: "Đề nghị bổ sung bản vẽ cầu thang.", c: "" }, nguoi_bao_cao: "Nguyễn Văn Nguyện" };
+    const c = document.createElement("canvas"); c.width = 320; c.height = 240; const g = c.getContext("2d"); g.fillStyle = "#2a7"; g.fillRect(0, 0, 320, 240);
+    const w = buildNhatKy(ExcelJS, d, [{ base64: c.toDataURL("image/jpeg").split(",")[1], w: 320, h: 240 }]);
+    const dt = new DataTransfer(); dt.items.add(new File([await w.xlsx.writeBuffer()], "Nhat-ky-thi-cong_08-12-2026.xlsx")); const i = document.getElementById("wkFile"); i.files = dt.files; i.dispatchEvent(new Event("change"));
+    await new Promise(r => setTimeout(r, 4000)); return document.getElementById("wkTitle").innerText + " | " + document.getElementById("wkDays").innerText.replace(/\\n/g, " ")`);
+  check("Nhập file nhật ký từ máy vào tuần", /Tuần 50\/2026/.test(imp || "") && /08\/12\/2026 *nhập từ máy/.test(imp || ""), imp);
+  const td = await ev(`const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("Tiến độ");
+    ws.getCell("C2").value = new Date(Date.UTC(2026, 5, 4)); ws.getRow(6).values = ["ID", "Tên công tác", "Tổng TG", "Bắt đầu", "Kết thúc", "Công tác trước", "Tỷ trọng (%)", "% kế hoạch", "% thực tế"];
+    const D = (m, d) => new Date(Date.UTC(2026, m - 1, d)); const rows = [
+      [1, "HM08 – NHÀ PHỤ TRỢ BOH", null, D(6, 4), D(1, 29), null, 60, null, 0.5, 1],
+      [2, "   HM08-001 – Phần thân", null, D(11, 1), D(12, 31), null, 60, null, null, 1],
+      [3, "      HM08-002 – Đổ bê tông cột tầng 3", 10, D(12, 1), D(12, 10), null, 30, null, 0.3, 0],
+      [4, "      HM08-003 – Xây tường tầng 1", 20, D(12, 14), D(12, 31), null, 30, null, 0, 0],
+      [5, "HM09 – TRUNG TÂM HỘI NGHỊ", null, D(6, 4), D(1, 29), null, 40, null, 0.4, 1],
+      [6, "   HM09-001 – Cốp pha dầm +9.50", 10, D(12, 5), D(12, 12), null, 40, null, 1, 0]];
+    rows.forEach((r, k) => { const x = ws.getRow(7 + k); r.slice(0, 9).forEach((v, j) => { if (v !== null) x.getCell(j + 1).value = v; }); x.getCell(18).value = r[9]; });
+    const dt = new DataTransfer(); dt.items.add(new File([await wb.xlsx.writeBuffer()], "Tiến độ thi công.xlsx")); const i = document.getElementById("tdFile"); i.files = dt.files; i.dispatchEvent(new Event("change"));
+    await new Promise(r => setTimeout(r, 3000)); return document.getElementById("tdInfo").innerText.replace(/\\n/g, " ")`);
+  check("Nhập file tiến độ", /Tiến độ thi công · 3 công tác · HM08, HM09/.test(td || ""), td);
+  shot("10a-bao-cao-tuan");
+  await ev(`document.getElementById("wkGo").click(); return 1`); await sleep(9000);
+  const wf = await ev(`const f = [...document.querySelectorAll("#log .file b")].map(b => b.innerText); return (document.getElementById("week").hidden ? "log|" : "week|") + f[f.length - 1]`);
+  check("Xuất báo cáo tuần thành tin file trong chat", /^log\|Bao-cao-tuan_Tuan-50-2026\.xlsx$/.test(wf || ""), wf);
+  shot("10b-file-bao-cao-tuan");
+  const wc = await ev(`const r = await NKW.makeWeekly("2026-12-07", ["2026-12-08"], await NKW.LIB.kvGet("tiendo")); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await r.blob.arrayBuffer());
+    const s = wb.worksheets; let t = ""; s[1].eachRow(x => x.eachCell(c => { if (typeof c.value === "string") t += c.value + "\\n"; }));
+    return s.map(w => w.name).join(",") + "|" + s[0].getCell("A2").value + "|" + s[3].getImages().length + "|" + /HM08-002/.test(t) + "|" + /Chậm/.test(t)`);
+  check("Báo cáo tuần đủ 4 sheet, tiến độ, công tác chậm, ảnh", /^1\. Tổng quan,2\. Tiến độ,3\. An toàn - Kế hoạch,4\. Hình ảnh\|BÁO CÁO THI CÔNG TUẦN\|[1-9]\d*\|true\|true$/.test(wc || ""), wc);
   // sửa tiêu đề + ảnh đại diện
   await ev(`document.getElementById("hdWho").click(); return 1`); await sleep(800);
   await ev(`document.getElementById("tiName").value="Giám sát HM08"; document.getElementById("tiSub").value="Dự án Bãi Xép"; document.getElementById("tiSave").click(); return 1`); await sleep(800);
