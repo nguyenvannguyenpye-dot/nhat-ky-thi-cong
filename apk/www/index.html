@@ -208,6 +208,14 @@ header button.av{color:var(--navy);background:#fff}
 .tdinfo{font-size:14px;margin:8px 0 2px;line-height:1.45}.tdinfo small{color:var(--mute);font-size:12.5px}
 .wkrow{display:flex;gap:8px}.wkrow .pjadd{flex:1}
 .pjadd.del{border-color:var(--line);color:var(--mute);flex:0 0 auto!important;width:auto}
+.pvw{position:relative}.pvw img.pvi{position:absolute;object-fit:contain;pointer-events:none}
+.pvt{overflow-x:auto;flex-wrap:nowrap}.pvt button{white-space:nowrap;flex:none}
+.fwrap .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);flex:none;align-self:center;margin-right:8px;cursor:pointer;display:grid;place-items:center;background:var(--bg)}
+.fwrap .ck.on{background:var(--blue);border-color:var(--blue)}.fwrap .ck.on::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.fwrap.sel .b.file{outline:2px solid transparent}.fwrap.sel.on .b.file{outline-color:var(--blue)}
+.selbar{display:flex;align-items:center;gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:var(--bar);border-top:1px solid var(--line);flex:none}
+.selbar[hidden]{display:none}.selbar span{flex:1;font-size:14px;line-height:1.3}.selbar .btn{flex:none;min-height:40px;padding:0 14px;font-size:14px}
+.app.selmode footer,.app.selmode #tray,.app.selmode #queue{display:none!important}
 </style>
 <script src="exceljs.min.js"></script><script src="jszip.min.js"></script><script src="capacitor.js"></script>
 </head>
@@ -270,6 +278,7 @@ header button.av{color:var(--navy);background:#fff}
 <div id="log" aria-live="polite"></div>
 <div class="queue" id="queue"></div>
 <div class="tray" id="tray"></div>
+<div class="selbar" id="selBar" hidden><span id="selTxt">Chọn nhật ký</span><button class="btn o" id="selCancel" type="button">Hủy</button><button class="btn" id="selGo" type="button">Xuất báo cáo tuần</button></div>
 <footer>
   <button class="ic" id="picBtn" title="Gửi ảnh" aria-label="Gửi ảnh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/></svg></button>
   <input type="file" id="file" accept="image/*" multiple hidden>
@@ -297,6 +306,7 @@ header button.av{color:var(--navy);background:#fff}
   <h4>Báo cáo tuần</h4>
   <ol><li>Mở tab <b>Báo cáo tuần</b>. Nhật ký app đã xuất có sẵn theo ngày; nhật ký lập trên máy tính thì bấm <b>+ Nhập file nhật ký từ máy</b>.</li>
   <li>Bấm <b>Nhập file tiến độ</b> và chọn file Tiến độ thi công (hoặc BAI XEP PROJECT OS). Chỉ cần nhập lại khi file có số liệu mới.</li>
+  <li>Hoặc ở tab Nhật ký: bấm <b>Chọn</b> dưới file nhật ký (hoặc giữ lâu vào file), chạm thêm các file khác rồi bấm <b>Xuất báo cáo tuần</b>.</li>
   <li>Dùng ‹ › chọn tuần, bỏ dấu tích ngày không muốn đưa vào, rồi bấm <b>Xuất báo cáo tuần</b>. File hiện trong tab Nhật ký.</li></ol>
   <h4>Mẹo</h4>
   <ol>
@@ -749,6 +759,11 @@ function cellText(ws, wb, cell) {
   if (v instanceof Date) return pad(v.getUTCDate()) + "/" + pad(v.getUTCMonth() + 1) + "/" + v.getUTCFullYear();
   if (v && typeof v === "object" && v.richText) return v.richText.map(r => r.text).join("");
   if (typeof v === "number" && cell.numFmt) { const q = cell.numFmt.match(/^0+"([^"]*)"$/); if (q) return String(v).padStart(cell.numFmt.match(/^0+/)[0].length, "0") + q[1]; }
+  if (typeof v === "number" && cell.numFmt && cell.numFmt.includes("%")) {
+    const f0 = cell.numFmt.split(";")[0], dp = ((f0.match(/\.(0+)/) || [, ""])[1]).length;
+    return (f0.startsWith("+") && v > 0 ? "+" : "") + (v * 100).toFixed(dp).replace(".", ",") + "%";
+  }
+  if (typeof v === "number" && !Number.isInteger(v)) return String(Math.round(v * 100) / 100).replace(".", ",");
   return v == null ? "" : String(v);
 }
 function sheetHTML(ws, wb) {
@@ -758,19 +773,21 @@ function sheetHTML(ws, wb) {
     span[A.address] = [B.row - A.row + 1, B.col - A.col + 1];
     for (let y = A.row; y <= B.row; y++) for (let x = A.col; x <= B.col; x++) if (y !== A.row || x !== A.col) cover.add(y + ":" + x);
   }
-  const nc = ws.columnCount, nr = ws.rowCount, widths = [];
+  const nc = ws.columnCount, widths = [];
   for (let c = 1; c <= nc; c++) widths.push(Math.round((ws.getColumn(c).width || 9) * 7.2));
-  const imgs = {};
+  const floats = []; let maxRow = ws.rowCount;
   for (const im of (ws.getImages ? ws.getImages() : [])) {
     const md = wb.getImage(+im.imageId); if (!md) continue;
-    const tl = im.range.tl, key = (Math.floor(tl.nativeRow != null ? tl.nativeRow : tl.row) + 1) + ":" + (Math.floor(tl.nativeCol != null ? tl.nativeCol : tl.col) + 1);
     let src = md.base64 ? (md.base64.startsWith("data:") ? md.base64 : "data:image/" + (md.extension || "jpeg") + ";base64," + md.base64) : null;
-    if (!src && md.buffer) { src = URL.createObjectURL(new Blob([md.buffer], { type: "image/" + (md.extension || "jpeg") })); }
-    if (src) (imgs[key] = imgs[key] || []).push(src);
+    if (!src && md.buffer) src = URL.createObjectURL(new Blob([md.buffer], { type: "image/" + (md.extension || "jpeg") }));
+    if (!src) continue;
+    const tl = im.range.tl, pos = a => ({ c: a.nativeCol != null ? a.nativeCol : Math.floor(a.col), co: a.nativeCol != null ? (a.nativeColOff || 0) / 9525 : (a.col % 1) * 64, r: a.nativeRow != null ? a.nativeRow : Math.floor(a.row), ro: a.nativeRow != null ? (a.nativeRowOff || 0) / 9525 : (a.row % 1) * 20 });
+    const f = { src, tl: pos(tl), ext: im.range.ext, br: im.range.br ? pos(im.range.br) : null };
+    floats.push(f); maxRow = Math.max(maxRow, f.tl.r + 1, f.br ? f.br.r + 1 : 0);
   }
   const t = el("table"); const cg = el("colgroup"); widths.forEach(w => { const c = el("col"); c.style.width = w + "px"; cg.append(c); }); t.append(cg);
   t.style.width = widths.reduce((a, b) => a + b, 0) + "px";
-  for (let r = 1; r <= nr; r++) {
+  for (let r = 1; r <= maxRow; r++) {
     const row = ws.getRow(r), tr = el("tr"); tr.style.height = Math.round((row.height || 15) * 1.33) + "px";
     for (let c = 1; c <= nc; c++) {
       if (cover.has(r + ":" + c)) continue;
@@ -783,12 +800,24 @@ function sheetHTML(ws, wb) {
       if (al.horizontal) td.style.textAlign = al.horizontal === "centerContinuous" ? "center" : al.horizontal;
       if (al.vertical) td.style.verticalAlign = al.vertical === "middle" ? "middle" : al.vertical;
       td.textContent = cellText(ws, wb, cell);
-      for (const src of (imgs[r + ":" + c] || [])) { const i = el("img"); i.src = src; i.alt = "Ảnh hiện trường"; td.textContent = ""; td.append(i); }
       tr.append(td);
     }
     t.append(tr);
   }
-  return t;
+  const wrap = el("div", "pvw"); wrap.append(t);
+  wrap._place = () => {
+    wrap.querySelectorAll("img.pvi").forEach(x => x.remove());
+    const xs = [0]; widths.forEach(w => xs.push(xs[xs.length - 1] + w));
+    const rows = [...t.rows], X = p => (xs[Math.min(p.c, nc)] || 0) + p.co, Y = p => (rows[p.r] ? rows[p.r].offsetTop : t.offsetHeight) + p.ro;
+    for (const f of floats) {
+      const i = el("img", "pvi"); i.src = f.src; i.alt = "Hình ảnh";
+      const x = X(f.tl), y = Y(f.tl); let w, h;
+      if (f.ext && f.ext.width) { w = f.ext.width; h = f.ext.height; } else if (f.br) { w = X(f.br) - x; h = Y(f.br) - y; } else { w = 200; h = 150; }
+      Object.assign(i.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+      wrap.append(i);
+    }
+  };
+  return wrap;
 }
 let pvFit = true, pvFile = null;
 function pvScale() {
@@ -805,7 +834,7 @@ async function previewFile(m) {
   try {
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await blob.arrayBuffer());
     const show = ws => {
-      $("pvBody").textContent = ""; const s = el("div", "pvs"); s.append(sheetHTML(ws, wb)); $("pvBody").append(s);
+      $("pvBody").textContent = ""; const s = el("div", "pvs"), w = sheetHTML(ws, wb); s.append(w); $("pvBody").append(s); w._place();
       $("pvTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.textContent === ws.name));
       requestAnimationFrame(pvScale); $("pvBody").scrollTop = 0;
     };
@@ -833,10 +862,15 @@ function fileBubble(m) {
   info.append(el("b", null, m.name), el("span", null, `${Math.max(1, Math.round(m.size / 1024))} KB · Excel${m.photos ? " · " + m.photos + " ảnh" : ""}`));
   top.append(ic, info); top.disabled = !has;
   top.onclick = () => openWithApp(m);
+  if (has && isDiaryMsg(m)) {
+    top.oncontextmenu = e => { e.preventDefault(); selStart(m); };
+    if (window.selMode) { const on = selIds.has(m.id); wrap.classList.add("sel"); wrap.classList.toggle("on", on); const ck = el("span", "ck" + (on ? " on" : "")); ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", String(on)); ck.onclick = () => selToggle(m); wrap.append(ck); top.onclick = () => selToggle(m); }
+  }
   b.append(top);
   const foot = el("div", "ff");
   if (m.photos !== undefined && !m.weekly) { const e = el("button", "lk", m.photos ? `Xem / đổi ${m.photos} ảnh` : "Thêm ảnh"); e.onclick = () => { if (!sortedPhotos().length) { $("file").click(); return; } S.trayHidden = false; save(); render(); }; foot.append(e); }
   if (has) { const q = el("button", "lk", "Xem nhanh"); q.onclick = () => previewFile(m); foot.append(q); }
+  if (has && isDiaryMsg(m) && !window.selMode) { const q = el("button", "lk", "Chọn"); q.title = "Chọn để lập báo cáo tuần"; q.onclick = () => selStart(m); foot.append(q); }
   foot.append(el("time", null, (m.status ? m.status + " · " : has ? "" : "File đã hết hạn trên máy, bấm Cập nhật file · ") + hhmm(m.t)));
   b.append(foot);
   const side = el("div", "fside");
@@ -1654,6 +1688,14 @@ function hmProgress(P, hm, t) {
   return { ten: nm ? hm + " – " + nm : hm, ma: hm, kh: w ? s / w : null, tt: ttNow };
 }
 
+const tdDateOf = P => P.date || ((m) => m ? `${m[3]}-${m[2]}-${m[1]}` : todayISO())((P.at || "").match(/(\d{2})\/(\d{2})\/(\d{4})/));
+// mỗi lần nhập file tiến độ: lưu % thực tế từng hạng mục theo ngày nhập để vẽ lũy kế thực tế trong tuần
+async function tdSaveHist(P) {
+  P.date = todayISO(); const h = (await LIB.kvGet("tdhist")) || {}, o = {};
+  for (const x of [...new Set(P.rows.filter(r => r.top).map(r => r.hm))]) { const v = hmProgress(P, x, P.date).tt; if (v != null) o[x] = v; }
+  h[P.date] = o; await LIB.kvPut("tdhist", h);
+}
+const DAYNAME = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 // ---------- vẽ biểu đồ thành ảnh PNG ----------
 function chartPNG(w, h, draw) { const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2; const g = c.getContext("2d"); g.scale(2, 2); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.font = "12px Arial"; draw(g, w, h); return c.toDataURL("image/png").split(",")[1]; }
 function barStackPNG(title, labels, series) {
@@ -1670,6 +1712,24 @@ function barStackPNG(title, labels, series) {
       g.fillStyle = "#374151"; g.font = "10px Arial"; lb.split("\n").forEach((p, j) => g.fillText(p, L + i * cw + cw / 2, H - Bm + 14 + j * 12));
     });
     let lx = W / 2 - series.length * 50; series.forEach(s => { g.fillStyle = s.c; g.fillRect(lx, H - 14, 10, 10); g.fillStyle = "#374151"; g.textAlign = "left"; g.fillText(s.n, lx + 14, H - 5); lx += 100; });
+  });
+}
+function linePNG(title, labels, series) {
+  return chartPNG(660, 250, (g, W, H) => {
+    g.fillStyle = "#1D4971"; g.font = "bold 14px Arial"; g.textAlign = "center"; g.fillText(title, W / 2, 20);
+    const vals = series.flatMap(s => s.v).filter(v => v != null);
+    let lo = Math.floor((Math.min(...vals) - 0.03) * 20) / 20, hi = Math.ceil((Math.max(...vals) + 0.03) * 20) / 20; lo = Math.max(0, lo); hi = Math.min(1, Math.max(hi, lo + 0.1));
+    const L = 46, R = 16, T = 34, B = 58, cw = (W - L - R) / labels.length, Y = v => H - B - (H - B - T) * (v - lo) / (hi - lo), X = i => L + cw * i + cw / 2;
+    g.font = "10px Arial"; g.textAlign = "right";
+    for (let v = lo; v <= hi + 1e-9; v += 0.05) { const y = Y(v); g.strokeStyle = "#E5E7EB"; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillStyle = "#6B7280"; g.fillText(Math.round(v * 100) + "%", L - 5, y + 3); }
+    g.textAlign = "center"; g.fillStyle = "#374151"; labels.forEach((lb, i) => lb.split("\n").forEach((p, j) => g.fillText(p, X(i), H - B + 14 + j * 12)));
+    for (const s of series) {
+      g.strokeStyle = g.fillStyle = s.c; g.lineWidth = 2; g.setLineDash(s.dash ? [6, 4] : []); g.beginPath(); let on = false;
+      s.v.forEach((v, i) => { if (v == null) { if (s.dash) on = false; return; } if (on) g.lineTo(X(i), Y(v)); else { g.moveTo(X(i), Y(v)); on = true; } }); g.stroke(); g.setLineDash([]);
+      s.v.forEach((v, i) => { if (v == null) return; g.beginPath(); if (s.dash) g.arc(X(i), Y(v), 3, 0, 7); else g.rect(X(i) - 3.5, Y(v) - 3.5, 7, 7); g.fill(); });
+    }
+    let lx = W / 2 - series.length * 55; g.font = "11px Arial"; g.textAlign = "left";
+    series.forEach(s => { g.strokeStyle = g.fillStyle = s.c; g.lineWidth = 2; g.setLineDash(s.dash ? [6, 4] : []); g.beginPath(); g.moveTo(lx, H - 12); g.lineTo(lx + 22, H - 12); g.stroke(); g.setLineDash([]); g.fillStyle = "#374151"; g.fillText(s.n, lx + 26, H - 8); lx += 110; });
   });
 }
 function barKHTTPNG(title, items) {
@@ -1762,46 +1822,50 @@ function buildWeekly(W) {
   note(ws, 5, last, W.ghiTienDo);
   r = 7; section(ws, r, last, "3.  TIẾN ĐỘ CÔNG VIỆC THỰC HIỆN"); r++;
   if (W.hm.length) {
-    sub(ws, r, last, "3.1  Tiến độ lũy kế theo hạng mục (theo file tiến độ)"); r++;
+    sub(ws, r, last, "3.1  Tiến độ lũy kế theo hạng mục (tỷ trọng theo số ngày công tác)"); r++;
     box(ws, `A${r}:C${r}`, "Hạng mục", { f: font(8, true, NAVY), fill: HEAD });
-    ["KH đầu tuần", "KH cuối tuần", "TT theo file", "", "Chênh so KH đến " + W.denNgay.slice(0, 5)].forEach((t, i) => { if (t) cell(ws, `${col(4 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD }); });
-    ws.mergeCells(`F${r}:G${r}`); cell(ws, `F${r}`, "TT theo file", { f: font(8, true, NAVY), fill: HEAD }); cell(ws, `G${r}`, undefined, { fill: HEAD });
-    cell(ws, `I${r}`, "Đánh giá", { f: font(8, true, NAVY), fill: HEAD }); H(ws, r, 26); r++;
+    ["KH đầu tuần", "KH cuối tuần", "TT " + W.ttLbl, "TT cuối tuần", "Chênh TT–KH", "Đánh giá"].forEach((t, i) => cell(ws, `${col(4 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
     for (const h of W.hm) {
       box(ws, `A${r}:C${r}`, h.ten, { f: font(9, true), fill: LAB, al: AL() });
       cell(ws, `D${r}`, h.kh0, { fmt: "0.0%" }); cell(ws, `E${r}`, h.kh1, { fmt: "0.0%" });
-      box(ws, `F${r}:G${r}`, h.tt, { fmt: "0.0%", f: font(9, true) });
-      const ch = h.tt != null && h.khN != null ? h.tt - h.khN : null;
-      cell(ws, `H${r}`, ch, { f: font(9, true, ch != null && ch < -0.001 ? RED : GRN), fmt: "+0.0%;-0.0%;0.0%" });
-      cell(ws, `I${r}`, h.dg, { f: font(8, true, ch != null && ch < -0.001 ? RED : GRN) }); r++;
+      cell(ws, `F${r}`, h.tt, { fmt: "0.0%", f: font(9, true) }); cell(ws, `G${r}`, h.ttEnd == null ? "" : h.ttEnd, { fmt: "0.0%" });
+      const bad = h.ch != null && h.ch < -0.001;
+      cell(ws, `H${r}`, h.ch == null ? "" : h.ch, { f: font(9, true, bad ? RED : GRN), fmt: "+0.0%;-0.0%;0.0%" });
+      cell(ws, `I${r}`, h.dg, { f: font(8, true, bad ? RED : GRN) }); H(ws, r, 22); r++;
     }
-    if (W.chartTD) { r++; img(ws, W.chartTD, "png", { col: 0, row: r - 1 + 0.2 }, 640, 222); for (let k = 0; k < 12; k++) H(ws, r + k, 15); r += 12; }
+    r++; sub(ws, r, last, "3.2  Lũy kế trong tuần: kế hoạch tính theo ngày; thực tế chỉ có ở các ngày nhập file tiến độ"); r++;
+    box(ws, `A${r}:B${r}`, "Lũy kế (%)", { f: font(8, true, NAVY), fill: HEAD }); DAYS.forEach((d, i) => cell(ws, `${col(3 + i)}${r}`, d.lbl, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
+    for (const h of W.hm) for (const [k, lb] of [["kh", " KH"], ["tt", " TT"]]) {
+      box(ws, `A${r}:B${r}`, h.ma + lb, { f: font(8, k === "tt"), fill: LAB, al: AL() });
+      h.daily.forEach((x, i) => cell(ws, `${col(3 + i)}${r}`, x[k] == null ? "" : x[k], { f: font(8, k === "tt"), fmt: "0.0%" })); r++;
+    }
+    if (W.chartTD) { r++; img(ws, W.chartTD, "png", { col: 0.1, row: r - 1 + 0.2 }, 640, 242); for (let k = 0; k < 13; k++) H(ws, r + k, 15); r += 13; }
     r++;
+    if (W.ct.length) {
+      sub(ws, r, last, "3.3  Công tác trong tuần và công tác đang chậm (theo file tiến độ, tính đến " + W.denNgay + ")"); r++;
+      ["TT", "Mã", "Công tác", "Bắt đầu KH", "Kết thúc KH", "% KH", "% TT", "Mức chậm", "Tình trạng / ghi chú"].forEach((t, i) => cell(ws, `${col(1 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
+      let n = 0;
+      for (const g of W.ct) {
+        ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, g.ten, { f: font(9, true, NAVY), fill: LAB, al: AL() }); r++;
+        for (const t of g.ds) {
+          n++; const cc = CC[t.c] || "1F2937";
+          cell(ws, `A${r}`, n); cell(ws, `B${r}`, t.ma, { f: font(8) }); cell(ws, `C${r}`, t.ten, { f: font(8), al: AL() });
+          cell(ws, `D${r}`, t.bd, { f: font(8) }); cell(ws, `E${r}`, t.kt, { f: font(8) });
+          cell(ws, `F${r}`, t.kh, { f: font(8), fmt: "0%" }); cell(ws, `G${r}`, t.tt, { f: font(8, true), fmt: "0%" });
+          cell(ws, `H${r}`, t.cham, { f: font(8, true, cc) }); cell(ws, `I${r}`, t.ghi, { f: font(7, false, "374151"), al: AL() });
+          H(ws, r, Math.max(24, 11 * (Math.max(Math.floor(t.ten.length / 34), Math.floor((t.ghi || "").length / 28)) + 1) + 3)); r++;
+        }
+      }
+      r++;
+    }
   }
-  sub(ws, r, last, W.hm.length ? "3.2  Công việc thực hiện trong tuần (theo nhật ký)" : "3.1  Công việc thực hiện trong tuần (theo nhật ký)"); r++;
+  sub(ws, r, last, (W.hm.length ? "3.4" : "3.1") + "  Công việc thực hiện trong tuần (theo nhật ký)"); r++;
   ["TT", "Ngày", "Hạng mục / công việc"].forEach((t, i) => i < 2 ? cell(ws, `${col(1 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD }) : box(ws, `C${r}:${last}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); r++;
   let n = 0;
   for (const d of W.cvRows) { n++; cell(ws, `A${r}`, n, { f: font(8) }); cell(ws, `B${r}`, d.ngay, { f: font(8) }); box(ws, `C${r}:${last}${r}`, d.txt, { f: font(8), al: AL() }); H(ws, r, Math.max(16, 12 * (Math.floor(d.txt.length / 80) + 1) + 4)); r++; }
   if (!W.cvRows.length) { box(ws, `A${r}:${last}${r}`, "Không có nhật ký trong kỳ.", { f: font(8, false, "6B7280", true) }); r++; }
-  r++;
-  if (W.ct.length) {
-    sub(ws, r, last, (W.hm.length ? "3.3" : "3.2") + "  Công tác trong tuần và công tác đang chậm (theo file tiến độ, tính đến " + W.denNgay + ")"); r++;
-    ["TT", "Mã", "Công tác", "Bắt đầu KH", "Kết thúc KH", "% KH", "% TT", "Mức chậm", "Tình trạng / vướng mắc"].forEach((t, i) => cell(ws, `${col(1 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
-    n = 0;
-    for (const g of W.ct) {
-      ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, g.ten, { f: font(9, true, NAVY), fill: LAB, al: AL() }); r++;
-      for (const t of g.ds) {
-        n++; const cc = CC[t.c] || "1F2937";
-        cell(ws, `A${r}`, n); cell(ws, `B${r}`, t.ma, { f: font(8) }); cell(ws, `C${r}`, t.ten, { f: font(8), al: AL() });
-        cell(ws, `D${r}`, t.bd, { f: font(8) }); cell(ws, `E${r}`, t.kt, { f: font(8) });
-        cell(ws, `F${r}`, t.kh, { f: font(8), fmt: "0%" }); cell(ws, `G${r}`, t.tt, { f: font(8, true), fmt: "0%" });
-        cell(ws, `H${r}`, t.cham, { f: font(8, true, cc) }); cell(ws, `I${r}`, t.ghi, { f: font(7, false, "374151"), al: AL() });
-        H(ws, r, Math.max(24, 11 * (Math.max(Math.floor(t.ten.length / 34), Math.floor((t.ghi || "").length / 28)) + 1) + 3)); r++;
-      }
-    }
-  }
   r++; section(ws, r, last, "4.  NGHIỆM THU CÔNG VIỆC XÂY DỰNG"); r++;
-  [["A", "A", "TT"], ["B", "C", "Nội dung nghiệm thu"], ["D", "D", "Ngày"], ["E", "F", "Hạng mục"], ["G", "I", "Loại / nguồn"]].forEach(([a, b, t]) => box(ws, `${a}${r}:${b}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); r++;
+  [["A", "A", "TT"], ["B", "C", "Nội dung nghiệm thu"], ["D", "D", "Ngày"], ["E", "F", "Hạng mục"], ["G", "I", "Kết quả / nguồn"]].forEach(([a, b, t]) => box(ws, `${a}${r}:${b}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); r++;
   W.nt.forEach((t, i) => { cell(ws, `A${r}`, i + 1); box(ws, `B${r}:C${r}`, t.nd, { f: font(8), al: AL() }); cell(ws, `D${r}`, t.ngay, { f: font(8) }); box(ws, `E${r}:F${r}`, t.hm, { f: font(8) }); box(ws, `G${r}:I${r}`, t.kq, { f: font(8, false, "374151"), al: AL() }); H(ws, r, Math.max(22, 11 * (Math.floor(t.nd.length / 40) + 1) + 4)); r++; });
   if (!W.nt.length) { box(ws, `A${r}:${last}${r}`, "Nhật ký trong kỳ không ghi công tác nghiệm thu.", { f: font(8, false, "6B7280", true) }); r++; }
 
@@ -1858,8 +1922,8 @@ async function makeWeekly(mon, keys, P) {
     const iso = addD(mon, i), e = lib[iso];
     let d = e && e.data; if (e && !d) { try { d = await parseDiaryBlob(e.blob, e.name); e.data = d; await LIB.put(iso, e); } catch (x) { d = null; } }
     const wday = WD[utc(iso).getUTCDay()];
-    const tt = d && d.thoi_tiet ? d.thoi_tiet : ""; const mm = tt.match(/(\d+)\s*[-–]\s*(\d+)\s*°?\s*C?/);
-    days.push({ iso, lbl: wday + "\n" + dm(iso), co: !!d, d, tt: tt ? tt.split(/,\s*dải nhiệt độ|,\s*nhiệt độ/i)[0].replace(/\s*\d+\s*[-–]\s*\d+\s*°C.*$/, "").trim() : "", nd: mm ? `${mm[1]} – ${mm[2]} °C` : "", atld: d ? d.atld || "" : "", vsmt: d ? d.vsmt || "" : "", blob: e && e.blob });
+    const tt = d && d.thoi_tiet ? String(d.thoi_tiet) : ""; const mm = tt.match(/(\d+)\s*(?:-|–|đến)\s*(\d+)\s*(?:°|độ|oC)/i);
+    days.push({ iso, lbl: wday + "\n" + dm(iso), co: !!d, d, tt: tt ? tt.split(/,?\s*(?:dải nhiệt độ|nhiệt độ|từ\s*\d|\d+\s*(?:-|–|đến)\s*\d)/i)[0].replace(/[,;.\s]+$/, "").trim() : "", nd: mm ? `${mm[1]} – ${mm[2]} °C` : "", atld: d ? d.atld || "" : "", vsmt: d ? d.vsmt || "" : "", blob: e && e.blob });
   }
   const co = days.filter(x => x.co);
   const sun = addD(mon, 6), [yy, wk] = isoWeek(mon);
@@ -1875,14 +1939,21 @@ async function makeWeekly(mon, keys, P) {
   const chartNL = soNgayCN ? barStackPNG("Công nhân theo ngày (người)", days.map(x => x.lbl), hmCodes.length ? hmCodes.map((h, i) => ({ n: h, c: cols[i % 5], v: days.map(x => { if (!x.co) return 0; const f = (x.d.to_doi || []).find(t => t[0] === h); return f && f[1] || 0; }) })) : [{ n: "Công nhân", c: cols[0], v: tongCN.map(v => v || 0) }]) : null;
   // tiến độ
   const hm = [], ct = [], kh = []; let chartTD = null, tdKpi = "Chưa có file tiến độ", tdSub = "nhập file ở tab Báo cáo tuần";
-  const asOf = [sun, todayISO()].sort()[0], denNgay = vnDate(asOf);
+  let asOf = [sun, todayISO()].sort()[0], denNgay = vnDate(asOf), ttLbl = "";
   if (P) {
+    const hist = Object.assign({}, (await LIB.kvGet("tdhist")) || {}), pd = tdDateOf(P);
+    if (!hist[pd]) { const o = {}; for (const x of [...new Set(P.rows.filter(r => r.top).map(r => r.hm))]) o[x] = hmProgress(P, x, pd).tt; hist[pd] = o; }
+    const hd = Object.keys(hist).sort(), inW = hd.filter(x => x <= sun).pop() || pd;
+    asOf = [inW, sun].sort()[0]; denNgay = vnDate(asOf); ttLbl = dm(asOf);
     for (const h of [...new Set(P.rows.filter(r => r.top).map(r => r.hm))]) {
       const a = hmProgress(P, h, addD(mon, -1)), b = hmProgress(P, h, sun), c = hmProgress(P, h, asOf);
-      const ch = a.tt != null && c.kh != null ? a.tt - c.kh : null;
-      hm.push({ ten: a.ten, ma: h, kh0: a.kh, kh1: b.kh, khN: c.kh, tt: a.tt, dg: ch == null ? "" : ch < -0.001 ? "Chậm " + (Math.abs(ch) * 100).toFixed(1).replace(".", ",") + "%" : "Đạt / vượt" });
+      const tt = hist[inW] && hist[inW][h] != null ? hist[inW][h] : a.tt, ttEnd = hist[sun] && hist[sun][h] != null ? hist[sun][h] : null;
+      const ch = tt != null && c.kh != null ? tt - c.kh : null;
+      const daily = days.map(x => ({ kh: hmProgress(P, h, x.iso).kh, tt: hist[x.iso] && hist[x.iso][h] != null ? hist[x.iso][h] : null }));
+      hm.push({ ten: a.ten, ma: h, kh0: a.kh, kh1: b.kh, khN: c.kh, tt, ttEnd, ch, daily, dg: ch == null ? "" : ch < -0.001 ? "Chậm " + (Math.abs(ch) * 100).toFixed(1).replace(".", ",") + "% khối lượng" : "Đạt kế hoạch" });
     }
-    if (hm.length) { chartTD = barKHTTPNG("Lũy kế đến " + denNgay + ": kế hoạch và thực tế", hm.map(h => ({ n: h.ten.length > 22 ? h.ma : h.ten, kh: h.khN, tt: h.tt }))); tdKpi = hm.map(h => h.tt != null && h.khN != null ? ((h.tt - h.khN) * 100).toFixed(1).replace(".", ",").replace(/^(?!-)/, "+") + "%" : "–").join(" · "); tdSub = hm.map(h => h.ma).join(" · ") + ", thực tế so kế hoạch đến " + dm(asOf); }
+    const LC = ["#1D4971", "#C2410C", "#5B8C5A", "#7C3AED"];
+    if (hm.length) { chartTD = linePNG("Lũy kế " + hm.map(h => h.ma).join(", ") + ": kế hoạch và thực tế", days.map(x => x.lbl), hm.flatMap((h, i) => [{ n: h.ma + " KH", c: LC[i % 4], dash: true, v: h.daily.map(x => x.kh) }, { n: h.ma + " TT", c: LC[i % 4], v: h.daily.map(x => x.tt) }])); tdKpi = hm.map(h => h.tt != null && h.khN != null ? ((h.tt - h.khN) * 100).toFixed(1).replace(".", ",").replace(/^(?!-)/, "+") + "%" : "–").join(" · "); tdSub = hm.map(h => h.ma).join(" · ") + ", thực tế so kế hoạch đến " + dm(asOf); }
     const nextMon = addD(mon, 7), nextSun = addD(mon, 13);
     for (const h of [...new Set(P.rows.map(r => r.hm))]) {
       const ds = [];
@@ -1892,9 +1963,12 @@ async function makeWeekly(mon, keys, P) {
         if (!(inWeek || late) || t >= 0.999 && !inWeek) continue;
         const dur = (utc(r.kt) - utc(r.bd)) / 864e5 + 1;
         let cham = "Đúng KH", c = "grn";
-        if (late) { const dd = r.kt < asOf && t < 1 ? Math.round((utc(asOf) - utc(r.kt)) / 864e5) : Math.max(1, Math.round((k - t) * dur)); cham = "Chậm " + dd + " ngày"; c = dd >= 5 ? "red" : "amb"; }
-        else if (t >= 0.999) cham = "Hoàn thành";
-        ds.push({ ma: r.ma, ten: r.ten, bd: vnDate(r.bd), kt: vnDate(r.kt), kh: k, tt: t, cham, c, ghi: r.ghi || "" });
+        if (t >= 0.999) cham = "Xong";
+        else if (late && r.kt < asOf) { cham = "Quá hạn " + Math.round((utc(asOf) - utc(r.kt)) / 864e5) + " ngày"; c = "red"; }
+        else if (late) { const dd = Math.max(1, Math.round((k - t) * dur)); cham = "Chậm " + dd + " ngày"; c = dd >= 5 ? "red" : "amb"; }
+        else if (r.kt <= addD(sun, 3) && t < 0.5 && r.kt >= asOf && k > 0.5) { cham = "Nguy cơ trễ"; c = "amb"; }
+        const P0 = v => Math.round(v * 100) + "%";
+        ds.push({ ma: r.ma, ten: r.ten, bd: vnDate(r.bd), kt: vnDate(r.kt), kh: k, tt: t, cham, c, ghi: r.ghi || (late ? `Thực tế ${P0(t)}, kế hoạch ${P0(k)} đến ${dm(asOf)}.` : t >= 0.999 ? "Đã hoàn thành." : "") });
       }
       if (ds.length) ct.push({ ten: hmProgress(P, h, asOf).ten, ds });
       for (const r of P.rows.filter(r => r.hm === h && !r.top && !r.nhom && r.bd && r.kt && r.bd <= nextSun && r.kt >= nextMon && (r.tt || 0) < 0.999))
@@ -1920,7 +1994,7 @@ async function makeWeekly(mon, keys, P) {
   const missing = days.filter(x => !x.co).map(x => x.lbl.replace("\n", " "));
   // ảnh
   const anh = [];
-  for (const x of days) { if (!x.co) continue; const fs = await diaryImages(x.blob); anh.push({ ten: x.lbl.replace("\n", " ") + "/" + x.iso.slice(0, 4), ngay: dm(x.iso), files: fs, trong: "Nhật ký ngày này chưa có ảnh." }); }
+  for (const x of days) { if (!x.co) continue; const fs = await diaryImages(x.blob); anh.push({ ten: DAYNAME[utc(x.iso).getUTCDay()] + ", " + vnDate(x.iso), ngay: dm(x.iso), files: fs, trong: "Nhật ký ngày này chưa có ảnh." }); }
   const W = {
     unit: PJ.unit || "Ban QLDA", reporter: PJ.reporter || "Nguyễn Văn Nguyện", tuan: `Tuần ${wk}/${yy}`, ky: `${dm(mon)} – ${vnDate(sun)}`, kySau: `${dm(addD(mon, 7))} – ${vnDate(addD(mon, 13))}`,
     days, denNgay, coTienDo: !!P,
@@ -1928,7 +2002,7 @@ async function makeWeekly(mon, keys, P) {
     ghiTienDo: P ? `File tiến độ "${P.name}" (${P.kind}), nhập lúc ${P.at}. % kế hoạch tính theo ngày lịch giữa ngày bắt đầu và kết thúc KH, gộp theo tỷ trọng công tác; % thực tế lấy theo file.` : "Chưa nhập file tiến độ: mục 3 chỉ có công việc theo nhật ký. Nhập file tiến độ ở tab Báo cáo tuần để có tiến độ lũy kế, công tác chậm và kế hoạch tuần tới.",
     ghiAnh: "Ảnh lấy từ sheet \"Hình ảnh\" trong nhật ký từng ngày, xếp theo thứ tự trong nhật ký.",
     kpi: [["Ngày có nhật ký", `${co.length}/7`, missing.length ? "thiếu " + missing.join(", ") : "đủ cả tuần"], ["Tổng ngày công công nhân", tongCong || "–", "công (các ngày có nhật ký)"], ["Công nhân bình quân", soNgayCN ? (tongCong / soNgayCN).toFixed(1).replace(".", ",") : "–", "người / ngày"], ["Tiến độ thực tế / kế hoạch", tdKpi, tdSub]],
-    tomTat, nlRows, chartNL, hm, chartTD, ct, cvRows, nt, yk, kh, anh
+    tomTat, nlRows, chartNL, hm, chartTD, ttLbl, ct, cvRows, nt, yk, kh, anh
   };
   const wb = buildWeekly(W);
   const buf = await wb.xlsx.writeBuffer();
@@ -1985,7 +2059,7 @@ $("tdImport").onclick = () => $("tdFile").click();
 $("tdFile").onchange = async () => {
   const f = $("tdFile").files[0]; $("tdFile").value = ""; if (!f) return;
   toast("Đang đọc file tiến độ…");
-  try { const P = await parseProgress(await fixXlsx(f), f.name); const d = new Date(); P.at = `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; await LIB.kvPut("tiendo", P); await tdPaint(); toast(`Đã nhập file tiến độ: ${P.rows.filter(r => !r.top && !r.nhom).length} công tác.`); }
+  try { const P = await parseProgress(await fixXlsx(f), f.name); const d = new Date(); P.at = `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; await tdSaveHist(P); await LIB.kvPut("tiendo", P); await tdPaint(); toast(`Đã nhập file tiến độ: ${P.rows.filter(r => !r.top && !r.nhom).length} công tác.`); }
   catch (e) { toast((e && e.message) || "Không đọc được file tiến độ.", 5000); }
 };
 $("tdDel").onclick = async () => { await LIB.kvDel("tiendo"); tdPaint(); toast("Đã bỏ file tiến độ."); };
@@ -1995,13 +2069,48 @@ $("wkGo").onclick = async () => {
   if (!keys.length) { toast("Tuần này chưa có nhật ký nào được chọn. Nhập file nhật ký hoặc chọn tuần khác."); return; }
   wkBusy = true; const b = $("wkGo"); b.disabled = true; b.textContent = "Đang lập báo cáo tuần…";
   try {
-    const r = await makeWeekly(wkMon, keys, await tdLoad());
-    const id = "f" + Date.now() + Math.random().toString(36).slice(2, 6);
-    files[id] = r.blob; await idbPut(id, { file: r.blob });
-    setTab("log");
-    push({ id, role: "bot", kind: "file", name: r.name, size: r.blob.size, photos: 0, weekly: true });
+    setTab("log"); await wkExport(wkMon, keys);
   } catch (e) { toast("Không lập được báo cáo tuần: " + (e && e.message || "lỗi"), 5000); }
   finally { wkBusy = false; b.disabled = false; b.textContent = "Xuất báo cáo tuần"; }
+};
+
+// ---- chọn file nhật ký trong chat để lập báo cáo tuần
+var selIds = new Set();
+function isDiaryMsg(m) { return m && m.kind === "file" && /^Nhat-ky-thi-cong_\d{2}-\d{2}-\d{4}/.test(m.name || ""); }
+const msgISO = m => { const g = /(\d{2})-(\d{2})-(\d{4})/.exec(m.name); return `${g[3]}-${g[2]}-${g[1]}`; };
+function selPaint() {
+  const ms = S.msgs.filter(m => selIds.has(m.id));
+  const ds = [...new Set(ms.map(msgISO))].sort();
+  let t = ds.length ? `Đã chọn ${ds.length} ngày` : "Chạm vào file nhật ký để chọn";
+  if (ds.length) { const [y, w] = isoWeek(mondayOf(ds[ds.length - 1])); t += ` · Tuần ${w}/${y}`; const other = ds.filter(d => mondayOf(d) !== mondayOf(ds[ds.length - 1])); if (other.length) t += ` (${other.length} ngày khác tuần sẽ bỏ qua)`; }
+  $("selTxt").textContent = t; $("selGo").disabled = !ds.length;
+}
+function selStart(m) { window.selMode = true; selIds = new Set(m ? [m.id] : []); $("selBar").hidden = false; document.querySelector(".app").classList.add("selmode"); render(); selPaint(); }
+function selEnd() { window.selMode = false; selIds = new Set(); $("selBar").hidden = true; document.querySelector(".app").classList.remove("selmode"); render(); }
+function selToggle(m) {
+  // một ngày chỉ giữ một file (file mới nhất bạn chọn)
+  if (selIds.has(m.id)) selIds.delete(m.id); else { for (const x of S.msgs) if (selIds.has(x.id) && msgISO(x) === msgISO(m)) selIds.delete(x.id); selIds.add(m.id); }
+  render(); selPaint();
+}
+async function wkExport(mon, keys) {
+  const r = await makeWeekly(mon, keys, await LIB.kvGet("tiendo"));
+  const id = "f" + Date.now() + Math.random().toString(36).slice(2, 6);
+  files[id] = r.blob; await idbPut(id, { file: r.blob });
+  push({ id, role: "bot", kind: "file", name: r.name, size: r.blob.size, photos: 0, weekly: true });
+  return r;
+}
+$("selCancel").onclick = selEnd;
+$("selGo").onclick = async () => {
+  const ms = S.msgs.filter(m => selIds.has(m.id)); if (!ms.length) return;
+  const b = $("selGo"); b.disabled = true; b.textContent = "Đang lập…";
+  try {
+    for (const m of ms) { const iso = msgISO(m); let d = null; try { d = await parseDiaryBlob(files[m.id], m.name); } catch (e) {} d = d || { ngay: iso }; d.ngay = iso; await libSaveDiary(d, m.name, files[m.id], "app"); }
+    const ds = [...new Set(ms.map(msgISO))].sort(), mon = mondayOf(ds[ds.length - 1]);
+    const keys = ds.filter(d => mondayOf(d) === mon);
+    selEnd(); await wkExport(mon, keys);
+    if (!(await LIB.kvGet("tiendo"))) toast("Đã lập báo cáo tuần. Chưa có file tiến độ: nhập ở tab Báo cáo tuần để có phần tiến độ.", 4500);
+  } catch (e) { toast("Không lập được báo cáo tuần: " + (e && e.message || "lỗi"), 5000); }
+  finally { b.disabled = false; b.textContent = "Xuất báo cáo tuần"; }
 };
 // đưa các file nhật ký đã có trong chat vào thư viện (lần đầu sau khi cập nhật)
 async function libMigrate() {
@@ -2012,7 +2121,7 @@ async function libMigrate() {
     try { const d = await parseDiaryBlob(files[m.id], m.name); d.ngay = d.ngay || iso; await libSaveDiary(d, m.name, files[m.id], "app"); } catch (e) {}
   }
 }
-window.NKW = { fixXlsx, LIB, parseDiaryBlob, parseProgress, makeWeekly, libSaveDiary, mondayOf, isoWeek, wkShow, setTab, get wkMon() { return wkMon; }, set wkMon(v) { wkMon = v; } };
+window.NKW = { selStart, selEnd, fixXlsx, LIB, parseDiaryBlob, parseProgress, makeWeekly, libSaveDiary, mondayOf, isoWeek, wkShow, setTab, get wkMon() { return wkMon; }, set wkMon(v) { wkMon = v; } };
 
 applyProf();
 $("hdAv").onclick = () => { paintAv($("avBig")); $("avDel").hidden = !PROF.img; $("avSheet").classList.add("on"); };
@@ -2031,6 +2140,7 @@ $("pvOpen").onclick = () => pvFile && openWithApp(pvFile);
 $("pvFwd").onclick = () => pvFile && saveFile(pvFile, $("pvFwd"), "Chuyển tiếp");
 window.addEventListener("resize", () => { if (!$("pv").hidden) pvScale(); });
 window.nkBack = () => {
+  if (window.selMode && $("pv").hidden && !document.querySelector(".sheet.on")) { selEnd(); return true; }
   if ((!$("proj").hidden || !$("week").hidden) && $("pv").hidden && !document.querySelector(".sheet.on")) { setTab("log"); return true; }
   if (!$("pv").hidden) { closePreview(); return true; }
   const sh = [...document.querySelectorAll(".sheet.on")].pop(); if (sh) { sh.classList.remove("on"); if (sh.id === "bubSheet" && typeof bubDone === "function") bubDone(); return true; }

@@ -24,7 +24,7 @@ jobs:
       - name: App icon
         run: |
           mkdir -p assets && cp icon.png assets/icon-only.png && cp icon.png assets/icon-foreground.png && cp icon-bg.png assets/icon-background.png
-          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#B2AC99' || echo "icon step skipped"
+          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#FFFFFF' || echo "icon step skipped"
       - run: npx cap sync android
       - run: |
           cp MainActivity.java BubblePlugin.java BubbleService.java android/app/src/main/java/vn/baixep/nhatky/

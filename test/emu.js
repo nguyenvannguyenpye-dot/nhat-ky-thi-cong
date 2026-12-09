@@ -188,11 +188,23 @@ function ev(expr) {
   const wf = await ev(`const f = [...document.querySelectorAll("#log .file b")].map(b => b.innerText); return (document.getElementById("week").hidden ? "log|" : "week|") + f[f.length - 1]`);
   check("Xuất báo cáo tuần thành tin file trong chat", /^log\|Bao-cao-tuan_Tuan-50-2026\.xlsx$/.test(wf || ""), wf);
   shot("10b-file-bao-cao-tuan");
-  check("Tin báo cáo tuần không có nút Thêm ảnh", (await ev(`const f = [...document.querySelectorAll("#log .fwrap")].pop(); return /Thêm ảnh/.test(f.innerText)`)) === false);
   const wc = await ev(`const r = await NKW.makeWeekly("2026-12-07", ["2026-12-08"], await NKW.LIB.kvGet("tiendo")); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await r.blob.arrayBuffer());
     const s = wb.worksheets; let t = ""; s[1].eachRow(x => x.eachCell(c => { if (typeof c.value === "string") t += c.value + "\\n"; }));
     return s.map(w => w.name).join(",") + "|" + s[0].getCell("A2").value + "|" + s[3].getImages().length + "|" + /HM08-002/.test(t) + "|" + /Chậm/.test(t)`);
   check("Báo cáo tuần đủ 4 sheet, tiến độ, công tác chậm, ảnh", /^1\. Tổng quan,2\. Tiến độ,3\. An toàn - Kế hoạch,4\. Hình ảnh\|BÁO CÁO THI CÔNG TUẦN\|[1-9]\d*\|true\|true$/.test(wc || ""), wc);
+  check("Tin báo cáo tuần không có nút Thêm ảnh", (await ev(`const f = [...document.querySelectorAll("#log .fwrap")].pop(); return /Thêm ảnh/.test(f.innerText)`)) === false);
+  const pvW = await ev(`const f = [...document.querySelectorAll("#log .fwrap")].pop(); [...f.querySelectorAll(".lk")].find(x => x.innerText === "Xem nhanh").click(); await new Promise(r => setTimeout(r, 4000));
+    const im = document.querySelector("#pvBody img.pvi"); const pct = /-?\\d+,\\d%/.test(document.getElementById("pvBody").innerText); return (im ? parseInt(im.style.width) : 0) + "|" + pct`);
+  check("Trình xem hiện biểu đồ đúng cỡ và số dạng %", /^(6[0-9]{2})\|true$/.test(pvW || ""), pvW);
+  shot("10c-xem-bao-cao-tuan");
+  await ev(`document.getElementById("pvBack").click(); return 1`); await sleep(800);
+  const sel = await ev(`const f = [...document.querySelectorAll("#log .fwrap")].find(w => /Nhat-ky-thi-cong_/.test(w.innerText)); [...f.querySelectorAll(".lk")].find(x => x.innerText === "Chọn").click(); await new Promise(r => setTimeout(r, 800));
+    return (!document.getElementById("selBar").hidden) + "|" + document.querySelectorAll("#log .ck.on").length + "|" + document.getElementById("selTxt").innerText`);
+  check("Chọn file nhật ký ngay trong chat", /^true\|1\|Đã chọn 1 ngày/.test(sel || ""), sel);
+  shot("10d-chon-file-trong-chat");
+  await ev(`document.getElementById("selGo").click(); return 1`); await sleep(8000);
+  const sel2 = await ev(`return document.getElementById("selBar").hidden + "|" + [...document.querySelectorAll("#log .fi b")].filter(b => /^Bao-cao-tuan_/.test(b.innerText)).length`);
+  check("Xuất báo cáo tuần từ file đã chọn trong chat", sel2 === "true|2", sel2);
   // sửa tiêu đề + ảnh đại diện
   await ev(`document.getElementById("hdWho").click(); return 1`); await sleep(800);
   await ev(`document.getElementById("tiName").value="Giám sát HM08"; document.getElementById("tiSub").value="Dự án Bãi Xép"; document.getElementById("tiSave").click(); return 1`); await sleep(800);
