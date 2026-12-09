@@ -151,7 +151,7 @@ function ev(expr) {
   check("Thông tin dự án tự lưu", saved === "Công ty Gia Tiến (thử)|true", saved);
   const pr = await ev(`return buildPrompt(["bc"]).includes("Công ty Gia Tiến (thử)")`);
   check("Lệnh gửi AI có thông tin dự án", pr === true, pr);
-  const xl = await ev(`const blob=await makeXlsx({ngay:"2026-12-09",thoi_tiet:"Nắng",bch:1,to_doi:[["HM08",5]],thiet_bi:[],cong_viec:[["HM08",["Thử"]]],nghiem_thu:[],atld:"Tốt",vsmt:"Tốt",y_kien:{a:"",b:"",c:""}}); const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await blob.arrayBuffer()); const w=wb.worksheets[0]; return w.getCell("A1").value + "|" + w.getCell("A6").value`);
+  const xl = await ev(`const w0=buildNhatKy(ExcelJS,{ngay:"2026-12-09",thoi_tiet:"Nắng",bch:1,to_doi:[["HM08",5]],thiet_bi:[],cong_viec:[["HM08",["Thử"]]],nghiem_thu:[],atld:"Tốt",vsmt:"Tốt",y_kien:{a:"",b:"",c:""},_pj:PJget()},[]); const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await w0.xlsx.writeBuffer()); const w=wb.worksheets[0]; return w.getCell("A1").value + "|" + w.getCell("A6").value`);
   check("File Excel có đơn vị quản lý và bảng Thông tin chung", /BAN QUẢN LÝ DỰ ÁN BÃI XÉP\|THÔNG TIN CHUNG/.test(xl || ""), xl);
   await ev(`document.getElementById("helpBtn").click(); return 1`); await sleep(800);
   check("Hướng dẫn sử dụng mới", /Hướng dẫn sử dụng[\s\S]*Thông tin dự án[\s\S]*Xem nhanh/.test(await ev(`return document.getElementById("help").innerText`) || ""));
