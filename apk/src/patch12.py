@@ -127,7 +127,6 @@ function pvScale() {
 }
 async function previewFile(m) {
   const blob = files[m.id]; if (!blob) { toast("File đã hết hạn trên máy. Bấm Cập nhật file để tạo lại."); return; }
-  if ($("pv").hidden) { try { history.pushState({ pv: 1 }, ""); } catch (e) {} }
   pvFile = m; $("pvName").textContent = m.name; $("pvBody").textContent = "Đang mở file…"; $("pvTabs").textContent = ""; $("pv").hidden = false;
   try {
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await blob.arrayBuffer());
@@ -140,7 +139,7 @@ async function previewFile(m) {
     show(wb.worksheets[0]);
   } catch (e) { $("pvBody").textContent = "Không đọc được file: " + (e && e.message || "lỗi"); }
 }
-function closePreview(fromPop) { if (!fromPop && history.state && history.state.pv) { history.back(); return; } $("pv").hidden = true; $("pvBody").textContent = ""; pvFile = null; }
+function closePreview() { $("pv").hidden = true; $("pvBody").textContent = ""; pvFile = null; }
 async function openWithApp(m) {
   const blob = files[m.id]; if (!blob) return;
   if (!Cap) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.target = "_blank"; a.download = m.name; a.click(); return; }
@@ -170,7 +169,12 @@ $("pvZoom").onclick = () => { pvFit = !pvFit; pvScale(); };
 $("pvOpen").onclick = () => pvFile && openWithApp(pvFile);
 $("pvFwd").onclick = () => pvFile && saveFile(pvFile, $("pvFwd"), "Chuyển tiếp");
 window.addEventListener("resize", () => { if (!$("pv").hidden) pvScale(); });
-window.addEventListener("popstate", () => { if (!$("pv").hidden) closePreview(true); });
+window.nkBack = () => {
+  if (!$("pv").hidden) { closePreview(); return true; }
+  const sh = [...document.querySelectorAll(".sheet.on")].pop(); if (sh) { sh.classList.remove("on"); if (sh.id === "bubSheet" && typeof bubDone === "function") bubDone(); return true; }
+  const mn = $("aiMenu"); if (mn) { mn.remove(); return true; }
+  return false;
+};
 ''')
 main=rep(main,'if (role === "bot") row.append(el("div", "av", "NK"));','if (role === "bot") row.append(paintAv(el("div", "av", "NK")));')
 main=rep(main,'w.append(el("div", "av", "NK"), el("b", null, "Dán báo cáo thi công từ Zalo"));','w.append(paintAv(el("div", "av", "NK")), el("b", null, "Dán báo cáo thi công từ Zalo"));')

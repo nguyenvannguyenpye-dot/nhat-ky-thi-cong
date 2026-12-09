@@ -23,6 +23,17 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BubblePlugin.class);
         super.onCreate(savedInstanceState);
+        // Nút quay lại: để trang web đóng trình xem file / bảng đang mở trước; không còn gì thì đưa app xuống nền (không tắt).
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                try {
+                    getBridge().getWebView().evaluateJavascript("(window.nkBack && window.nkBack()) ? 1 : 0", r -> {
+                        if (!"1".equals(r)) moveTaskToBack(true);
+                    });
+                } catch (Exception e) { moveTaskToBack(true); }
+            }
+        });
         if (Build.VERSION.SDK_INT < 35) return; // older Android: adjustResize already handles bars and keyboard
         View webView = getBridge().getWebView();
         ViewCompat.setOnApplyWindowInsetsListener(webView, (v, insets) -> {
