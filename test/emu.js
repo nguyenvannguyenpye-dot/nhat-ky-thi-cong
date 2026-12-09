@@ -139,6 +139,25 @@ function ev(expr) {
   await ev(`if(!document.getElementById("pv").hidden) document.getElementById("pvBack").click(); return 1`); await sleep(1000);
   const xn = await ev(`const b=[...document.querySelectorAll("#log .ff .lk")].find(x=>x.innerText==="Xem nhanh"); if(!b) return false; b.click(); await new Promise(r=>setTimeout(r,2500)); const o=!document.getElementById("pv").hidden; document.getElementById("pvBack").click(); return o`);
   check("Nút Xem nhanh mở trình xem trong app", xn === true, xn);
+  // tab Thông tin dự án
+  await ev(`document.getElementById("tabProj").click(); return 1`); await sleep(1000);
+  const pj = await ev(`return { shown: !document.getElementById("proj").hidden, logHidden: getComputedStyle(document.getElementById("log")).display === "none", unit: document.getElementById("pj_unit").value, items: document.querySelectorAll("#pj_items .pjit").length }`);
+  check("Tab Thông tin dự án hiện đủ thông tin mặc định", pj && pj.shown && pj.logHidden && /Bãi Xép/.test(pj.unit) && pj.items === 2, pj);
+  shot("7f-thong-tin-du-an");
+  await ev(`const i=document.getElementById("pj_contractor"); i.value="Công ty Gia Tiến (thử)"; i.dispatchEvent(new Event("input")); document.getElementById("pj_inExcel").click(); return 1`); await sleep(500);
+  sh("adb shell input keyevent 4"); await sleep(1500);
+  check("Nút quay lại từ tab dự án về tab Nhật ký", (await ev(`return document.getElementById("proj").hidden && document.getElementById("tabLog").classList.contains("on")`)) === true && TOP().includes(PKG));
+  const saved = await ev(`const o=JSON.parse(localStorage.getItem("nk-proj")||"{}"); return o.contractor + "|" + o.inExcel`);
+  check("Thông tin dự án tự lưu", saved === "Công ty Gia Tiến (thử)|true", saved);
+  const pr = await ev(`return buildPrompt(["bc"]).includes("Công ty Gia Tiến (thử)")`);
+  check("Lệnh gửi AI có thông tin dự án", pr === true, pr);
+  const xl = await ev(`const blob=await makeXlsx({ngay:"2026-12-09",thoi_tiet:"Nắng",bch:1,to_doi:[["HM08",5]],thiet_bi:[],cong_viec:[["HM08",["Thử"]]],nghiem_thu:[],atld:"Tốt",vsmt:"Tốt",y_kien:{a:"",b:"",c:""}}); const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await blob.arrayBuffer()); const w=wb.worksheets[0]; return w.getCell("A1").value + "|" + w.getCell("A6").value`);
+  check("File Excel có đơn vị quản lý và bảng Thông tin chung", /BAN QUẢN LÝ DỰ ÁN BÃI XÉP\|THÔNG TIN CHUNG/.test(xl || ""), xl);
+  await ev(`document.getElementById("helpBtn").click(); return 1`); await sleep(800);
+  check("Hướng dẫn sử dụng mới", /Hướng dẫn sử dụng[\s\S]*Thông tin dự án[\s\S]*Xem nhanh/.test(await ev(`return document.getElementById("help").innerText`) || ""));
+  shot("7g-huong-dan");
+  sh("adb shell input keyevent 4"); await sleep(1000);
+  check("Nút quay lại đóng hướng dẫn", (await ev(`return document.getElementById("help").classList.contains("on")`)) === false);
   // sửa tiêu đề + ảnh đại diện
   await ev(`document.getElementById("hdWho").click(); return 1`); await sleep(800);
   await ev(`document.getElementById("tiName").value="Giám sát HM08"; document.getElementById("tiSub").value="Dự án Bãi Xép"; document.getElementById("tiSave").click(); return 1`); await sleep(800);
