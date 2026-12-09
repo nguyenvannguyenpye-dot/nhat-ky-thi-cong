@@ -118,6 +118,36 @@ function ev(expr) {
   check("Xuất file nhật ký", (await ev(`return document.querySelectorAll("#log .xl").length`)) === 1);
   check("Chat chỉ có tin người dùng + file", (await ev(`return [...document.querySelectorAll("#log .row")].map(r=>r.className).join(",")`)) === "row me,row bot");
   shot("7-file-ket-qua");
+  // chạm thẻ file -> xem file ngay trong app
+  await ev(`document.querySelector("#log .fh").click(); return 1`); await sleep(4000);
+  const pv = await ev(`return { open: !document.getElementById("pv").hidden, tabs: [...document.querySelectorAll("#pvTabs button")].map(b=>b.innerText), cells: document.querySelectorAll("#pvBody td").length, txt: document.getElementById("pvBody").innerText.slice(0,200) }`);
+  check("Chạm thẻ file mở trình xem trong app", pv && pv.open && pv.tabs.length === 2 && pv.cells > 50 && /BÁO CÁO THI CÔNG HÀNG NGÀY/.test(pv.txt), pv);
+  shot("7b-xem-file");
+  await ev(`document.querySelectorAll("#pvTabs button")[1].click(); return 1`); await sleep(1500);
+  check("Xem sheet Hình ảnh", /HÌNH ẢNH HIỆN TRƯỜNG/.test(await ev(`return document.getElementById("pvBody").innerText`) || ""));
+  shot("7c-xem-hinh-anh");
+  sh("adb shell input keyevent 4"); await sleep(2000);
+  const tBack = TOP();
+  check("Nút quay lại của điện thoại đóng trình xem, vẫn ở trong app", tBack.includes(PKG) && (await ev(`return document.getElementById("pv").hidden`)) === true, tBack);
+  await ev(`document.querySelector("#log .fh").click(); return 1`); await sleep(3000);
+  await ev(`document.getElementById("pvOpen").click(); return 1`); await sleep(4000);
+  const tOpen = TOP();
+  check("Mở bằng app khác (máy giả lập chưa có app Excel nên mở bảng chọn app)", /chooser|ResolverActivity|intentresolver/i.test(tOpen), tOpen);
+  shot("7d-mo-bang-app-khac");
+  sh("adb shell input keyevent 4"); await sleep(1500);
+  await ev(`if(!document.getElementById("pv").hidden) document.getElementById("pvBack").click(); return 1`); await sleep(1000);
+  // sửa tiêu đề + ảnh đại diện
+  await ev(`document.getElementById("hdWho").click(); return 1`); await sleep(800);
+  await ev(`document.getElementById("tiName").value="Giám sát HM08"; document.getElementById("tiSub").value="Dự án Bãi Xép"; document.getElementById("tiSave").click(); return 1`); await sleep(800);
+  const ti = await ev(`return document.getElementById("hdTitle").innerText + " | " + document.getElementById("sub").innerText + " | " + document.getElementById("hdAv").innerText`);
+  check("Sửa tiêu đề", ti === "Giám sát HM08 | Dự án Bãi Xép | GS", ti);
+  await ev(`document.getElementById("hdAv").click(); return 1`); await sleep(800);
+  check("Chạm ảnh đại diện mở bảng đổi ảnh", (await ev(`return document.getElementById("avSheet").classList.contains("on")`)) === true);
+  const avOk = await ev(`const c=document.createElement("canvas"); c.width=400; c.height=300; const g=c.getContext("2d"); g.fillStyle="#e8742a"; g.fillRect(0,0,400,300); g.fillStyle="#1d4971"; g.beginPath(); g.arc(200,150,100,0,7); g.fill();
+    const b=await new Promise(r=>c.toBlob(r,"image/jpeg")); const dt=new DataTransfer(); dt.items.add(new File([b],"av.jpg",{type:"image/jpeg"})); const i=document.getElementById("avFile"); i.files=dt.files; i.dispatchEvent(new Event("change"));
+    await new Promise(r=>setTimeout(r,1500)); return document.getElementById("hdAv").classList.contains("img") && document.querySelectorAll(".row .av.img").length > 0`);
+  check("Đổi ảnh đại diện (đầu trang và trong chat)", avOk === true, avOk);
+  shot("7e-tieu-de-anh-dai-dien");
   // nút chuyển tiếp mở bảng chia sẻ
   await ev(`document.querySelector('.rb[aria-label="Chuyển tiếp"]').click(); return 1`); await sleep(3500);
   const top3 = sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2`);

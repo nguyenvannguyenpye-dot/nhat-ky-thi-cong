@@ -94,6 +94,29 @@ public class BubblePlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Mở file (đường dẫn file:// trong bộ nhớ đệm của app) bằng app đọc Excel trên máy. */
+    @PluginMethod
+    public void openFile(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            String p = call.getString("path", "");
+            String mime = call.getString("mime", "*/*");
+            java.io.File f = new java.io.File(Uri.parse(p).getPath());
+            Uri u = androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent v = new Intent(Intent.ACTION_VIEW);
+            v.setDataAndType(u, mime);
+            v.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (v.resolveActivity(getContext().getPackageManager()) == null) { r.put("result", "none"); call.resolve(r); return; }
+            Intent ch = Intent.createChooser(v, "Mở nhật ký bằng");
+            ch.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            start(ch);
+            r.put("result", "opened");
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Không mở được file: " + e.getMessage());
+        }
+    }
+
     private void start(Intent i) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (getActivity() != null) getActivity().startActivity(i); else getContext().startActivity(i);

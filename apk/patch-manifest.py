@@ -16,6 +16,10 @@ perm='''    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDO
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+        </intent>
     </queries>
 '''
 svc='''        <service
