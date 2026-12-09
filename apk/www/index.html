@@ -170,6 +170,7 @@ button.who{background:none;min-width:0}button.av{font-weight:700}
 .pvc td img{max-width:100%;max-height:100%;display:block;margin:auto}
 .pvf{display:flex;gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:var(--bar);border-top:1px solid var(--line)}
 .pvf .trb{flex:1;min-height:40px}
+.ff{justify-content:flex-start!important}.ff time{margin-left:auto}.ff .lk+.lk{margin-left:6px}
 </style>
 <script src="exceljs.min.js"></script><script src="capacitor.js"></script>
 </head>
@@ -690,11 +691,11 @@ async function previewFile(m) {
 function closePreview() { $("pv").hidden = true; $("pvBody").textContent = ""; pvFile = null; }
 async function openWithApp(m) {
   const blob = files[m.id]; if (!blob) return;
-  if (!Cap) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.target = "_blank"; a.download = m.name; a.click(); return; }
+  if (!Cap || !Bubble) { previewFile(m); return; }
   try {
     const uri = await writeNative(m, blob, "CACHE");
     const r = await Bubble.openFile({ path: uri, mime: XLSX });
-    if (r && r.result === "none") { toast("Máy chưa có app đọc Excel. Đang mở bảng chia sẻ để chọn app khác."); await Share.share({ title: m.name, files: [uri], dialogTitle: "Mở nhật ký bằng" }); }
+    if (r && r.result === "none") { toast("Máy chưa có app đọc Excel (Excel, WPS, Google Trang tính). Đang mở bằng trình xem của app."); if ($("pv").hidden) previewFile(m); }
   } catch (e) { toast("Không mở được: " + (e && e.message || "lỗi")); }
 }
 function fileBubble(m) {
@@ -702,14 +703,15 @@ function fileBubble(m) {
   const b = el("div", "b file");
   const has = !!files[m.id];
   const top = el("button", "fh"); top.type = "button";
-  top.setAttribute("aria-label", "Xem " + m.name);
+  top.setAttribute("aria-label", "Mở " + m.name + " bằng app Excel");
   const ic = el("div", "xl", "X"); const info = el("div", "fi");
   info.append(el("b", null, m.name), el("span", null, `${Math.max(1, Math.round(m.size / 1024))} KB · Excel${m.photos ? " · " + m.photos + " ảnh" : ""}`));
   top.append(ic, info); top.disabled = !has;
-  top.onclick = () => previewFile(m);
+  top.onclick = () => openWithApp(m);
   b.append(top);
   const foot = el("div", "ff");
   if (m.photos !== undefined) { const e = el("button", "lk", m.photos ? `Xem / đổi ${m.photos} ảnh` : "Thêm ảnh"); e.onclick = () => { if (!sortedPhotos().length) { $("file").click(); return; } S.trayHidden = false; save(); render(); }; foot.append(e); }
+  if (has) { const q = el("button", "lk", "Xem nhanh"); q.onclick = () => previewFile(m); foot.append(q); }
   foot.append(el("time", null, (m.status ? m.status + " · " : has ? "" : "File đã hết hạn trên máy, bấm Cập nhật file · ") + hhmm(m.t)));
   b.append(foot);
   const side = el("div", "fside");

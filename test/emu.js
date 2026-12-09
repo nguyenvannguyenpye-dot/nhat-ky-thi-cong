@@ -121,7 +121,7 @@ function ev(expr) {
   // chạm thẻ file -> xem file ngay trong app
   await ev(`document.querySelector("#log .fh").click(); return 1`); await sleep(4000);
   const pv = await ev(`return { open: !document.getElementById("pv").hidden, tabs: [...document.querySelectorAll("#pvTabs button")].map(b=>b.innerText), cells: document.querySelectorAll("#pvBody td").length, txt: document.getElementById("pvBody").innerText.slice(0,200) }`);
-  check("Chạm thẻ file mở trình xem trong app", pv && pv.open && pv.tabs.length === 2 && pv.cells > 50 && /BÁO CÁO THI CÔNG HÀNG NGÀY/.test(pv.txt), pv);
+  check("Chạm thẻ file: máy chưa có app Excel thì mở trình xem trong app", pv && pv.open && pv.tabs.length === 2 && pv.cells > 50 && /BÁO CÁO THI CÔNG HÀNG NGÀY/.test(pv.txt), pv);
   shot("7b-xem-file");
   await ev(`document.querySelectorAll("#pvTabs button")[1].click(); return 1`); await sleep(1500);
   check("Xem sheet Hình ảnh", /HÌNH ẢNH HIỆN TRƯỜNG/.test(await ev(`return document.getElementById("pvBody").innerText`) || ""));
@@ -129,13 +129,16 @@ function ev(expr) {
   sh("adb shell input keyevent 4"); await sleep(2000);
   const tBack = TOP();
   check("Nút quay lại của điện thoại đóng trình xem, vẫn ở trong app", tBack.includes(PKG) && (await ev(`return document.getElementById("pv").hidden`)) === true, tBack);
-  await ev(`document.querySelector("#log .fh").click(); return 1`); await sleep(3000);
-  await ev(`document.getElementById("pvOpen").click(); return 1`); await sleep(4000);
-  const tOpen = TOP();
-  check("Mở bằng app khác (máy giả lập chưa có app Excel nên mở bảng chọn app)", /chooser|ResolverActivity|intentresolver/i.test(tOpen), tOpen);
-  shot("7d-mo-bang-app-khac");
+  // bảng chọn app mở file: máy giả lập không có app Excel, nên thử cùng cơ chế với file văn bản (Chrome mở được)
+  const of = await ev(`const FS=Capacitor.Plugins.Filesystem; await FS.writeFile({path:"thu.txt", data:"Nhat ky", directory:"CACHE", encoding:"utf8"}); const u=(await FS.getUri({path:"thu.txt", directory:"CACHE"})).uri; return (await ${B}.openFile({path:u, mime:"text/plain"})).result`);
+  await sleep(4000); const tOpen = TOP();
+  check("Chạm file hiện bảng chọn app để mở (cơ chế mở bằng app khác)", of === "opened" && /chooser|ResolverActivity|intentresolver/i.test(tOpen), of + " " + tOpen);
+  shot("7d-bang-chon-app-mo-file");
   sh("adb shell input keyevent 4"); await sleep(1500);
+  await backToApp();
   await ev(`if(!document.getElementById("pv").hidden) document.getElementById("pvBack").click(); return 1`); await sleep(1000);
+  const xn = await ev(`const b=[...document.querySelectorAll("#log .ff .lk")].find(x=>x.innerText==="Xem nhanh"); if(!b) return false; b.click(); await new Promise(r=>setTimeout(r,2500)); const o=!document.getElementById("pv").hidden; document.getElementById("pvBack").click(); return o`);
+  check("Nút Xem nhanh mở trình xem trong app", xn === true, xn);
   // sửa tiêu đề + ảnh đại diện
   await ev(`document.getElementById("hdWho").click(); return 1`); await sleep(800);
   await ev(`document.getElementById("tiName").value="Giám sát HM08"; document.getElementById("tiSub").value="Dự án Bãi Xép"; document.getElementById("tiSave").click(); return 1`); await sleep(800);
