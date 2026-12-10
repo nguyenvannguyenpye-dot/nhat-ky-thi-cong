@@ -35,8 +35,15 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: nk-debug-keystore-v1
+      - name: Tạo khóa ký debug nếu chưa có trong bộ nhớ đệm
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          keytool -list -keystore ~/.android/debug.keystore -storepass android | grep -i fingerprint
       - name: Build APK
         working-directory: apk/android
+        env:
+          ANDROID_USER_HOME: /home/runner/.android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
