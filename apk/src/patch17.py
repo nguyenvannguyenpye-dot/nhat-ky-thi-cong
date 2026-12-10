@@ -11,7 +11,9 @@ main = rep(main, '''  const f = $("tdFile").files[0]; $("tdFile").value = ""; if
     try {
       const P = await parseProgress(await fixXlsx(f), f.name);
       const md = f.lastModified ? new Date(f.lastModified) : new Date(); let iso = `${md.getFullYear()}-${pad(md.getMonth() + 1)}-${pad(md.getDate())}`; if (iso > today) iso = today;
-      if (fs.length === 1) iso = today;
+      // tên file có ngày (vd "Tiến độ_04-12-2026.xlsx") thì lấy ngày đó làm ngày số liệu
+      const fm = f.name.match(/(\d{1,2})[-._](\d{1,2})[-._](20\d{2})/) || f.name.match(/(20\d{2})[-._](\d{1,2})[-._](\d{1,2})/);
+      if (fm) { const [y, mo, dd] = fm[1].length === 4 ? [fm[1], fm[2], fm[3]] : [fm[3], fm[2], fm[1]]; const fi = `${y}-${pad(+mo)}-${pad(+dd)}`; if (fi <= today) iso = fi; }
       const d = new Date(); P.at = `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
       await tdSaveHist(P, iso); dates.push(dm(iso)); last = P;
     } catch (e) { err = (e && e.message) || "Không đọc được file tiến độ."; }

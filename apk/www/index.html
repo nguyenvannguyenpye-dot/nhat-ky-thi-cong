@@ -1848,7 +1848,7 @@ function buildWeekly(W) {
       cell(ws, `I${r}`, h.dg, { f: font(8, true, bad ? RED : GRN) }); r++;
     }
     r++;
-    ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, "3.2  Đường cong S lũy kế trong tuần: kế hoạch tính theo ngày; thực tế chỉ có số liệu " + (W.ttDates.length ? "tại " + W.ttDates.map(dm).join(" và ") : "khi nhập file tiến độ") + " (lấy từ các lần nhập file tiến độ)", { f: font(8, true, NAVY), al: AL(), border: false }); H(ws, r, 24); r++;
+    ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, "3.2  Đường cong S lũy kế trong tuần: kế hoạch tính theo ngày; " + (W.late && !W.ttDates.length ? "thực tế chưa có số liệu trong tuần, điểm T7 lấy theo file tiến độ ngày " + dm(W.late) + " (sau kỳ báo cáo). Nhập file tiến độ mỗi lần cập nhật để có đủ đường thực tế." : "thực tế chỉ có số liệu " + (W.ttDates.length ? "tại " + W.ttDates.map(dm).join(" và ") : "khi nhập file tiến độ") + " (lấy từ các lần nhập file tiến độ)"), { f: font(8, true, NAVY), al: AL(), border: false }); H(ws, r, 24); r++;
     box(ws, `A${r}:C${r}`, "Lũy kế (%)", { f: font(8, true, NAVY), fill: HEAD }); DAYS.slice(0, 6).forEach((d, i) => cell(ws, `${col(4 + i)}${r}`, d.lbl, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
     for (const h of W.hm) for (const [k, lb] of [["kh", " KH"], ["tt", " TT"]]) {
       box(ws, `A${r}:C${r}`, h.ma + lb, { f: font(9), fill: LAB, al: AL() });
@@ -1968,7 +1968,7 @@ async function makeWeekly(mon, keys, P) {
   const sat = addD(mon, 5), MINUS = x => x.replace(/^-/, "−");
   const pc = v => (v * 100).toFixed(1).replace(".", ",") + "%";
   const hm = [], ct = [], kh = []; let chartTD = null, tdKpi = "Chưa có file tiến độ", tdSub = "nhập file ở tab Báo cáo tuần";
-  let asOf = [sat, todayISO()].sort()[0], ttA = null, ttDates = [];
+  let asOf = [sat, todayISO()].sort()[0], ttA = null, ttDates = [], late = null;
   if (P) {
     const hist = Object.assign({}, (await LIB.kvGet("tdhist")) || {}), pd = tdDateOf(P);
     if (!hist[pd]) { const o = {}; for (const x of [...new Set(P.rows.filter(r => r.top).map(r => r.hm))]) o[x] = hmProgress(P, x, pd).tt; hist[pd] = o; }
@@ -1984,8 +1984,10 @@ async function makeWeekly(mon, keys, P) {
       const ttAt = iso => {
         const ex = pts.find(p => p[0] === iso); if (ex) return { v: ex[1], real: true };
         const a = pts.filter(p => p[0] < iso).pop(), b = pts.find(p => p[0] > iso);
-        if (a && b && b[0] <= sun) return { v: a[1] + (b[1] - a[1]) * wdays(addD(a[0], 1), iso) / Math.max(1, wdays(addD(a[0], 1), b[0])), real: false };
+        if (a && b && b[0] <= addD(sun, 7)) return { v: a[1] + (b[1] - a[1]) * wdays(addD(a[0], 1), iso) / Math.max(1, wdays(addD(a[0], 1), b[0])), real: false };
         if (a && !b && iso <= ttB && a[0] < mon && iso === mon) return { v: a[1], real: false };
+        // chỉ có file tiến độ nhập SAU kỳ báo cáo: lấy số đó làm điểm thực tế cuối tuần (ghi rõ ngày số liệu)
+        if (iso === sat && !pts.some(p => p[0] <= sun) && b) { late = late || b[0]; return { v: b[1], real: true }; }
         return { v: null, real: false };
       };
       const daily = days.slice(0, 6).map(x => { const q = ttAt(x.iso); return { kh: hmProgress(P, h, x.iso).kh, tt: q.real ? q.v : null, ttLine: q.v }; });
@@ -2053,7 +2055,7 @@ async function makeWeekly(mon, keys, P) {
     ghiTienDo: P ? `File tiến độ "${P.name}" (${P.kind}), nhập lúc ${P.at}. % kế hoạch tính theo ngày làm việc (T2–T7) từ ngày bắt đầu, kết thúc KH. % chung hạng mục lấy theo tỷ trọng công tác. % thực tế giữ nguyên số trong file. Mức chậm tính theo ngày làm việc.` : "Chưa nhập file tiến độ: mục 3 chỉ có công việc theo nhật ký. Nhập file tiến độ ở tab Báo cáo tuần để có tiến độ lũy kế, công tác chậm và kế hoạch tuần tới.",
     ghiAnh: "Ảnh lấy từ sheet \"Hình ảnh\" trong nhật ký từng ngày, xếp theo thứ tự trong nhật ký." + (noPic.length ? " Nhật ký " + noPic.join(", ") + " chưa có ảnh." : ""),
     kpi: [["Ngày có nhật ký", `${co.length}/7`, missing.length ? "thiếu " + missing.join(", ") : "thi công cả chủ nhật " + dm(sun)], ["Tổng ngày công công nhân", tongCong || "–", "công (các ngày có nhật ký)"], ["Công nhân bình quân", soNgayCN ? (tongCong / soNgayCN).toFixed(1).replace(".", ",") : "–", "người / ngày"], ["Tiến độ thực tế / kế hoạch", tdKpi, tdSub]],
-    tomTat, nlRows, chartNL, hm, chartTD, ttA, ttDates, ct, cvRows, nt, yk, kh, anh
+    tomTat, nlRows, chartNL, hm, chartTD, ttA, ttDates, late, ct, cvRows, nt, yk, kh, anh
   };
   const wb = buildWeekly(W);
   const buf = await wb.xlsx.writeBuffer();
@@ -2116,7 +2118,9 @@ $("tdFile").onchange = async () => {
     try {
       const P = await parseProgress(await fixXlsx(f), f.name);
       const md = f.lastModified ? new Date(f.lastModified) : new Date(); let iso = `${md.getFullYear()}-${pad(md.getMonth() + 1)}-${pad(md.getDate())}`; if (iso > today) iso = today;
-      if (fs.length === 1) iso = today;
+      // tên file có ngày (vd "Tiến độ_04-12-2026.xlsx") thì lấy ngày đó làm ngày số liệu
+      const fm = f.name.match(/(\d{1,2})[-._](\d{1,2})[-._](20\d{2})/) || f.name.match(/(20\d{2})[-._](\d{1,2})[-._](\d{1,2})/);
+      if (fm) { const [y, mo, dd] = fm[1].length === 4 ? [fm[1], fm[2], fm[3]] : [fm[3], fm[2], fm[1]]; const fi = `${y}-${pad(+mo)}-${pad(+dd)}`; if (fi <= today) iso = fi; }
       const d = new Date(); P.at = `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
       await tdSaveHist(P, iso); dates.push(dm(iso)); last = P;
     } catch (e) { err = (e && e.message) || "Không đọc được file tiến độ."; }
