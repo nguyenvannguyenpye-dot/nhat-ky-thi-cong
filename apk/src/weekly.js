@@ -173,8 +173,8 @@ function hmProgress(P, hm, t) {
 
 const tdDateOf = P => P.date || ((m) => m ? `${m[3]}-${m[2]}-${m[1]}` : todayISO())((P.at || "").match(/(\d{2})\/(\d{2})\/(\d{4})/));
 // mỗi lần nhập file tiến độ: lưu % thực tế từng hạng mục theo ngày nhập để vẽ lũy kế thực tế trong tuần
-async function tdSaveHist(P) {
-  P.date = todayISO(); const h = (await LIB.kvGet("tdhist")) || {}, o = {};
+async function tdSaveHist(P, date) {
+  P.date = date || todayISO(); const h = (await LIB.kvGet("tdhist")) || {}, o = {};
   for (const x of [...new Set(P.rows.filter(r => r.top).map(r => r.hm))]) { const v = hmProgress(P, x, P.date).tt; if (v != null) o[x] = v; }
   h[P.date] = o; await LIB.kvPut("tdhist", h);
 }
@@ -211,7 +211,8 @@ function linePNG(title, labels, series) {
     for (const s of series) {
       g.strokeStyle = g.fillStyle = s.c; g.lineWidth = 2; g.setLineDash(s.dash ? [6, 4] : []); g.beginPath(); let on = false;
       s.v.forEach((v, i) => { if (v == null) { if (s.dash) on = false; return; } if (on) g.lineTo(X(i), Y(v)); else { g.moveTo(X(i), Y(v)); on = true; } }); g.stroke(); g.setLineDash([]);
-      s.v.forEach((v, i) => { if (v == null) return; g.beginPath(); g.arc(X(i), Y(v), 3.5, 0, 7); g.fill(); });
+      s.v.forEach((v, i) => { if (v == null || (s.lab && s.lab[i] == null)) return; g.beginPath(); g.arc(X(i), Y(v), s.lab ? 4.5 : 3.5, 0, 7); g.fill(); });
+      if (s.lab) { g.font = "bold 11px Arial"; g.textAlign = "center"; s.lab.forEach((v, i) => { if (v == null) return; g.fillStyle = "#fff"; const t = (v * 100).toFixed(1).replace(".", ",") + "%", tw = g.measureText(t).width; g.fillRect(X(i) - tw / 2 - 2, Y(v) + 7, tw + 4, 14); g.fillStyle = s.c; g.fillText(t, X(i), Y(v) + 18); }); }
     }
     let lx = W / 2 - series.length * 55; g.font = "11px Arial"; g.textAlign = "left";
     series.forEach(s => { g.strokeStyle = g.fillStyle = s.c; g.lineWidth = 2; g.setLineDash(s.dash ? [6, 4] : []); g.beginPath(); g.moveTo(lx, H - 12); g.lineTo(lx + 22, H - 12); g.stroke(); g.setLineDash([]); g.fillStyle = "#374151"; g.fillText(s.n, lx + 26, H - 8); lx += 110; });
@@ -400,16 +401,27 @@ function buildWeekly(W) {
   return wb;
 }
 
+// tách "Nắng, có mây, dải nhiệt độ từ 25 - 33 °C" thành tình trạng + dải nhiệt độ (nhận nhiều cách viết)
+function splitWeather(t) {
+  t = String(t || "").replace(/\s+/g, " ").trim(); if (!t) return { tt: "", nd: "" };
+  const re = /(\d{1,2}(?:[.,]\d)?)\s*(?:°\s*C?|độ\s*C?|oC)?\s*(?:-|–|—|~|đến|tới)\s*(\d{1,2}(?:[.,]\d)?)\s*(?:°\s*C?|độ\s*C?|oC|C)?/i;
+  let m = t.match(re), nd = "", rest = t;
+  if (m && +m[1].replace(",", ".") < 50 && +m[2].replace(",", ".") < 50) { nd = `${m[1]} – ${m[2]} °C`; rest = t.slice(0, m.index) + " " + t.slice(m.index + m[0].length); }
+  else { const one = t.match(/(\d{1,2}(?:[.,]\d)?)\s*(?:°\s*C?|độ\s*C?|oC)/i); if (one) { nd = `${one[1]} °C`; rest = t.replace(one[0], " "); } }
+  const tt = rest.replace(/(?:,|;)?\s*(?:dải\s+)?nhiệt\s*độ(?:\s*(?:từ|khoảng|:))?/gi, " ").replace(/\b(?:từ|khoảng)\s*$/i, "").replace(/\s+/g, " ").replace(/^[\s,;:.–-]+|[\s,;:.–-]+$/g, "").trim();
+  return { tt: tt ? tt.charAt(0).toUpperCase() + tt.slice(1) : "", nd };
+}
 // ---------- tổng hợp dữ liệu tuần ----------
 async function makeWeekly(mon, keys, P) {
   const PJ = PJget(), days = [];
   const lib = {}; for (const k of keys) { const e = await LIB.get(k); if (e) lib[k] = e; }
   for (let i = 0; i < 7; i++) {
     const iso = addD(mon, i), e = lib[iso];
-    let d = e && e.data; if (e && !d) { try { d = await parseDiaryBlob(e.blob, e.name); e.data = d; await LIB.put(iso, e); } catch (x) { d = null; } }
+    let d = e && e.data;
+    if (e && e.blob) { try { const px = await parseDiaryBlob(e.blob, e.name); if (px && (px.thoi_tiet || px.cong_viec.length || px.to_doi.length)) d = Object.assign({}, d || {}, px, { ngay: iso }); } catch (x) {} }
     const wday = WD[utc(iso).getUTCDay()];
-    const tt = d && d.thoi_tiet ? String(d.thoi_tiet) : ""; const mm = tt.match(/(\d+)\s*(?:-|–|đến)\s*(\d+)\s*(?:°|độ|oC)/i);
-    days.push({ iso, lbl: wday + "\n" + dm(iso), co: !!d, d, tt: tt ? tt.split(/,?\s*(?:dải nhiệt độ|nhiệt độ|từ\s*\d|\d+\s*(?:-|–|đến)\s*\d)/i)[0].replace(/[,;.\s]+$/, "").trim() : "", nd: mm ? `${mm[1]} – ${mm[2]} °C` : "", atld: d ? d.atld || "" : "", vsmt: d ? d.vsmt || "" : "", blob: e && e.blob });
+    const W0 = splitWeather(d && d.thoi_tiet), mm = W0.nd;
+    days.push({ iso, lbl: wday + "\n" + dm(iso), co: !!d, d, tt: W0.tt, nd: mm, atld: d ? d.atld || "" : "", vsmt: d ? d.vsmt || "" : "", blob: e && e.blob });
   }
   const co = days.filter(x => x.co);
   const sun = addD(mon, 6), [yy, wk] = isoWeek(mon);
@@ -439,12 +451,20 @@ async function makeWeekly(mon, keys, P) {
       const top = hmProgress(P, h, asOf), kh0 = hmProgress(P, h, addD(mon, -2)).kh, kh1 = hmProgress(P, h, sat).kh;
       const ttS = ttA && hist[ttA] && hist[ttA][h] != null ? hist[ttA][h] : null, ttE = hist[ttB] && hist[ttB][h] != null ? hist[ttB][h] : top.tt;
       const ch = ttE != null && kh1 != null ? ttE - kh1 : null;
-      const daily = days.slice(0, 6).map(x => ({ kh: hmProgress(P, h, x.iso).kh, tt: hist[x.iso] && hist[x.iso][h] != null ? hist[x.iso][h] : null }));
+      const pts = hd.filter(x => hist[x] && hist[x][h] != null).map(x => [x, hist[x][h]]);
+      const ttAt = iso => {
+        const ex = pts.find(p => p[0] === iso); if (ex) return { v: ex[1], real: true };
+        const a = pts.filter(p => p[0] < iso).pop(), b = pts.find(p => p[0] > iso);
+        if (a && b && b[0] <= sun) return { v: a[1] + (b[1] - a[1]) * wdays(addD(a[0], 1), iso) / Math.max(1, wdays(addD(a[0], 1), b[0])), real: false };
+        if (a && !b && iso <= ttB && a[0] < mon && iso === mon) return { v: a[1], real: false };
+        return { v: null, real: false };
+      };
+      const daily = days.slice(0, 6).map(x => { const q = ttAt(x.iso); return { kh: hmProgress(P, h, x.iso).kh, tt: q.real ? q.v : null, ttLine: q.v }; });
       hm.push({ ten: top.ten, ma: h, kh0, kh1, ttS, ttE, ch, daily, dg: ch == null ? "" : ch < -0.0005 ? "Chậm " + pc(-ch) + " khối lượng" : "Đạt kế hoạch" });
     }
     const LC = ["#1D4971", "#C2410C", "#5B8C5A", "#7C3AED"];
     if (hm.length) {
-      chartTD = linePNG("Lũy kế " + hm.map(h => h.ma).join(", ") + ": kế hoạch và thực tế", days.slice(0, 6).map(x => x.lbl), hm.flatMap((h, i) => [{ n: h.ma + " KH", c: LC[i % 4], dash: true, v: h.daily.map(x => x.kh) }, { n: h.ma + " TT", c: LC[i % 4], v: h.daily.map(x => x.tt) }]));
+      chartTD = linePNG("Lũy kế " + hm.map(h => h.ma).join(", ") + ": kế hoạch và thực tế", days.slice(0, 6).map(x => x.lbl), hm.flatMap((h, i) => [{ n: h.ma + " KH", c: LC[i % 4], dash: true, v: h.daily.map(x => x.kh) }, { n: h.ma + " TT", c: LC[i % 4], v: h.daily.map(x => x.ttLine), lab: h.daily.map(x => x.tt) }]));
       tdKpi = hm.map(h => h.ch == null ? "–" : MINUS((h.ch >= 0 ? "+" : "") + pc(h.ch))).join(" · "); tdSub = hm.map(h => h.ma).join(" · ") + ", thực tế so kế hoạch";
     }
     const nextMon = addD(mon, 7), nextSat = addD(mon, 12);
