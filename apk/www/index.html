@@ -1634,8 +1634,8 @@ async function diaryImages(blob) {
       if (!b) continue;
       try {
         const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: "image/" + ext }));
-        const k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height)), cv2 = document.createElement("canvas");
-        cv2.width = Math.round(bmp.width * k); cv2.height = Math.round(bmp.height * k); cv2.getContext("2d").drawImage(bmp, 0, 0, cv2.width, cv2.height);
+        const tg = 4 / 3, sw = Math.min(bmp.width, bmp.height * tg), shh = sw / tg, cv2 = document.createElement("canvas");
+        cv2.width = 800; cv2.height = 600; cv2.getContext("2d").drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - shh) / 2, sw, shh, 0, 0, 800, 600);
         out.push({ base64: cv2.toDataURL("image/jpeg", 0.82).split(",")[1], ext: "jpeg", w: cv2.width, h: cv2.height });
       } catch (e) { out.push({ base64: b, ext, w: 4, h: 3 }); }
     }
@@ -1677,8 +1677,10 @@ async function parseProgress(blob, name) {
   }
   throw new Error("Không nhận ra file tiến độ. Cần sheet 'Tiến độ' (file Tiến độ thi công) hoặc '03_GIÁM SÁT HIỆN TRƯỜNG' (file Project OS).");
 }
-// % kế hoạch của một công tác tại ngày t (ngày lịch, tính cả ngày đầu/cuối)
-const pkAt = (r, t) => { if (!r.bd || !r.kt) return null; if (t < r.bd) return 0; if (t >= r.kt) return 1; return (utc(t) - utc(r.bd) + 864e5) / (utc(r.kt) - utc(r.bd) + 864e5); };
+// số ngày làm việc (T2–T7) từ a đến b, tính cả hai đầu
+const wdays = (a, b) => { if (!a || !b || b < a) return 0; let n = 0; for (let t = utc(a).getTime(), e = utc(b).getTime(); t <= e; t += 864e5) if (new Date(t).getUTCDay() !== 0) n++; return n; };
+// % kế hoạch của một công tác tại ngày t: ngày làm việc đã qua / tổng ngày làm việc (như mẫu báo cáo tuần 49)
+const pkAt = (r, t) => { if (!r.bd || !r.kt) return null; if (t < r.bd) return 0; if (t >= r.kt) return 1; const all = wdays(r.bd, r.kt); return all ? wdays(r.bd, t) / all : 1; };
 function hmProgress(P, hm, t) {
   const top = P.rows.find(r => r.top && r.hm === hm);
   const leaf = P.rows.filter(r => r.hm === hm && !r.top && !r.nhom && r.bd && r.kt);
@@ -1700,24 +1702,26 @@ const DAYNAME = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ N�
 // ---------- vẽ biểu đồ thành ảnh PNG ----------
 function chartPNG(w, h, draw) { const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2; const g = c.getContext("2d"); g.scale(2, 2); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.font = "12px Arial"; draw(g, w, h); return c.toDataURL("image/png").split(",")[1]; }
 function barStackPNG(title, labels, series) {
-  return chartPNG(660, 240, (g, W, H) => {
-    g.fillStyle = "#1D4971"; g.font = "bold 13px Arial"; g.textAlign = "center"; g.fillText(title, W / 2, 18);
-    const L = 40, R = 12, T = 30, Bm = 52, cw = (W - L - R) / labels.length;
+  return chartPNG(662, 166, (g, W, H) => {
+    g.strokeStyle = "#D9D9D9"; g.strokeRect(0.5, 0.5, W - 1, H - 1);
+    g.fillStyle = "#1F2937"; g.font = "bold 14px Arial"; g.textAlign = "center"; g.fillText(title, W / 2, 20);
+    const L = 40, R = 14, T = 30, Bm = 46, cw = (W - L - R) / labels.length;
     const tot = labels.map((_, i) => series.reduce((s, x) => s + (x.v[i] || 0), 0)); const mx = Math.max(5, ...tot); const step = Math.ceil(mx / 5 / 5) * 5 || 1; const top = step * 5;
     g.strokeStyle = "#E5E7EB"; g.fillStyle = "#6B7280"; g.font = "10px Arial"; g.textAlign = "right";
-    for (let k = 0; k <= 5; k++) { const y = H - Bm - (H - Bm - T) * k / 5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(String(step * k), L - 5, y + 3); }
+    for (let k = 0; k <= 5; k++) { const y = H - Bm - (H - Bm - T) * k / 5; g.fillText(String(step * k), L - 5, y + 3); }
+    g.strokeStyle = "#9CA3AF"; g.beginPath(); g.moveTo(L, T - 4); g.lineTo(L, H - Bm); g.lineTo(W - R, H - Bm); g.stroke();
     labels.forEach((lb, i) => {
       let y0 = H - Bm; const x = L + i * cw + cw * 0.22, bw = cw * 0.56;
-      series.forEach(s => { const v = s.v[i] || 0; const hh = (H - Bm - T) * v / top; g.fillStyle = s.c; g.fillRect(x, y0 - hh, bw, hh); if (v && hh > 12) { g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "bold 10px Arial"; g.fillText(String(v), x + bw / 2, y0 - hh / 2 + 4); } y0 -= hh; });
-      if (tot[i]) { g.fillStyle = "#1F2937"; g.textAlign = "center"; g.font = "bold 10px Arial"; g.fillText(String(tot[i]), x + bw / 2, y0 - 4); }
-      g.fillStyle = "#374151"; g.font = "10px Arial"; lb.split("\n").forEach((p, j) => g.fillText(p, L + i * cw + cw / 2, H - Bm + 14 + j * 12));
+      series.forEach(s => { const v = s.v[i] || 0; const hh = (H - Bm - T) * v / top; g.fillStyle = s.c; g.fillRect(x, y0 - hh, bw, hh); y0 -= hh; });
+      g.fillStyle = "#374151"; g.font = "10px Arial"; g.textAlign = "center"; lb.split("\n").forEach((p, j) => g.fillText(p, L + i * cw + cw / 2, H - Bm + 13 + j * 11));
     });
-    let lx = W / 2 - series.length * 50; series.forEach(s => { g.fillStyle = s.c; g.fillRect(lx, H - 14, 10, 10); g.fillStyle = "#374151"; g.textAlign = "left"; g.fillText(s.n, lx + 14, H - 5); lx += 100; });
+    let lx = W / 2 - series.length * 60; g.font = "11px Arial"; series.forEach(s => { g.fillStyle = s.c; g.fillRect(lx, H - 15, 9, 9); g.fillStyle = "#374151"; g.textAlign = "left"; g.fillText(s.n, lx + 13, H - 7); lx += 120; });
   });
 }
 function linePNG(title, labels, series) {
-  return chartPNG(660, 250, (g, W, H) => {
-    g.fillStyle = "#1D4971"; g.font = "bold 14px Arial"; g.textAlign = "center"; g.fillText(title, W / 2, 20);
+  return chartPNG(662, 246, (g, W, H) => {
+    g.strokeStyle = "#D9D9D9"; g.strokeRect(0.5, 0.5, W - 1, H - 1);
+    g.fillStyle = "#1F2937"; g.font = "bold 17px Arial"; g.textAlign = "center"; g.fillText(title, W / 2, 24);
     const vals = series.flatMap(s => s.v).filter(v => v != null);
     let lo = Math.floor((Math.min(...vals) - 0.03) * 20) / 20, hi = Math.ceil((Math.max(...vals) + 0.03) * 20) / 20; lo = Math.max(0, lo); hi = Math.min(1, Math.max(hi, lo + 0.1));
     const L = 46, R = 16, T = 34, B = 58, cw = (W - L - R) / labels.length, Y = v => H - B - (H - B - T) * (v - lo) / (hi - lo), X = i => L + cw * i + cw / 2;
@@ -1727,7 +1731,7 @@ function linePNG(title, labels, series) {
     for (const s of series) {
       g.strokeStyle = g.fillStyle = s.c; g.lineWidth = 2; g.setLineDash(s.dash ? [6, 4] : []); g.beginPath(); let on = false;
       s.v.forEach((v, i) => { if (v == null) { if (s.dash) on = false; return; } if (on) g.lineTo(X(i), Y(v)); else { g.moveTo(X(i), Y(v)); on = true; } }); g.stroke(); g.setLineDash([]);
-      s.v.forEach((v, i) => { if (v == null) return; g.beginPath(); if (s.dash) g.arc(X(i), Y(v), 3, 0, 7); else g.rect(X(i) - 3.5, Y(v) - 3.5, 7, 7); g.fill(); });
+      s.v.forEach((v, i) => { if (v == null) return; g.beginPath(); g.arc(X(i), Y(v), 3.5, 0, 7); g.fill(); });
     }
     let lx = W / 2 - series.length * 55; g.font = "11px Arial"; g.textAlign = "left";
     series.forEach(s => { g.strokeStyle = g.fillStyle = s.c; g.lineWidth = 2; g.setLineDash(s.dash ? [6, 4] : []); g.beginPath(); g.moveTo(lx, H - 12); g.lineTo(lx + 22, H - 12); g.stroke(); g.setLineDash([]); g.fillStyle = "#374151"; g.fillText(s.n, lx + 26, H - 8); lx += 110; });
@@ -1768,7 +1772,7 @@ function buildWeekly(W) {
     const lm = col(num(mid) - 1);
     ws.mergeCells(`A1:${lm}1`); ws.mergeCells(`A2:${lm}3`);
     for (let r = 1; r <= 3; r++) for (let c = 1; c < num(mid); c++) ws.getCell(r, c).fill = fill(NAVY);
-    cell(ws, "A1", W.unit.toUpperCase(), { f: font(9, true, "FFFFFF"), al: AL(), border: false, fill: NAVY });
+    cell(ws, "A1", W.unitShort, { f: font(9, true, "FFFFFF"), al: AL(), border: false, fill: NAVY });
     cell(ws, "A2", title, { f: font(15, true, "FFFFFF"), al: AL(), border: false, fill: NAVY });
     [["Kỳ báo cáo", font(8, false, NAVY, true)], [W.tuan, font(13, true, NAVY)], [W.ky, font(9, true, NAVY)]].forEach(([t, f], i) => {
       if (mid !== last) ws.mergeCells(`${mid}${i + 1}:${last}${i + 1}`); cell(ws, `${mid}${i + 1}`, t, { f, border: false, fill: KY });
@@ -1806,45 +1810,47 @@ function buildWeekly(W) {
   for (const [lab, key] of [["Thời tiết", "tt"], ["Nhiệt độ", "nd"]]) {
     cell(ws, `A${r}`, lab, { f: font(9, true), fill: LAB, al: AL() });
     DAYS.forEach((d, i) => cell(ws, `${col(2 + i)}${r}`, d[key] || (d.co ? "" : "–"), { f: font(8, false, d.co ? "1F2937" : "9CA3AF", !d.co) }));
-    H(ws, r, key === "tt" ? 30 : 16); r++;
+    H(ws, r, key === "tt" ? 28 : 16); r++;
   }
   r++; section(ws, r, last, "2.  NHÂN LỰC, THIẾT BỊ"); r++;
-  if (W.chartNL) { img(ws, W.chartNL, "png", { col: 0, row: r - 1 + 0.2 }, 640, 232); for (let k = 0; k < 12; k++) H(ws, r + k, 15); r += 12; }
+  if (W.chartNL) img(ws, W.chartNL, "png", { col: 0, row: r - 1 }, 662, 166);
+  r += 9;
   cell(ws, `A${r}`, "Nhân lực / Thiết bị", { f: font(9, true, NAVY), fill: HEAD }); DAYS.forEach((d, i) => cell(ws, `${col(2 + i)}${r}`, d.lbl, { f: font(8, true, NAVY), fill: HEAD }));
   cell(ws, `I${r}`, "Tổng\nlượt", { f: font(8, true, NAVY), fill: HEAD }); H(ws, r, 26); r++;
   for (const [name, vals] of W.nlRows) {
-    cell(ws, `A${r}`, name, { fill: LAB, al: AL() });
+    cell(ws, `A${r}`, name, { f: font(9), fill: LAB, al: AL() });
     vals.forEach((v, i) => cell(ws, `${col(2 + i)}${r}`, v == null ? "" : v));
     cell(ws, `I${r}`, { formula: `IF(COUNT(B${r}:H${r})=0,"",SUM(B${r}:H${r}))`, result: vals.some(v => typeof v === "number") ? vals.reduce((s, v) => s + (v || 0), 0) : "" }, { f: font(9, true) }); r++;
   }
 
   // ---- Sheet 2
-  [ws, last] = setup("2. Tiến độ", [5, 10, 31, 9.5, 9.5, 7, 7, 10.5, 20], "TIẾN ĐỘ VÀ NGHIỆM THU");
+  [ws, last] = setup("2. Tiến độ", [5, 10, 34, 9, 9, 8, 8, 9, 20], "TIẾN ĐỘ VÀ NGHIỆM THU");
   note(ws, 5, last, W.ghiTienDo);
   r = 7; section(ws, r, last, "3.  TIẾN ĐỘ CÔNG VIỆC THỰC HIỆN"); r++;
   if (W.hm.length) {
     sub(ws, r, last, "3.1  Tiến độ lũy kế theo hạng mục (tỷ trọng theo số ngày công tác)"); r++;
     box(ws, `A${r}:C${r}`, "Hạng mục", { f: font(8, true, NAVY), fill: HEAD });
-    ["KH đầu tuần", "KH cuối tuần", "TT " + W.ttLbl, "TT cuối tuần", "Chênh TT–KH", "Đánh giá"].forEach((t, i) => cell(ws, `${col(4 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
+    ["KH đầu tuần", "KH cuối tuần", W.ttA ? "TT " + dm(W.ttA) : "TT đầu tuần", "TT cuối tuần", "Chênh TT–KH"].forEach((t, i) => cell(ws, `${col(4 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD }));
+    cell(ws, `I${r}`, "Đánh giá", { f: font(8, true, NAVY), fill: HEAD }); H(ws, r, 26); r++;
     for (const h of W.hm) {
+      const bad = h.ch != null && h.ch < -0.0005;
       box(ws, `A${r}:C${r}`, h.ten, { f: font(9, true), fill: LAB, al: AL() });
-      cell(ws, `D${r}`, h.kh0, { fmt: "0.0%" }); cell(ws, `E${r}`, h.kh1, { fmt: "0.0%" });
-      cell(ws, `F${r}`, h.tt, { fmt: "0.0%", f: font(9, true) }); cell(ws, `G${r}`, h.ttEnd == null ? "" : h.ttEnd, { fmt: "0.0%" });
-      const bad = h.ch != null && h.ch < -0.001;
-      cell(ws, `H${r}`, h.ch == null ? "" : h.ch, { f: font(9, true, bad ? RED : GRN), fmt: "+0.0%;-0.0%;0.0%" });
-      cell(ws, `I${r}`, h.dg, { f: font(8, true, bad ? RED : GRN) }); H(ws, r, 22); r++;
+      [h.kh0, h.kh1, h.ttS, h.ttE].forEach((v, i) => cell(ws, `${col(4 + i)}${r}`, v == null ? "" : v, { fmt: "0.0%" }));
+      cell(ws, `H${r}`, h.ch == null ? "" : { formula: `G${r}-E${r}`, result: h.ch }, { f: font(9, true, bad ? RED : GRN), fmt: "+0.0%;-0.0%" });
+      cell(ws, `I${r}`, h.dg, { f: font(8, true, bad ? RED : GRN) }); r++;
     }
-    r++; sub(ws, r, last, "3.2  Lũy kế trong tuần: kế hoạch tính theo ngày; thực tế chỉ có ở các ngày nhập file tiến độ"); r++;
-    box(ws, `A${r}:B${r}`, "Lũy kế (%)", { f: font(8, true, NAVY), fill: HEAD }); DAYS.forEach((d, i) => cell(ws, `${col(3 + i)}${r}`, d.lbl, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
-    for (const h of W.hm) for (const [k, lb] of [["kh", " KH"], ["tt", " TT"]]) {
-      box(ws, `A${r}:B${r}`, h.ma + lb, { f: font(8, k === "tt"), fill: LAB, al: AL() });
-      h.daily.forEach((x, i) => cell(ws, `${col(3 + i)}${r}`, x[k] == null ? "" : x[k], { f: font(8, k === "tt"), fmt: "0.0%" })); r++;
-    }
-    if (W.chartTD) { r++; img(ws, W.chartTD, "png", { col: 0.1, row: r - 1 + 0.2 }, 640, 242); for (let k = 0; k < 13; k++) H(ws, r + k, 15); r += 13; }
     r++;
+    ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, "3.2  Lũy kế trong tuần: kế hoạch tính theo ngày; thực tế chỉ có số liệu " + (W.ttDates.length ? "tại " + W.ttDates.map(dm).join(" và ") : "khi nhập file tiến độ") + " (lấy từ các lần nhập file tiến độ)", { f: font(8, true, NAVY), al: AL(), border: false }); H(ws, r, 24); r++;
+    box(ws, `A${r}:C${r}`, "Lũy kế (%)", { f: font(8, true, NAVY), fill: HEAD }); DAYS.slice(0, 6).forEach((d, i) => cell(ws, `${col(4 + i)}${r}`, d.lbl, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
+    for (const h of W.hm) for (const [k, lb] of [["kh", " KH"], ["tt", " TT"]]) {
+      box(ws, `A${r}:C${r}`, h.ma + lb, { f: font(9), fill: LAB, al: AL() });
+      h.daily.forEach((x, i) => cell(ws, `${col(4 + i)}${r}`, x[k] == null ? "" : x[k], { fmt: "0.0%" })); r++;
+    }
+    if (W.chartTD) img(ws, W.chartTD, "png", { col: 0, row: r }, 662, 246);
+    r += 15;
     if (W.ct.length) {
       sub(ws, r, last, "3.3  Công tác trong tuần và công tác đang chậm (theo file tiến độ, tính đến " + W.denNgay + ")"); r++;
-      ["TT", "Mã", "Công tác", "Bắt đầu KH", "Kết thúc KH", "% KH", "% TT", "Mức chậm", "Tình trạng / ghi chú"].forEach((t, i) => cell(ws, `${col(1 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
+      ["TT", "Mã", "Công tác", "Bắt đầu KH", "Kết thúc KH", "% KH", "% TT", "Mức chậm", "Tình trạng / vướng mắc"].forEach((t, i) => cell(ws, `${col(1 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
       let n = 0;
       for (const g of W.ct) {
         ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, g.ten, { f: font(9, true, NAVY), fill: LAB, al: AL() }); r++;
@@ -1857,17 +1863,17 @@ function buildWeekly(W) {
           H(ws, r, Math.max(24, 11 * (Math.max(Math.floor(t.ten.length / 34), Math.floor((t.ghi || "").length / 28)) + 1) + 3)); r++;
         }
       }
-      r++;
     }
+  } else {
+    sub(ws, r, last, "3.1  Công việc thực hiện trong tuần (theo nhật ký; nhập file tiến độ để có tiến độ lũy kế và công tác chậm)"); r++;
+    ["TT", "Ngày", "Hạng mục / công việc"].forEach((t, i) => i < 2 ? cell(ws, `${col(1 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD }) : box(ws, `C${r}:${last}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); r++;
+    let n = 0;
+    for (const d of W.cvRows) { n++; cell(ws, `A${r}`, n, { f: font(8) }); cell(ws, `B${r}`, d.ngay, { f: font(8) }); box(ws, `C${r}:${last}${r}`, d.txt, { f: font(8), al: AL() }); H(ws, r, Math.max(16, 12 * (Math.floor(d.txt.length / 80) + 1) + 4)); r++; }
+    if (!W.cvRows.length) { box(ws, `A${r}:${last}${r}`, "Không có nhật ký trong kỳ.", { f: font(8, false, "6B7280", true) }); r++; }
   }
-  sub(ws, r, last, (W.hm.length ? "3.4" : "3.1") + "  Công việc thực hiện trong tuần (theo nhật ký)"); r++;
-  ["TT", "Ngày", "Hạng mục / công việc"].forEach((t, i) => i < 2 ? cell(ws, `${col(1 + i)}${r}`, t, { f: font(8, true, NAVY), fill: HEAD }) : box(ws, `C${r}:${last}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); r++;
-  let n = 0;
-  for (const d of W.cvRows) { n++; cell(ws, `A${r}`, n, { f: font(8) }); cell(ws, `B${r}`, d.ngay, { f: font(8) }); box(ws, `C${r}:${last}${r}`, d.txt, { f: font(8), al: AL() }); H(ws, r, Math.max(16, 12 * (Math.floor(d.txt.length / 80) + 1) + 4)); r++; }
-  if (!W.cvRows.length) { box(ws, `A${r}:${last}${r}`, "Không có nhật ký trong kỳ.", { f: font(8, false, "6B7280", true) }); r++; }
   r++; section(ws, r, last, "4.  NGHIỆM THU CÔNG VIỆC XÂY DỰNG"); r++;
   [["A", "A", "TT"], ["B", "C", "Nội dung nghiệm thu"], ["D", "D", "Ngày"], ["E", "F", "Hạng mục"], ["G", "I", "Kết quả / nguồn"]].forEach(([a, b, t]) => box(ws, `${a}${r}:${b}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); r++;
-  W.nt.forEach((t, i) => { cell(ws, `A${r}`, i + 1); box(ws, `B${r}:C${r}`, t.nd, { f: font(8), al: AL() }); cell(ws, `D${r}`, t.ngay, { f: font(8) }); box(ws, `E${r}:F${r}`, t.hm, { f: font(8) }); box(ws, `G${r}:I${r}`, t.kq, { f: font(8, false, "374151"), al: AL() }); H(ws, r, Math.max(22, 11 * (Math.floor(t.nd.length / 40) + 1) + 4)); r++; });
+  W.nt.forEach((t, i) => { cell(ws, `A${r}`, i + 1); box(ws, `B${r}:C${r}`, t.nd, { f: font(8), al: AL() }); cell(ws, `D${r}`, t.ngay, { f: font(8) }); box(ws, `E${r}:F${r}`, t.hm, { f: font(8) }); box(ws, `G${r}:I${r}`, t.kq, { f: font(8, false, "374151"), al: AL() }); H(ws, r, Math.max(26, 11 * (Math.floor(t.nd.length / 40) + 1) + 4)); r++; });
   if (!W.nt.length) { box(ws, `A${r}:${last}${r}`, "Nhật ký trong kỳ không ghi công tác nghiệm thu.", { f: font(8, false, "6B7280", true) }); r++; }
 
   // ---- Sheet 3
@@ -1890,10 +1896,10 @@ function buildWeekly(W) {
   [["A", "A", "TT"], ["B", "E", "Công tác dự kiến"], ["F", "F", "Hạng mục"], ["G", "G", "Thời gian"], ["H", "I", "Ghi chú"]].forEach(([a, b, t]) => box(ws, `${a}${r}:${b}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); r++;
   W.kh.forEach((t, i) => { cell(ws, `A${r}`, i + 1); box(ws, `B${r}:E${r}`, t.ct, { f: font(8), al: AL() }); cell(ws, `F${r}`, t.hm, { f: font(8) }); cell(ws, `G${r}`, t.tg, { f: font(8) }); box(ws, `H${r}:I${r}`, t.gc, { f: font(7, false, t.c === "red" ? RED : "374151"), al: AL() }); H(ws, r, Math.max(22, 11 * (Math.floor(t.ct.length / 48) + 1) + 4)); r++; });
   if (!W.kh.length) { box(ws, `A${r}:${last}${r}`, W.coTienDo ? "File tiến độ không có công tác nào trong tuần tới." : "Chưa nhập file tiến độ nên chưa lập được kế hoạch tuần tới.", { f: font(8, false, "6B7280", true) }); r++; }
-  r += 1;
-  [[`A${r}:C${r}`, "NGƯỜI LẬP BÁO CÁO", font(9, true, NAVY)], [`F${r}:I${r}`, W.unit.toUpperCase(), font(9, true, NAVY)], [`A${r + 1}:C${r + 1}`, "(Ký, ghi rõ họ tên)", font(8, false, "6B7280", true)], [`F${r + 1}:I${r + 1}`, "(Ký, ghi rõ họ tên)", font(8, false, "6B7280", true)]]
+  r += 2;
+  [[`A${r}:C${r}`, "NGƯỜI LẬP BÁO CÁO", font(9, true, NAVY)], [`F${r}:I${r}`, W.unitSign, font(9, true, NAVY)], [`A${r + 1}:C${r + 1}`, "(Ký, ghi rõ họ tên)", font(8, false, "6B7280", true)], [`F${r + 1}:I${r + 1}`, "(Ký, ghi rõ họ tên)", font(8, false, "6B7280", true)]]
     .forEach(([rg, t, f]) => { ws.mergeCells(rg); cell(ws, rg.split(":")[0], t, { f, border: false }); });
-  H(ws, r + 2, 34); ws.mergeCells(`A${r + 3}:C${r + 3}`); cell(ws, `A${r + 3}`, W.reporter, { f: font(9, true), border: false });
+  ws.mergeCells(`A${r + 5}:C${r + 5}`); cell(ws, `A${r + 5}`, W.reporter, { f: font(9, true), border: false });
 
   // ---- Sheet 4
   [ws, last] = setup("4. Hình ảnh", [29, 29, 29], "HÌNH ẢNH HIỆN TRƯỜNG TRONG TUẦN");
@@ -1905,8 +1911,7 @@ function buildWeekly(W) {
     for (let k = 0; k < day.files.length; k += 3) {
       H(ws, r, 150 * 0.75 + 6);
       day.files.slice(k, k + 3).forEach((p, j) => {
-        const k = Math.min(200 / (p.w || 4), 150 / (p.h || 3)), iw = Math.round((p.w || 4) * k), ih = Math.round((p.h || 3) * k);
-        img(ws, p.base64, p.ext, { col: j + (200 - iw) / 2 / 210 + 0.03, row: r - 1 + 0.03 }, iw, ih);
+        img(ws, p.base64, p.ext, { col: j, row: r - 1 }, 200, 150);
         cell(ws, `${"ABC"[j]}${r + 1}`, `Ảnh ${k + j + 1} · ${day.ngay}`, { f: font(8, true, NAVY), al: AL(), border: false });
       });
       r += 3;
@@ -1929,53 +1934,64 @@ async function makeWeekly(mon, keys, P) {
   const co = days.filter(x => x.co);
   const sun = addD(mon, 6), [yy, wk] = isoWeek(mon);
   const hmCodes = [...new Set([...(PJ.items || []).map(x => x[0]).filter(Boolean), ...co.flatMap(x => (x.d.to_doi || []).map(t => t[0]))])];
-  const nlRows = [["BCH công trình", days.map(x => x.co ? x.d.bch : null)]];
+  const nlRows = [["Cán bộ BCH (người)", days.map(x => x.co ? x.d.bch : null)]];
   for (const h of hmCodes) nlRows.push(["Công nhân " + h, days.map(x => { if (!x.co) return null; const f = (x.d.to_doi || []).find(t => t[0] === h); return f ? f[1] : null; })]);
   const tongCN = days.map(x => { if (!x.co) return null; const s = (x.d.to_doi || []).reduce((a, t) => a + (t[1] || 0), 0); return s || x.d.tong_cong_nhan || null; });
   if (!hmCodes.length) nlRows.push(["Tổng công nhân", tongCN]);
-  const eq = []; for (const x of co) for (const [n] of (x.d.thiet_bi || [])) if (!eq.includes(n)) eq.push(n);
-  for (const n of eq) nlRows.push([n, days.map(x => { if (!x.co) return null; const f = (x.d.thiet_bi || []).find(t => t[0] === n); return f ? (f[1] == null ? 1 : f[1]) : 0; })]);
+  const eq = [], eqU = {}; for (const x of co) for (const [n, , u] of (x.d.thiet_bi || [])) if (!eq.includes(n)) { eq.push(n); eqU[n] = u; }
+  for (const n of eq) nlRows.push([n + (eqU[n] && eqU[n] !== "máy" ? ` (${eqU[n]})` : ""), days.map(x => { if (!x.co) return null; const f = (x.d.thiet_bi || []).find(t => t[0] === n); return f ? (f[1] == null ? 1 : f[1]) : 0; })]);
   const tongCong = tongCN.reduce((a, v) => a + (v || 0), 0), soNgayCN = tongCN.filter(v => v).length;
   const cols = ["#1D4971", "#7A9CC6", "#C9A227", "#5B8C5A", "#A0522D"];
-  const chartNL = soNgayCN ? barStackPNG("Công nhân theo ngày (người)", days.map(x => x.lbl), hmCodes.length ? hmCodes.map((h, i) => ({ n: h, c: cols[i % 5], v: days.map(x => { if (!x.co) return 0; const f = (x.d.to_doi || []).find(t => t[0] === h); return f && f[1] || 0; }) })) : [{ n: "Công nhân", c: cols[0], v: tongCN.map(v => v || 0) }]) : null;
-  // tiến độ
+  const chartNL = soNgayCN ? barStackPNG("Công nhân theo ngày (người)", days.map(x => x.lbl), hmCodes.length ? hmCodes.map((h, i) => ({ n: "Công nhân " + h, c: cols[i % 5], v: days.map(x => { if (!x.co) return 0; const f = (x.d.to_doi || []).find(t => t[0] === h); return f && f[1] || 0; }) })) : [{ n: "Công nhân", c: cols[0], v: tongCN.map(v => v || 0) }]) : null;
+  // tiến độ: % kế hoạch theo ngày làm việc T2–T7; "cuối tuần" = thứ Bảy (như mẫu tuần 49)
+  const sat = addD(mon, 5), MINUS = x => x.replace(/^-/, "−");
+  const pc = v => (v * 100).toFixed(1).replace(".", ",") + "%";
   const hm = [], ct = [], kh = []; let chartTD = null, tdKpi = "Chưa có file tiến độ", tdSub = "nhập file ở tab Báo cáo tuần";
-  let asOf = [sun, todayISO()].sort()[0], denNgay = vnDate(asOf), ttLbl = "";
+  let asOf = [sat, todayISO()].sort()[0], ttA = null, ttDates = [];
   if (P) {
     const hist = Object.assign({}, (await LIB.kvGet("tdhist")) || {}), pd = tdDateOf(P);
     if (!hist[pd]) { const o = {}; for (const x of [...new Set(P.rows.filter(r => r.top).map(r => r.hm))]) o[x] = hmProgress(P, x, pd).tt; hist[pd] = o; }
-    const hd = Object.keys(hist).sort(), inW = hd.filter(x => x <= sun).pop() || pd;
-    asOf = [inW, sun].sort()[0]; denNgay = vnDate(asOf); ttLbl = dm(asOf);
+    const hd = Object.keys(hist).sort(), ttB = hd.filter(x => x <= sun).pop() || pd;
+    ttA = hd.filter(x => x >= mon && x < ttB)[0] || hd.filter(x => x < mon).pop() || null;
+    ttDates = hd.filter(x => x >= mon && x <= sun);
+    asOf = [ttB, sat].sort()[0];
     for (const h of [...new Set(P.rows.filter(r => r.top).map(r => r.hm))]) {
-      const a = hmProgress(P, h, addD(mon, -1)), b = hmProgress(P, h, sun), c = hmProgress(P, h, asOf);
-      const tt = hist[inW] && hist[inW][h] != null ? hist[inW][h] : a.tt, ttEnd = hist[sun] && hist[sun][h] != null ? hist[sun][h] : null;
-      const ch = tt != null && c.kh != null ? tt - c.kh : null;
-      const daily = days.map(x => ({ kh: hmProgress(P, h, x.iso).kh, tt: hist[x.iso] && hist[x.iso][h] != null ? hist[x.iso][h] : null }));
-      hm.push({ ten: a.ten, ma: h, kh0: a.kh, kh1: b.kh, khN: c.kh, tt, ttEnd, ch, daily, dg: ch == null ? "" : ch < -0.001 ? "Chậm " + (Math.abs(ch) * 100).toFixed(1).replace(".", ",") + "% khối lượng" : "Đạt kế hoạch" });
+      const top = hmProgress(P, h, asOf), kh0 = hmProgress(P, h, addD(mon, -2)).kh, kh1 = hmProgress(P, h, sat).kh;
+      const ttS = ttA && hist[ttA] && hist[ttA][h] != null ? hist[ttA][h] : null, ttE = hist[ttB] && hist[ttB][h] != null ? hist[ttB][h] : top.tt;
+      const ch = ttE != null && kh1 != null ? ttE - kh1 : null;
+      const daily = days.slice(0, 6).map(x => ({ kh: hmProgress(P, h, x.iso).kh, tt: hist[x.iso] && hist[x.iso][h] != null ? hist[x.iso][h] : null }));
+      hm.push({ ten: top.ten, ma: h, kh0, kh1, ttS, ttE, ch, daily, dg: ch == null ? "" : ch < -0.0005 ? "Chậm " + pc(-ch) + " khối lượng" : "Đạt kế hoạch" });
     }
     const LC = ["#1D4971", "#C2410C", "#5B8C5A", "#7C3AED"];
-    if (hm.length) { chartTD = linePNG("Lũy kế " + hm.map(h => h.ma).join(", ") + ": kế hoạch và thực tế", days.map(x => x.lbl), hm.flatMap((h, i) => [{ n: h.ma + " KH", c: LC[i % 4], dash: true, v: h.daily.map(x => x.kh) }, { n: h.ma + " TT", c: LC[i % 4], v: h.daily.map(x => x.tt) }])); tdKpi = hm.map(h => h.tt != null && h.khN != null ? ((h.tt - h.khN) * 100).toFixed(1).replace(".", ",").replace(/^(?!-)/, "+") + "%" : "–").join(" · "); tdSub = hm.map(h => h.ma).join(" · ") + ", thực tế so kế hoạch đến " + dm(asOf); }
-    const nextMon = addD(mon, 7), nextSun = addD(mon, 13);
+    if (hm.length) {
+      chartTD = linePNG("Lũy kế " + hm.map(h => h.ma).join(", ") + ": kế hoạch và thực tế", days.slice(0, 6).map(x => x.lbl), hm.flatMap((h, i) => [{ n: h.ma + " KH", c: LC[i % 4], dash: true, v: h.daily.map(x => x.kh) }, { n: h.ma + " TT", c: LC[i % 4], v: h.daily.map(x => x.tt) }]));
+      tdKpi = hm.map(h => h.ch == null ? "–" : MINUS((h.ch >= 0 ? "+" : "") + pc(h.ch))).join(" · "); tdSub = hm.map(h => h.ma).join(" · ") + ", thực tế so kế hoạch";
+    }
+    const nextMon = addD(mon, 7), nextSat = addD(mon, 12);
     for (const h of [...new Set(P.rows.map(r => r.hm))]) {
       const ds = [];
       for (const r of P.rows.filter(r => r.hm === h && !r.top && !r.nhom && r.bd && r.kt)) {
         const k = pkAt(r, asOf), t = r.tt || 0;
         const inWeek = r.bd <= sun && r.kt >= mon, late = t + 0.001 < k;
-        if (!(inWeek || late) || t >= 0.999 && !inWeek) continue;
-        const dur = (utc(r.kt) - utc(r.bd)) / 864e5 + 1;
-        let cham = "Đúng KH", c = "grn";
-        if (t >= 0.999) cham = "Xong";
-        else if (late && r.kt < asOf) { cham = "Quá hạn " + Math.round((utc(asOf) - utc(r.kt)) / 864e5) + " ngày"; c = "red"; }
-        else if (late) { const dd = Math.max(1, Math.round((k - t) * dur)); cham = "Chậm " + dd + " ngày"; c = dd >= 5 ? "red" : "amb"; }
-        else if (r.kt <= addD(sun, 3) && t < 0.5 && r.kt >= asOf && k > 0.5) { cham = "Nguy cơ trễ"; c = "amb"; }
+        if (!(inWeek || late)) continue;
+        let cham = "Đúng tiến độ", c = "grn";
+        if (t >= 0.999) cham = "Đã xong";
+        else if (late && r.kt < asOf) { cham = "Quá hạn " + wdays(addD(r.kt, 1), asOf) + " ngày"; c = "red"; }
+        else if (late) { const dd = Math.max(1, Math.round((k - t) * wdays(r.bd, r.kt))); cham = "Chậm " + dd + " ngày"; c = dd >= 3 ? "red" : "amb"; }
+        else if (r.kt <= sat && t < 0.5) { cham = "Nguy cơ trễ"; c = "amb"; }
         const P0 = v => Math.round(v * 100) + "%";
-        ds.push({ ma: r.ma, ten: r.ten, bd: vnDate(r.bd), kt: vnDate(r.kt), kh: k, tt: t, cham, c, ghi: r.ghi || (late ? `Thực tế ${P0(t)}, kế hoạch ${P0(k)} đến ${dm(asOf)}.` : t >= 0.999 ? "Đã hoàn thành." : "") });
+        ds.push({ ma: r.ma, ten: r.ten, bd: dm(r.bd), kt: dm(r.kt), kh: k, tt: t, cham, c, ghi: r.ghi || (t >= 0.999 ? "" : t === 0 && k > 0 ? "Chưa bắt đầu." : late ? `Thực tế ${P0(t)}, kế hoạch ${P0(k)}.` : "") });
       }
       if (ds.length) ct.push({ ten: hmProgress(P, h, asOf).ten, ds });
-      for (const r of P.rows.filter(r => r.hm === h && !r.top && !r.nhom && r.bd && r.kt && r.bd <= nextSun && r.kt >= nextMon && (r.tt || 0) < 0.999))
-        kh.push({ ct: r.ten, hm: h, tg: r.bd.slice(0, 4) === r.kt.slice(0, 4) ? dm(r.bd) + " – " + dm(r.kt) : vnDate(r.bd) + " – " + vnDate(r.kt), gc: (r.tt || 0) + 0.001 < pkAt(r, asOf) ? "Đang chậm, cần đẩy nhanh" : "", c: (r.tt || 0) + 0.001 < pkAt(r, asOf) ? "red" : "" });
+      for (const r of P.rows.filter(r => r.hm === h && !r.top && !r.nhom && r.bd && r.kt && (r.tt || 0) < 0.999 && (r.bd <= nextSat && r.kt >= nextMon || (r.tt || 0) + 0.001 < pkAt(r, asOf)))) {
+        const lateR = (r.tt || 0) + 0.001 < pkAt(r, asOf);
+        kh.push({ ct: r.ten, hm: h, tg: lateR && r.kt < nextMon ? "Quá hạn" : r.bd.slice(0, 4) === r.kt.slice(0, 4) ? dm(r.bd) + " – " + dm(r.kt) : dm(r.bd) + " – " + vnDate(r.kt), gc: lateR ? (r.kt < asOf ? "Quá hạn " + wdays(addD(r.kt, 1), asOf) + " ngày, cần đẩy nhanh" : "Đang chậm, cần đẩy nhanh") : "", c: lateR ? "red" : "" });
+      }
     }
   }
+  kh.sort((a, b) => (b.c === "red") - (a.c === "red"));
+  if (kh.length > 12) { const more = kh.length - 11; kh.splice(11); kh.push({ ct: `Và ${more} công tác khác trong file tiến độ`, hm: "", tg: "", gc: "", c: "" }); }
+  const denNgay = vnDate(asOf);
   // công việc theo nhật ký, nghiệm thu, ý kiến
   const cvRows = [], nt = [], yk = { a: [], b: [], c: [] };
   for (const x of co) {
@@ -1985,25 +2001,30 @@ async function makeWeekly(mon, keys, P) {
   }
   // tóm tắt
   const tomTat = [];
-  if (hm.length) { const lag = hm.filter(h => h.tt != null && h.khN != null && h.tt + 0.001 < h.khN); tomTat.push({ txt: "Lũy kế đến " + denNgay + ": " + hm.map(h => `${h.ma} đạt ${h.tt == null ? "–" : (h.tt * 100).toFixed(1).replace(".", ",") + "%"} so với kế hoạch ${h.khN == null ? "–" : (h.khN * 100).toFixed(1).replace(".", ",") + "%"}`).join("; ") + "." + (lag.length ? " " + (lag.length === hm.length ? "Các hạng mục" : lag.map(h => h.ma).join(", ")) + " đang chậm tiến độ." : ""), b: true, c: lag.length ? "red" : "grn" }); }
-  for (const h of hmCodes) { const it = [...new Set(co.flatMap(x => ((x.d.cong_viec || []).find(g => g[0] === h) || [h, []])[1]))]; if (it.length) tomTat.push({ txt: h + ": " + it.slice(0, 8).join("; ") + (it.length > 8 ? "; …" : "") + "." }); }
-  const nCham = ct.reduce((s, g) => s + g.ds.filter(t => /Chậm/.test(t.cham)).length, 0);
-  if (P) tomTat.push({ txt: nCham ? `Có ${nCham} công tác đang chậm so với kế hoạch (chi tiết mục 3, trang Tiến độ).` : "Không có công tác chậm so với kế hoạch.", c: nCham ? "amb" : "grn" });
-  if (nt.length) tomTat.push({ txt: `Nghiệm thu trong tuần: ${nt.length} nội dung (mục 4).` });
+  if (hm.length) { const lag = hm.filter(h => h.ch != null && h.ch < -0.0005); tomTat.push({ txt: "Lũy kế đến " + dm(asOf) + ": " + hm.map(h => `${h.ma} đạt ${h.ttE == null ? "–" : pc(h.ttE)} so với kế hoạch ${h.kh1 == null ? "–" : pc(h.kh1)}`).join("; ") + "." + (lag.length ? " " + (lag.length === hm.length ? (hm.length === 2 ? "Cả hai hạng mục" : "Các hạng mục") : lag.map(h => h.ma).join(", ")) + " đang chậm tiến độ." : " Các hạng mục đạt kế hoạch."), b: true, c: lag.length ? "red" : "grn" }); }
+  for (const h of hmCodes) {
+    const it = []; for (const x of co) for (const g of (x.d.cong_viec || [])) if (g[0] === h) for (const v of g[1]) if (!it.some(o => o.v === v)) it.push({ v, d: dm(x.iso) });
+    if (it.length) tomTat.push({ txt: h + ": " + it.slice(0, 8).map(o => `${o.v} (${o.d})`).join("; ") + (it.length > 8 ? "; …" : "") + ".", c: "grn" });
+    const g = ct.find(x => x.ten.startsWith(h)); const late = g ? g.ds.filter(t => /Quá hạn|Chậm/.test(t.cham)) : [];
+    if (late.length) tomTat.push({ txt: `${h} chậm: ${late.length} công tác, gồm ` + late.slice(0, 5).map(t => `${t.ten.charAt(0).toLowerCase() + t.ten.slice(1)} ${Math.round(t.tt * 100)}% (${t.cham.toLowerCase()})`).join("; ") + (late.length > 5 ? "; …" : "") + ".", c: "red" });
+  }
   const bad = co.filter(x => x.atld && x.atld !== "Tốt" || x.vsmt && x.vsmt !== "Tốt");
-  tomTat.push({ txt: bad.length ? "ATLĐ, VSMT chưa tốt vào các ngày: " + bad.map(x => dm(x.iso)).join(", ") + "." : "ATLĐ, VSMT: tốt trong các ngày có nhật ký.", c: bad.length ? "amb" : "grn" });
+  const sunCo = days[6].co;
+  if (soNgayCN) tomTat.push({ txt: `Nhân lực bình quân ${(tongCong / soNgayCN).toFixed(1).replace(".", ",")} công nhân/ngày, thi công ${co.length}/7 ngày${sunCo ? " kể cả chủ nhật" : ""}; ` + (bad.length ? "ATLĐ, VSMT chưa tốt vào các ngày: " + bad.map(x => dm(x.iso)).join(", ") + "." : "ATLĐ và VSMT cả tuần đạt Tốt."), c: bad.length ? "amb" : "" });
+  if (nt.length) tomTat.push({ txt: `Nghiệm thu trong tuần: ${nt.length} nội dung (chi tiết mục 4).` });
   const missing = days.filter(x => !x.co).map(x => x.lbl.replace("\n", " "));
   // ảnh
   const anh = [];
   for (const x of days) { if (!x.co) continue; const fs = await diaryImages(x.blob); anh.push({ ten: DAYNAME[utc(x.iso).getUTCDay()] + ", " + vnDate(x.iso), ngay: dm(x.iso), files: fs, trong: "Nhật ký ngày này chưa có ảnh." }); }
+  const noPic = anh.filter(a => !a.files.length).map(a => a.ten.split(",")[0].toLowerCase() + " " + a.ngay);
   const W = {
-    unit: PJ.unit || "Ban QLDA", reporter: PJ.reporter || "Nguyễn Văn Nguyện", tuan: `Tuần ${wk}/${yy}`, ky: `${dm(mon)} – ${vnDate(sun)}`, kySau: `${dm(addD(mon, 7))} – ${vnDate(addD(mon, 13))}`,
+    unit: PJ.unit || "Ban QLDA", unitShort: (PJ.unit || "Ban QLDA Bãi Xép").replace(/^Ban Quản lý dự án/i, "Ban QLDA").toUpperCase(), unitSign: /^Ban Quản lý dự án|^Ban QLDA/i.test(PJ.unit || "Ban QLDA") ? "BAN QLDA" : (PJ.unit || "").toUpperCase(), reporter: PJ.reporter || "Nguyễn Văn Nguyện", tuan: `Tuần ${wk}/${yy}`, ky: `${dm(mon)} – ${vnDate(sun)}`, kySau: `${dm(addD(mon, 7))} – ${vnDate(addD(mon, 13))}`,
     days, denNgay, coTienDo: !!P,
     ghiNguon: `Nhật ký thi công ${co.length}/7 ngày (${dm(mon)} – ${vnDate(sun)})` + (missing.length ? `; chưa có nhật ký: ${missing.join(", ")}` : "") + `. Dự án: ${PJ.project || ""}${PJ.contractor ? "; nhà thầu " + PJ.contractor : ""}.`,
-    ghiTienDo: P ? `File tiến độ "${P.name}" (${P.kind}), nhập lúc ${P.at}. % kế hoạch tính theo ngày lịch giữa ngày bắt đầu và kết thúc KH, gộp theo tỷ trọng công tác; % thực tế lấy theo file.` : "Chưa nhập file tiến độ: mục 3 chỉ có công việc theo nhật ký. Nhập file tiến độ ở tab Báo cáo tuần để có tiến độ lũy kế, công tác chậm và kế hoạch tuần tới.",
-    ghiAnh: "Ảnh lấy từ sheet \"Hình ảnh\" trong nhật ký từng ngày, xếp theo thứ tự trong nhật ký.",
-    kpi: [["Ngày có nhật ký", `${co.length}/7`, missing.length ? "thiếu " + missing.join(", ") : "đủ cả tuần"], ["Tổng ngày công công nhân", tongCong || "–", "công (các ngày có nhật ký)"], ["Công nhân bình quân", soNgayCN ? (tongCong / soNgayCN).toFixed(1).replace(".", ",") : "–", "người / ngày"], ["Tiến độ thực tế / kế hoạch", tdKpi, tdSub]],
-    tomTat, nlRows, chartNL, hm, chartTD, ttLbl, ct, cvRows, nt, yk, kh, anh
+    ghiTienDo: P ? `File tiến độ "${P.name}" (${P.kind}), nhập lúc ${P.at}. % kế hoạch tính theo ngày làm việc (T2–T7) từ ngày bắt đầu, kết thúc KH. % chung hạng mục lấy theo tỷ trọng công tác. % thực tế giữ nguyên số trong file. Mức chậm tính theo ngày làm việc.` : "Chưa nhập file tiến độ: mục 3 chỉ có công việc theo nhật ký. Nhập file tiến độ ở tab Báo cáo tuần để có tiến độ lũy kế, công tác chậm và kế hoạch tuần tới.",
+    ghiAnh: "Ảnh lấy từ sheet \"Hình ảnh\" trong nhật ký từng ngày, xếp theo thứ tự trong nhật ký." + (noPic.length ? " Nhật ký " + noPic.join(", ") + " chưa có ảnh." : ""),
+    kpi: [["Ngày có nhật ký", `${co.length}/7`, missing.length ? "thiếu " + missing.join(", ") : "thi công cả chủ nhật " + dm(sun)], ["Tổng ngày công công nhân", tongCong || "–", "công (các ngày có nhật ký)"], ["Công nhân bình quân", soNgayCN ? (tongCong / soNgayCN).toFixed(1).replace(".", ",") : "–", "người / ngày"], ["Tiến độ thực tế / kế hoạch", tdKpi, tdSub]],
+    tomTat, nlRows, chartNL, hm, chartTD, ttA, ttDates, ct, cvRows, nt, yk, kh, anh
   };
   const wb = buildWeekly(W);
   const buf = await wb.xlsx.writeBuffer();
