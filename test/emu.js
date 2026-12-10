@@ -116,7 +116,7 @@ function ev(expr) {
   await ev(`const b=[...document.querySelectorAll(".stbar.ok button")].find(x=>x.innerText.includes("Không ảnh")); b&&b.click(); return 1`);
   await sleep(5000);
   check("Xuất file nhật ký", (await ev(`return document.querySelectorAll("#log .xl").length`)) === 1);
-  check("Chat chỉ có tin người dùng + file", (await ev(`return [...document.querySelectorAll("#log .row")].map(r=>r.className).join(",")`)) === "row me,row bot");
+  check("Chat chỉ có tin file", (await ev(`return [...document.querySelectorAll("#log .row")].map(r=>r.className).join(",")`)) === "row bot");
   shot("7-file-ket-qua");
   // chạm thẻ file -> xem file ngay trong app
   await ev(`document.querySelector("#log .fh").click(); return 1`); await sleep(4000);
@@ -228,8 +228,10 @@ function ev(expr) {
   await ev(`const m=document.getElementById("msg"); m.value=buildPrompt(["bc thử dán nhầm lệnh ngày 9/12"]); m.dispatchEvent(new Event("input")); document.getElementById("sendBtn").click(); return 1`);
   await sleep(4000);
   const tP = TOP();
-  const lastMe = await ev(`const r=[...document.querySelectorAll("#log .row.me")]; return r.length ? r[r.length-1].innerText : ""`);
-  check("Dán nhầm lệnh vào ô chat vẫn được coi là báo cáo và mở app AI", /bc thử dán nhầm lệnh ngày 9\/12/.test(lastMe || "") && !tP.includes(PKG), JSON.stringify({ lastMe, tP }));
+  const lastMe = await ev(`return JSON.stringify(localStorage).includes("bc thử dán nhầm lệnh ngày 9/12") ? "ok" : ""`);
+  const meRows = await ev(`return document.querySelectorAll("#log .row.me").length`);
+  check("Dán nhầm lệnh vào ô chat vẫn được coi là báo cáo và mở app AI", lastMe === "ok" && !tP.includes(PKG), JSON.stringify({ lastMe, tP }));
+  check("Màn hình chat không hiện tin báo cáo / kết quả AI dán vào", meRows === 0, String(meRows));
   shot("9-dan-nham-lenh");
   fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results, null, 2));
   console.log(`\n${results.filter(r => r.ok).length}/${results.length} bước đạt`);
