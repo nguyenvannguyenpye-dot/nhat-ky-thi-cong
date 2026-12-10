@@ -30,6 +30,11 @@ jobs:
           cp MainActivity.java BubblePlugin.java BubbleService.java android/app/src/main/java/vn/baixep/nhatky/
           python3 patch-manifest.py android/app/src/main/AndroidManifest.xml
           grep -n 'launchMode\|SYSTEM_ALERT' android/app/src/main/AndroidManifest.xml
+      - name: Giữ khóa ký cố định giữa các lần dựng (cài đè không cần gỡ app)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: nk-debug-keystore-v1
       - name: Build APK
         working-directory: apk/android
         run: |

@@ -276,7 +276,7 @@ function buildWeekly(W) {
   const CC = { red: RED, amb: AMB, grn: GRN };
 
   // ---- Sheet 1
-  let [ws, last] = setup("1. Tổng quan", [22, 10, 10, 10, 10, 10, 10, 10, 10], "BÁO CÁO THI CÔNG TUẦN");
+  let [ws, last] = setup("1. Tổng quan", [22, 10, 10, 10, 10, 10, 10, 10, 10], "BÁO CÁO THI CÔNG TUẦN"); ws.pageSetup.fitToHeight = 1;
   note(ws, 5, last, W.ghiNguon);
   W.kpi.forEach(([t, v, s], i) => {
     const [a, b] = [["A", "A"], ["B", "D"], ["E", "F"], ["G", "I"]][i];
@@ -321,7 +321,7 @@ function buildWeekly(W) {
       cell(ws, `I${r}`, h.dg, { f: font(8, true, bad ? RED : GRN) }); r++;
     }
     r++;
-    ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, "3.2  Lũy kế trong tuần: kế hoạch tính theo ngày; thực tế chỉ có số liệu " + (W.ttDates.length ? "tại " + W.ttDates.map(dm).join(" và ") : "khi nhập file tiến độ") + " (lấy từ các lần nhập file tiến độ)", { f: font(8, true, NAVY), al: AL(), border: false }); H(ws, r, 24); r++;
+    ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, "3.2  Đường cong S lũy kế trong tuần: kế hoạch tính theo ngày; thực tế chỉ có số liệu " + (W.ttDates.length ? "tại " + W.ttDates.map(dm).join(" và ") : "khi nhập file tiến độ") + " (lấy từ các lần nhập file tiến độ)", { f: font(8, true, NAVY), al: AL(), border: false }); H(ws, r, 24); r++;
     box(ws, `A${r}:C${r}`, "Lũy kế (%)", { f: font(8, true, NAVY), fill: HEAD }); DAYS.slice(0, 6).forEach((d, i) => cell(ws, `${col(4 + i)}${r}`, d.lbl, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
     for (const h of W.hm) for (const [k, lb] of [["kh", " KH"], ["tt", " TT"]]) {
       box(ws, `A${r}:C${r}`, h.ma + lb, { f: font(9), fill: LAB, al: AL() });
@@ -351,6 +351,8 @@ function buildWeekly(W) {
     let n = 0;
     for (const d of W.cvRows) { n++; cell(ws, `A${r}`, n, { f: font(8) }); cell(ws, `B${r}`, d.ngay, { f: font(8) }); box(ws, `C${r}:${last}${r}`, d.txt, { f: font(8), al: AL() }); H(ws, r, Math.max(16, 12 * (Math.floor(d.txt.length / 80) + 1) + 4)); r++; }
     if (!W.cvRows.length) { box(ws, `A${r}:${last}${r}`, "Không có nhật ký trong kỳ.", { f: font(8, false, "6B7280", true) }); r++; }
+    r++; sub(ws, r, last, "3.2  Đường cong S kế hoạch – thực tế"); r++;
+    box(ws, `A${r}:${last}${r}`, "Chưa có: báo cáo lập khi chưa nhập file tiến độ. Nhập file tiến độ ở tab Báo cáo tuần rồi xuất lại để có bảng lũy kế và biểu đồ.", { f: font(8, false, RED, true), al: AL() }); H(ws, r, 20); r++;
   }
   r++; section(ws, r, last, "4.  NGHIỆM THU CÔNG VIỆC XÂY DỰNG"); r++;
   [["A", "A", "TT"], ["B", "C", "Nội dung nghiệm thu"], ["D", "D", "Ngày"], ["E", "F", "Hạng mục"], ["G", "I", "Kết quả / nguồn"]].forEach(([a, b, t]) => box(ws, `${a}${r}:${b}${r}`, t, { f: font(8, true, NAVY), fill: HEAD })); r++;
@@ -358,7 +360,7 @@ function buildWeekly(W) {
   if (!W.nt.length) { box(ws, `A${r}:${last}${r}`, "Nhật ký trong kỳ không ghi công tác nghiệm thu.", { f: font(8, false, "6B7280", true) }); r++; }
 
   // ---- Sheet 3
-  [ws, last] = setup("3. An toàn - Kế hoạch", [14, 12, 10, 10, 10, 10, 10, 10, 10], "AN TOÀN, KIẾN NGHỊ VÀ KẾ HOẠCH");
+  [ws, last] = setup("3. An toàn - Kế hoạch", [14, 12, 10, 10, 10, 10, 10, 10, 10], "AN TOÀN, KIẾN NGHỊ VÀ KẾ HOẠCH"); ws.pageSetup.fitToHeight = 1;
   note(ws, 5, last, W.ghiNguon);
   r = 7; section(ws, r, last, "5.  CÔNG TÁC ATLĐ VÀ VSMT"); r++;
   box(ws, `A${r}:B${r}`, "Nội dung", { f: font(9, true, NAVY), fill: HEAD }); DAYS.forEach((d, i) => cell(ws, `${col(3 + i)}${r}`, d.lbl, { f: font(8, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
@@ -464,7 +466,7 @@ async function makeWeekly(mon, keys, P) {
     }
     const LC = ["#1D4971", "#C2410C", "#5B8C5A", "#7C3AED"];
     if (hm.length) {
-      chartTD = linePNG("Lũy kế " + hm.map(h => h.ma).join(", ") + ": kế hoạch và thực tế", days.slice(0, 6).map(x => x.lbl), hm.flatMap((h, i) => [{ n: h.ma + " KH", c: LC[i % 4], dash: true, v: h.daily.map(x => x.kh) }, { n: h.ma + " TT", c: LC[i % 4], v: h.daily.map(x => x.ttLine), lab: h.daily.map(x => x.tt) }]));
+      chartTD = linePNG("Đường cong S " + hm.map(h => h.ma).join(", ") + ": kế hoạch – thực tế", days.slice(0, 6).map(x => x.lbl), hm.flatMap((h, i) => [{ n: h.ma + " KH", c: LC[i % 4], dash: true, v: h.daily.map(x => x.kh) }, { n: h.ma + " TT", c: LC[i % 4], v: h.daily.map(x => x.ttLine), lab: h.daily.map(x => x.tt) }]));
       tdKpi = hm.map(h => h.ch == null ? "–" : MINUS((h.ch >= 0 ? "+" : "") + pc(h.ch))).join(" · "); tdSub = hm.map(h => h.ma).join(" · ") + ", thực tế so kế hoạch";
     }
     const nextMon = addD(mon, 7), nextSat = addD(mon, 12);
