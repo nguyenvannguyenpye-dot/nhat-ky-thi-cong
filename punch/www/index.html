@@ -501,7 +501,7 @@ $("lItems").onclick = e => {
   const g = e.target.closest("[data-g]");
   if (g) { const ids = ITEMS.filter(i => LISTED.includes(i.id) && (i.cn || "Khác") === g.dataset.g).map(i => i.id); const all = ids.every(id => SEL.has(id)); ids.forEach(id => all ? SEL.delete(id) : SEL.add(id)); renderList(); return; }
   const b = e.target.closest("[data-id]"); if (!b) return;
-  if (LP.fired) { LP.fired = false; return; }
+  if (LP.fired) { LP.fired = false; if (Date.now() - LP.at < 800) return; }
   if (SEL.size) { const id = b.dataset.id; SEL.has(id) ? SEL.delete(id) : SEL.add(id); renderList(); return; }
   openDetail(b.dataset.id);
 };
@@ -512,7 +512,7 @@ $("lItems").addEventListener("pointerdown", e => {
   const b = e.target.closest("[data-id]"); if (!b) return;
   LP.x = e.clientX; LP.y = e.clientY; LP.fired = false; clearTimeout(LP.t);
   LP.t = setTimeout(() => {
-    LP.fired = true; const id = b.dataset.id; const first = !SEL.size;
+    LP.fired = true; LP.at = Date.now(); const id = b.dataset.id; const first = !SEL.size;
     SEL.has(id) ? SEL.delete(id) : SEL.add(id);
     try { navigator.vibrate && navigator.vibrate(25); } catch (x) {}
     renderList(); if (first && SEL.size) toast("Đã chọn. Chạm thêm lỗi khác để chọn tiếp");
