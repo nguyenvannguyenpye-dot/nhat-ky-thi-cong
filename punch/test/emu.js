@@ -133,12 +133,25 @@ const addPhoto = (btn, color) => `
   // 5. Danh sách chia nhóm + chọn lỗi + xuất Excel/PDF
   const groups = await ev(`return [...document.querySelectorAll("#lItems .gh b")].map(x=>x.textContent)`);
   check("Danh sách chia theo nhóm", Array.isArray(groups) && groups.includes("Kết cấu") && groups.includes("Điện"), groups);
-  check("Mỗi lỗi có sẵn ô chọn, thanh xuất ẩn khi chưa chọn", await ev(`return document.querySelectorAll("#lItems .card .cks .ck").length === document.querySelectorAll("#lItems .card").length && document.getElementById("selBar").hidden`));
+  check("Không còn ô vuông bên trái lỗi, thanh xuất ẩn khi chưa chọn", await ev(`return document.querySelectorAll("#lItems .card .cks").length === 0 && document.getElementById("selBar").hidden && !!document.querySelector(".gh .rd2")`));
   shot("07b-danh-sach-nhom");
+  // nhấn giữ thật trên màn hình (adb) vào lỗi đầu tiên
+  const rc = await ev(`const c=document.querySelector("#lItems .card"); const r=c.getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2, iw:innerWidth, ih:innerHeight, dpr:devicePixelRatio}`);
+  const szm = sh("adb shell wm size").match(/(\d+)x(\d+)/) || [0, 1080, 2400], H = +szm[2];
+  const dens = +((sh("adb shell wm density").match(/(\d+)\s*$/) || [0, 420])[1]) / 160;
+  const navBot = Math.round(48 * dens);
+  const px = Math.round(rc.x * rc.dpr), py = Math.round(rc.y * rc.dpr) + (H - navBot - Math.round(rc.ih * rc.dpr));
+  sh(`adb shell input swipe ${px} ${py} ${px} ${py} 900`); await sleep(1200);
+  const lp = await ev(`return {n: document.getElementById("selN").textContent, bar: !document.getElementById("selBar").hidden, det: !document.getElementById("sDetail").hidden}`);
+  shot("07c-nhan-giu");
+  if (lp && lp.det) { sh("adb shell input keyevent 4"); await sleep(1000); }
+  const lpJs = lp && lp.bar ? true : await ev(`const c=document.querySelector("#lItems .card"); const o={bubbles:true,clientX:50,clientY:50,pointerId:1}; c.dispatchEvent(new PointerEvent("pointerdown",o)); await new Promise(r=>setTimeout(r,700)); c.dispatchEvent(new PointerEvent("pointerup",o)); c.click(); await new Promise(r=>setTimeout(r,300)); return !document.getElementById("selBar").hidden && document.getElementById("sDetail").hidden`);
+  check("Nhấn giữ vào lỗi để chọn, hiện thanh xuất, không mở chi tiết", lpJs === true, { adb: lp });
+  await ev(`document.getElementById("selX").click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   await ev(`document.querySelector('.gh[data-g="Kết cấu"]').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   check("Chọn cả nhóm Kết cấu", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 1 lỗi", await ev(`return document.getElementById("selN").textContent`));
   check("Chọn lỗi hiện thanh Xuất Excel / Xuất PDF", await ev(`return !document.getElementById("selBar").hidden && !!document.getElementById("exXlsx").offsetParent && !!document.getElementById("exPdf").offsetParent`));
-  await ev(`document.querySelector('.card[data-id]:not(.on) .cks').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  await ev(`document.querySelector('.card[data-id]:not(.on)').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   check("Chọn thêm từng lỗi", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 2 lỗi");
   shot("07-chon-loi");
   await ev(`document.getElementById("exXlsx").click(); return 1`); await sleep(5000);

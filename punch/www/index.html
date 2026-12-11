@@ -120,10 +120,10 @@ textarea.inp{overflow:hidden}
 .xbtn{display:flex;align-items:center;gap:5px;border:1.3px solid rgba(255,255,255,.7);border-radius:9px;padding:7px 9px;font-size:12.5px;font-weight:600;color:#fff;flex:none}.xbtn svg{width:17px;height:17px}
 .xbtn.on{background:#fff;color:var(--navy)}
 .gh{display:flex;align-items:center;gap:10px;margin:14px 0 8px;padding:9px 12px;background:var(--navy);border-radius:9px;width:100%;text-align:left;color:#fff}.gh:first-child{margin-top:2px}
-.gh b{font-size:14px;color:#fff;text-transform:uppercase;letter-spacing:.6px;flex:1}.gh span{font-size:12px;color:#dbe5ef}.gh .late{color:#ffb4ab}.gh .ck{border-color:#fff;background:transparent;color:transparent}.gh.on .ck{background:#fff;color:var(--navy);border-color:#fff}.gh .gall{font-size:11.5px;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:6px;padding:3px 7px}
+.gh b{font-size:14px;color:#fff;text-transform:uppercase;letter-spacing:.6px;flex:1}.gh span{font-size:12px;color:#dbe5ef}.gh .late{color:#ffb4ab}.gh .rd2{width:18px;height:18px;border-radius:50%;border:1.8px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:800;color:transparent;flex:none}.gh.on .rd2{background:#fff;color:var(--navy)}.gh .gall{font-size:11.5px;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:6px;padding:3px 7px}
 .gh .ck,.card .ck{width:22px;height:22px;border-radius:5px}
 .card.on .ck{background:var(--navy);border-color:var(--navy)}
-.card .cks{width:44px;flex:none;display:grid;place-items:center;border-right:1px solid #edf1f5}
+.card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.thw{position:relative;flex:none}.selb{position:absolute;left:-6px;top:-6px;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .btn.r2{background:#c62828;color:#fff}
 
 .card.on{border-color:var(--navy);box-shadow:0 0 0 1.5px var(--navy) inset;background:#f4f8fc}
@@ -235,7 +235,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.5 (11/12/2026)";
+const VER = "1.6 (11/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -465,14 +465,14 @@ async function renderList() {
   if (!arr.length) { box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; return; }
   const card = i => {
     const d = dueText(i), on = SEL.has(i.id);
-    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + ('<div class="cks" data-ck="' + i.id + '"><span class="ck">✓</span></div>') + '<div class="in"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span></div></div></div></button>";
+    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + "" + '<div class="in"><div class="thw"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div>' + (on ? '<span class="selb">✓</span>' : "") + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span></div></div></div></button>";
   };
   const groups = {}; arr.forEach(i => (groups[i.cn || "Khác"] = groups[i.cn || "Khác"] || []).push(i));
   const keys = CFG.cn.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !CFG.cn.includes(k)));
   LISTED = arr.map(i => i.id);
   box.innerHTML = keys.map(k => {
     const g = groups[k], late = g.filter(isLate).length, allOn = g.every(i => SEL.has(i.id));
-    return '<button class="gh' + (allOn ? " on" : "") + '" data-g="' + esc(k) + '"><span class="ck">✓</span><b>' + esc(k) + "</b><span>" + g.length + " lỗi" + (late ? ' · <span class="late">' + late + " quá hạn</span>" : "") + '</span><span class="gall">' + (allOn ? "Bỏ chọn nhóm" : "Chọn cả nhóm") + "</span></button>" + g.map(card).join("");
+    return '<button class="gh' + (allOn ? " on" : "") + '" data-g="' + esc(k) + '"><span class="rd2">✓</span><b>' + esc(k) + "</b><span>" + g.length + " lỗi" + (late ? ' · <span class="late">' + late + " quá hạn</span>" : "") + '</span></button>' + g.map(card).join("");
   }).join("");
   updSel();
   box.querySelectorAll(".thumb[data-ph]").forEach(async t => { const id = t.dataset.ph; if (!id) return; const u = await photoURL(id); if (u) { t.style.backgroundImage = "url(" + u + ")"; t.innerHTML = ""; } });
@@ -500,12 +500,27 @@ $("q").oninput = e => { F.q = e.target.value; renderList(); };
 $("lItems").onclick = e => {
   const g = e.target.closest("[data-g]");
   if (g) { const ids = ITEMS.filter(i => LISTED.includes(i.id) && (i.cn || "Khác") === g.dataset.g).map(i => i.id); const all = ids.every(id => SEL.has(id)); ids.forEach(id => all ? SEL.delete(id) : SEL.add(id)); renderList(); return; }
-  const ck = e.target.closest("[data-ck]");
-  if (ck) { const id = ck.dataset.ck; SEL.has(id) ? SEL.delete(id) : SEL.add(id); renderList(); return; }
   const b = e.target.closest("[data-id]"); if (!b) return;
+  if (LP.fired) { LP.fired = false; return; }
+  if (SEL.size) { const id = b.dataset.id; SEL.has(id) ? SEL.delete(id) : SEL.add(id); renderList(); return; }
   openDetail(b.dataset.id);
 };
 $("btnNew").onclick = () => openForm(null);
+// nhấn giữ vào lỗi để chọn
+const LP = { t: null, x: 0, y: 0, fired: false };
+$("lItems").addEventListener("pointerdown", e => {
+  const b = e.target.closest("[data-id]"); if (!b) return;
+  LP.x = e.clientX; LP.y = e.clientY; LP.fired = false; clearTimeout(LP.t);
+  LP.t = setTimeout(() => {
+    LP.fired = true; const id = b.dataset.id; const first = !SEL.size;
+    SEL.has(id) ? SEL.delete(id) : SEL.add(id);
+    try { navigator.vibrate && navigator.vibrate(25); } catch (x) {}
+    renderList(); if (first && SEL.size) toast("Đã chọn. Chạm thêm lỗi khác để chọn tiếp");
+  }, 480);
+});
+const lpCancel = e => { if (e && e.type === "pointermove" && Math.hypot(e.clientX - LP.x, e.clientY - LP.y) < 10) return; clearTimeout(LP.t); };
+["pointerup", "pointercancel", "pointermove"].forEach(n => $("lItems").addEventListener(n, lpCancel));
+$("lItems").addEventListener("contextmenu", e => e.preventDefault());
 
 // ---------- detail ----------
 let D = null;
@@ -886,7 +901,7 @@ function renderSum() {
     (keys.length ? keys.map(k => { const g = groups[k]; return "<tr><td>" + esc(k) + "</td><td>" + g.mo + "</td><td>" + g.dasua + "</td><td>" + g.nghiemthu + '</td><td class="' + (g.late ? "rd" : "") + '">' + g.late + "</td></tr>"; }).join("") : '<tr><td colspan="5" style="text-align:center;color:#6b7c90">Chưa có dữ liệu</td></tr>') +
     '<tr class="tot"><td>Tổng cộng</td><td>' + c.mo + "</td><td>" + c.dasua + "</td><td>" + c.nghiemthu + '</td><td class="rd">' + c.late + "</td></tr></table></div>" +
     (Object.keys(byDV).length ? '<div class="sec">Chưa nghiệm thu theo đơn vị</div><div class="box"><table class="tb"><tr><th style="text-align:left">Đơn vị thực hiện</th><th>Còn tồn</th><th>Quá hạn</th></tr>' + Object.keys(byDV).map(k => "<tr><td>" + esc(k) + "</td><td>" + byDV[k].n + '</td><td class="' + (byDV[k].late ? "rd" : "") + '">' + byDV[k].late + "</td></tr>").join("") + "</table></div>" : "") +
-    '<p class="note">Muốn xuất biên bản: vào tab Danh sách, tích ô ☐ bên trái từng lỗi (hoặc ô trên thanh tên nhóm), rồi bấm Xuất Excel hoặc Xuất PDF ở thanh dưới.</p>';
+    '';
 }
 function selItems() {
   return ITEMS.filter(i => SEL.has(i.id)).sort((a, b) => {
