@@ -119,11 +119,13 @@ textarea.inp{overflow:hidden}
 .inp.ai{background:#f2fbf5;border-color:#8fcca6}
 .xbtn{display:flex;align-items:center;gap:5px;border:1.3px solid rgba(255,255,255,.7);border-radius:9px;padding:7px 9px;font-size:12.5px;font-weight:600;color:#fff;flex:none}.xbtn svg{width:17px;height:17px}
 .xbtn.on{background:#fff;color:var(--navy)}
-.gh{display:flex;align-items:center;gap:8px;margin:12px 0 7px;padding:0 2px}.gh:first-child{margin-top:2px}
-.gh b{font-size:12.5px;color:var(--navy);text-transform:uppercase;letter-spacing:.5px}.gh span{font-size:11.5px;color:var(--mute)}.gh .gl{flex:1;height:1px;background:#c9d4df}
+.gh{display:flex;align-items:center;gap:10px;margin:14px 0 8px;padding:9px 12px;background:var(--navy);border-radius:9px;width:100%;text-align:left;color:#fff}.gh:first-child{margin-top:2px}
+.gh b{font-size:14px;color:#fff;text-transform:uppercase;letter-spacing:.6px;flex:1}.gh span{font-size:12px;color:#dbe5ef}.gh .late{color:#ffb4ab}.gh .ck{border-color:#fff;background:transparent;color:transparent}.gh.on .ck{background:#fff;color:var(--navy);border-color:#fff}.gh .gall{font-size:11.5px;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:6px;padding:3px 7px}
 .gh .ck,.card .ck{width:22px;height:22px;border-radius:5px}
-.gh.on .ck,.card.on .ck{background:var(--navy);border-color:var(--navy)}
-.card .cks{display:grid;place-items:center;padding-left:9px}
+.card.on .ck{background:var(--navy);border-color:var(--navy)}
+.card .cks{width:44px;flex:none;display:grid;place-items:center;border-right:1px solid #edf1f5}
+.btn.r2{background:#c62828;color:#fff}
+
 .card.on{border-color:var(--navy);box-shadow:0 0 0 1.5px var(--navy) inset;background:#f4f8fc}
 .selbar{position:absolute;left:0;right:0;bottom:60px;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 16px rgba(20,55,87,.12);padding:8px 10px 10px}
 .sbt{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}.sbt span{flex:1;color:var(--gray);font-weight:600}
@@ -138,7 +140,7 @@ textarea.inp{overflow:hidden}
 
 <!-- 1. Danh sách -->
 <section class="scr" id="sList">
-  <div class="top"><div class="t"><h1>Punch list – Tồn tại cần khắc phục</h1><p id="lSub">Ban QLDA Bãi Xép</p></div><button class="xbtn" id="btnSel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 14l2 2 4-4"/></svg>Xuất biên bản</button></div>
+  <div class="top"><div class="t"><h1>Punch list – Tồn tại cần khắc phục</h1><p id="lSub">Ban QLDA Bãi Xép</p></div><button class="xbtn" id="btnSel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span id="btnSelT">Chọn tất cả</span></button></div>
   <div class="proj"><span>Công trình: <b id="lProj"></b></span><span>Đợt KT: <b id="lDot"></b></span></div>
   <div class="body" id="lBody">
     <div class="stats" id="lStats"></div>
@@ -148,8 +150,8 @@ textarea.inp{overflow:hidden}
     <div style="height:70px"></div>
   </div>
   <div class="selbar" id="selBar" hidden>
-    <div class="sbt"><button class="sball" id="selAll">Chọn tất cả</button><span id="selN">Đã chọn 0 lỗi</span><button class="sbph on" id="selPh"><span class="ck">✓</span>Kèm ảnh</button></div>
-    <div class="sbb"><button class="btn o" id="selX">Hủy</button><button class="btn g" id="exXlsx">Xuất Excel</button><button class="btn p" id="exPdf">Xuất PDF</button></div>
+    <div class="sbt"><span id="selN">Đã chọn 0 lỗi</span><button class="sbph on" id="selPh"><span class="ck">✓</span>Kèm ảnh</button><button class="sball" id="selX">Bỏ chọn</button></div>
+    <div class="sbb"><button class="btn g" id="exXlsx">Xuất Excel</button><button class="btn r2" id="exPdf">Xuất PDF</button></div>
   </div>
   <button class="fab" id="btnNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ghi lỗi mới</button>
   <nav class="nav" data-tab="0"></nav>
@@ -233,7 +235,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.4 (11/12/2026)";
+const VER = "1.5 (11/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -358,7 +360,7 @@ function show(id, push) {
 }
 function back() {
   const ov = document.querySelector(".sheetbg,.viewer"); if (ov) { ov.remove(); return true; }
-  if (cur === "sList" && SEL) { selMode(false); return true; }
+  if (cur === "sList" && SEL.size) { clearSel(); return true; }
   if (!stack.length) return false;
   const p = stack.pop(); show(p, false);
   if (p === "sList") renderList(); if (p === "sDetail") renderDetail(); if (p === "sSum") renderSum();
@@ -367,7 +369,7 @@ function back() {
 window.nkBack = back;
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = back);
 function tab(i) {
-  stack.length = 0; SEL = null;
+  stack.length = 0;
   [() => { show("sList", false); renderList(); }, () => { show("sSum", false); renderSum(); }, () => { show("sProjS", false); renderProj(); }][i]();
 }
 document.querySelectorAll(".nav").forEach(n => {
@@ -462,33 +464,33 @@ async function renderList() {
   if (!ITEMS.length) { box.innerHTML = '<div class="empty"><b>Chưa có tồn tại nào</b>Bấm “Ghi lỗi mới” để chụp ảnh và ghi nhận tồn tại đầu tiên.</div>'; return; }
   if (!arr.length) { box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; return; }
   const card = i => {
-    const d = dueText(i), on = SEL && SEL.has(i.id);
-    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + (SEL ? '<div class="cks"><span class="ck">✓</span></div>' : "") + '<div class="in"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span></div></div></div></button>";
+    const d = dueText(i), on = SEL.has(i.id);
+    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + ('<div class="cks" data-ck="' + i.id + '"><span class="ck">✓</span></div>') + '<div class="in"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span></div></div></div></button>";
   };
   const groups = {}; arr.forEach(i => (groups[i.cn || "Khác"] = groups[i.cn || "Khác"] || []).push(i));
   const keys = CFG.cn.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !CFG.cn.includes(k)));
   LISTED = arr.map(i => i.id);
   box.innerHTML = keys.map(k => {
-    const g = groups[k], late = g.filter(isLate).length, allOn = SEL && g.every(i => SEL.has(i.id));
-    return '<div class="gh' + (allOn ? " on" : "") + '" data-g="' + esc(k) + '">' + (SEL ? '<span class="ck">✓</span>' : "") + "<b>" + esc(k) + "</b><span>" + g.length + " lỗi" + (late ? ' · <span class="late">' + late + " quá hạn</span>" : "") + '</span><i class="gl"></i></div>' + g.map(card).join("");
+    const g = groups[k], late = g.filter(isLate).length, allOn = g.every(i => SEL.has(i.id));
+    return '<button class="gh' + (allOn ? " on" : "") + '" data-g="' + esc(k) + '"><span class="ck">✓</span><b>' + esc(k) + "</b><span>" + g.length + " lỗi" + (late ? ' · <span class="late">' + late + " quá hạn</span>" : "") + '</span><span class="gall">' + (allOn ? "Bỏ chọn nhóm" : "Chọn cả nhóm") + "</span></button>" + g.map(card).join("");
   }).join("");
   updSel();
   box.querySelectorAll(".thumb[data-ph]").forEach(async t => { const id = t.dataset.ph; if (!id) return; const u = await photoURL(id); if (u) { t.style.backgroundImage = "url(" + u + ")"; t.innerHTML = ""; } });
 }
-let SEL = null, LISTED = [], WITHPH = true;
+let SEL = new Set(), LISTED = [], WITHPH = true;
 function updSel() {
-  $("selBar").hidden = !SEL; $("btnNew").hidden = !!SEL; $("btnSel").classList.toggle("on", !!SEL);
-  if (!SEL) return;
   [...SEL].forEach(id => { if (!ITEMS.some(i => i.id === id)) SEL.delete(id); });
+  const on = SEL.size > 0;
+  $("selBar").hidden = !on; $("btnNew").hidden = on;
+  $("btnSel").hidden = !ITEMS.length;
+  $("btnSelT").textContent = LISTED.length && LISTED.every(id => SEL.has(id)) ? "Bỏ chọn" : "Chọn tất cả";
   $("selN").textContent = "Đã chọn " + SEL.size + " lỗi";
-  $("selAll").textContent = LISTED.length && LISTED.every(id => SEL.has(id)) ? "Bỏ chọn hết" : "Chọn tất cả";
   $("selPh").classList.toggle("on", WITHPH);
-  $("lBody").style.paddingBottom = "120px";
+  $("lBody").style.paddingBottom = on ? "130px" : "";
 }
-function selMode(on) { SEL = on ? new Set() : null; $("lBody").style.paddingBottom = ""; renderList(); if (on) toast("Chạm từng lỗi hoặc ô ở tiêu đề nhóm để chọn"); }
-$("btnSel").onclick = () => { if (!ITEMS.length) { toast("Chưa có tồn tại nào"); return; } selMode(!SEL); };
-$("selX").onclick = () => selMode(false);
-$("selAll").onclick = () => { const all = LISTED.every(id => SEL.has(id)); LISTED.forEach(id => all ? SEL.delete(id) : SEL.add(id)); renderList(); };
+function clearSel() { SEL.clear(); renderList(); }
+$("btnSel").onclick = () => { const all = LISTED.length && LISTED.every(id => SEL.has(id)); LISTED.forEach(id => all ? SEL.delete(id) : SEL.add(id)); renderList(); };
+$("selX").onclick = clearSel;
 $("selPh").onclick = () => { WITHPH = !WITHPH; updSel(); };
 $("exXlsx").onclick = () => doExport("xlsx");
 $("exPdf").onclick = () => doExport("pdf");
@@ -497,9 +499,10 @@ $("lChips").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { F[
 $("q").oninput = e => { F.q = e.target.value; renderList(); };
 $("lItems").onclick = e => {
   const g = e.target.closest("[data-g]");
-  if (g && SEL) { const ids = ITEMS.filter(i => LISTED.includes(i.id) && (i.cn || "Khác") === g.dataset.g).map(i => i.id); const all = ids.every(id => SEL.has(id)); ids.forEach(id => all ? SEL.delete(id) : SEL.add(id)); renderList(); return; }
+  if (g) { const ids = ITEMS.filter(i => LISTED.includes(i.id) && (i.cn || "Khác") === g.dataset.g).map(i => i.id); const all = ids.every(id => SEL.has(id)); ids.forEach(id => all ? SEL.delete(id) : SEL.add(id)); renderList(); return; }
+  const ck = e.target.closest("[data-ck]");
+  if (ck) { const id = ck.dataset.ck; SEL.has(id) ? SEL.delete(id) : SEL.add(id); renderList(); return; }
   const b = e.target.closest("[data-id]"); if (!b) return;
-  if (SEL) { SEL.has(b.dataset.id) ? SEL.delete(b.dataset.id) : SEL.add(b.dataset.id); renderList(); return; }
   openDetail(b.dataset.id);
 };
 $("btnNew").onclick = () => openForm(null);
@@ -883,10 +886,10 @@ function renderSum() {
     (keys.length ? keys.map(k => { const g = groups[k]; return "<tr><td>" + esc(k) + "</td><td>" + g.mo + "</td><td>" + g.dasua + "</td><td>" + g.nghiemthu + '</td><td class="' + (g.late ? "rd" : "") + '">' + g.late + "</td></tr>"; }).join("") : '<tr><td colspan="5" style="text-align:center;color:#6b7c90">Chưa có dữ liệu</td></tr>') +
     '<tr class="tot"><td>Tổng cộng</td><td>' + c.mo + "</td><td>" + c.dasua + "</td><td>" + c.nghiemthu + '</td><td class="rd">' + c.late + "</td></tr></table></div>" +
     (Object.keys(byDV).length ? '<div class="sec">Chưa nghiệm thu theo đơn vị</div><div class="box"><table class="tb"><tr><th style="text-align:left">Đơn vị thực hiện</th><th>Còn tồn</th><th>Quá hạn</th></tr>' + Object.keys(byDV).map(k => "<tr><td>" + esc(k) + "</td><td>" + byDV[k].n + '</td><td class="' + (byDV[k].late ? "rd" : "") + '">' + byDV[k].late + "</td></tr>").join("") + "</table></div>" : "") +
-    '<p class="note">Muốn xuất biên bản: vào tab Danh sách, bấm “Xuất biên bản”, chọn lỗi rồi bấm Xuất Excel hoặc Xuất PDF.</p>';
+    '<p class="note">Muốn xuất biên bản: vào tab Danh sách, tích ô ☐ bên trái từng lỗi (hoặc ô trên thanh tên nhóm), rồi bấm Xuất Excel hoặc Xuất PDF ở thanh dưới.</p>';
 }
 function selItems() {
-  return ITEMS.filter(i => SEL && SEL.has(i.id)).sort((a, b) => {
+  return ITEMS.filter(i => SEL.has(i.id)).sort((a, b) => {
     const ka = CFG.cn.indexOf(a.cn), kb = CFG.cn.indexOf(b.cn);
     return (ka < 0 ? 99 : ka) - (kb < 0 ? 99 : kb) || a.code.localeCompare(b.code);
   });

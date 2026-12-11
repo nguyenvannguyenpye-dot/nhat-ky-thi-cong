@@ -131,9 +131,12 @@ const addPhoto = (btn, color) => `
   // 5. Danh sách chia nhóm + chọn lỗi + xuất Excel/PDF
   const groups = await ev(`return [...document.querySelectorAll("#lItems .gh b")].map(x=>x.textContent)`);
   check("Danh sách chia theo nhóm", Array.isArray(groups) && groups.includes("Kết cấu") && groups.includes("Điện"), groups);
-  await ev(`document.getElementById("btnSel").click(); await new Promise(r=>setTimeout(r,500)); document.querySelector('.gh[data-g="Kết cấu"]').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  check("Mỗi lỗi có sẵn ô chọn, thanh xuất ẩn khi chưa chọn", await ev(`return document.querySelectorAll("#lItems .card .cks .ck").length === document.querySelectorAll("#lItems .card").length && document.getElementById("selBar").hidden`));
+  shot("07b-danh-sach-nhom");
+  await ev(`document.querySelector('.gh[data-g="Kết cấu"]').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   check("Chọn cả nhóm Kết cấu", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 1 lỗi", await ev(`return document.getElementById("selN").textContent`));
-  await ev(`document.querySelector('.card[data-id]:not(.on)').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  check("Chọn lỗi hiện thanh Xuất Excel / Xuất PDF", await ev(`return !document.getElementById("selBar").hidden && !!document.getElementById("exXlsx").offsetParent && !!document.getElementById("exPdf").offsetParent`));
+  await ev(`document.querySelector('.card[data-id]:not(.on) .cks').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   check("Chọn thêm từng lỗi", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 2 lỗi");
   shot("07-chon-loi");
   await ev(`document.getElementById("exXlsx").click(); return 1`); await sleep(5000);
@@ -158,7 +161,7 @@ const addPhoto = (btn, color) => `
   check("File PDF hợp lệ", pdfHead.startsWith("%PDF"), pdfHead);
   await ev(`document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); return 1`);
   sh("adb shell input keyevent 4"); await sleep(1000);
-  check("Nút quay lại thoát chế độ chọn", (await ev(`return document.getElementById("selBar").hidden`)) === true);
+  check("Nút quay lại bỏ chọn, ẩn thanh xuất", (await ev(`return document.getElementById("selBar").hidden`)) === true);
   const jsErr = await ev(`return window.__errs`);
   check("Không có lỗi JavaScript trong suốt bài thử", Array.isArray(jsErr) && jsErr.length === 0, jsErr);
   // 6. Dữ liệu còn sau khi tắt app
