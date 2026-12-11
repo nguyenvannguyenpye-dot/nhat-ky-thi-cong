@@ -75,6 +75,7 @@ const addPhoto = (btn, color) => `
   const got = await ev(`return {hm:fHM.value,vt:fViTri.value,cn:fCN.value,dv:fDV.value,yc:fYC.value,md:document.querySelector("#fMD .on").dataset.v}`);
   check("Quay lại app tự điền kết quả AI", got && got.vt === "Dầm cao độ +4.300, trục B" && got.cn === "Kết cấu BTCT" && got.md === "Nghiêm trọng", got);
   check("Chỉ giữ trích dẫn trong danh mục, bỏ số điều", got && /\(TCVN 4453:1995\)\.$/.test(got.yc) && !/9999|điều/.test(got.yc), got && got.yc);
+  check("Ô yêu cầu xử lý hiện đủ chữ, không bị cắt", await ev(`const e=document.getElementById("fYC"); return e.scrollHeight <= e.clientHeight + 3`));
   shot("02b-ai-da-dien");
   shot("02-ghi-loi-moi");
   await ev(`document.getElementById("fSave").click(); return 1`); await sleep(1500);

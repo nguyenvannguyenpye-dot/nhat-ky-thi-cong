@@ -113,6 +113,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 .airow{display:flex;gap:6px;align-items:stretch}.airow .btn{padding:10px 4px;font-size:13px}
 .aisel{flex:none;border:1.5px solid var(--navy);border-radius:9px;padding:0 9px;font-size:13px;font-weight:700;color:var(--navy);background:#fff}
 .aist{font-size:12px;color:var(--gray);margin-top:7px;line-height:1.4}.aist.ok{color:var(--grn);font-weight:600}.aist.bad{color:var(--red);font-weight:600}
+textarea.inp{overflow:hidden}
 .inp.ai{background:#f2fbf5;border-color:#8fcca6}
 .note{font-size:12px;color:var(--mute);line-height:1.45;padding:2px 2px 10px}
 </style>
@@ -210,7 +211,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 
 <script>
 "use strict";
-const VER = "1.1 (11/12/2026)";
+const VER = "1.2 (11/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -518,10 +519,13 @@ function openForm(it) {
   $("fSaveNext").hidden = !!it;
   updCode(); renderMD(); renderFPhotos();
   document.querySelectorAll("#sForm .bad").forEach(x => x.classList.remove("bad"));
-  show("sForm"); $("sForm").querySelector(".body").scrollTop = 0;
+  show("sForm"); $("sForm").querySelector(".body").scrollTop = 0; growAll();
 }
 function updCode() { $("fSub").textContent = E ? (E.code.slice(3, 5) === hmCode($("fHM").value) ? "Mã giữ nguyên" : "Mã mới: " + nextCode($("fHM").value)) : "Mã tự động: " + nextCode($("fHM").value); }
 $("fHM").onchange = updCode;
+function grow(e) { if (!e || e.tagName !== "TEXTAREA") return; e.style.height = "auto"; e.style.height = (e.scrollHeight + 2) + "px"; }
+const growAll = () => document.querySelectorAll("#sForm textarea, #sProjS textarea").forEach(grow);
+document.addEventListener("input", e => grow(e.target));
 function renderMD() { $("fMD").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === emd)); }
 $("fMD").onclick = e => { const b = e.target.closest("button"); if (b) { emd = b.dataset.v; renderMD(); } };
 async function renderFPhotos() {
@@ -572,7 +576,11 @@ QUY TẮC
  - "Trung bình": ảnh hưởng chất lượng, độ bền hoặc công năng (thấm, nứt không kết cấu, sai lệch vượt dung sai, lắp đặt sai) nhưng sửa được, không phải phá dỡ lớn.
  - "Nhẹ": khuyết tật bề mặt, thẩm mỹ, vệ sinh, thiếu nhãn mác; không ảnh hưởng chịu lực và công năng.
 5. don_vi: chọn đúng một trong [${CFG.dv.join(", ")}], là đơn vị thi công phần việc bị lỗi.
-6. yeu_cau: biện pháp khắc phục viết như kỹ sư dặn nhà thầu: dễ hiểu, cụ thể, tối đa 2 dòng (khoảng 35 từ), nêu cả việc kiểm tra/nghiệm thu lại khi cần. KHÔNG ghi số hiệu tiêu chuẩn trong yeu_cau.
+6. yeu_cau: CHỈ nêu cách khắc phục ĐÚNG lỗi được mô tả, bám sát từng chi tiết trong mô tả.
+ - KHÔNG thêm việc mà mô tả không nhắc tới, KHÔNG suy đoán thêm lỗi khác, KHÔNG nêu biện pháp chung chung (ví dụ không tự thêm "dừng đổ bê tông", "tháo lắp lại toàn bộ", "buộc chặt", "kê con kê", "vệ sinh" khi mô tả không liên quan).
+ - Viết 1–2 câu ngắn (tối đa khoảng 30 từ), giọng kỹ sư dặn nhà thầu, dễ hiểu. Kết thúc bằng "báo giám sát kiểm tra lại" khi cần.
+ - KHÔNG ghi số hiệu tiêu chuẩn trong yeu_cau.
+ - Ví dụ: mô tả "Lỗ mở sàn trục 3 thiếu 1 thanh thép tăng cường". ĐÚNG: "Bổ sung thanh thép tăng cường còn thiếu tại lỗ mở theo bản vẽ thiết kế, báo giám sát kiểm tra lại." SAI: "Dừng đổ bê tông, tháo và lắp lại thép, buộc chặt, kê con kê đủ lớp bảo vệ…" (thêm việc mô tả không nói).
 7. trich_dan: số hiệu văn bản làm căn cứ, CHỈ lấy trong DANH MỤC bên dưới và CHỈ khi chắc chắn văn bản đó có quy định trực tiếp về nội dung tồn tại này. Chỉ ghi số hiệu (VD "TCVN 4453:1995"); KHÔNG ghi số điều, khoản, bảng; KHÔNG bịa trị số. Không chắc chắn thì để [].
 
 DANH MỤC ĐƯỢC PHÉP TRÍCH:
@@ -617,7 +625,7 @@ function stripCodes(t) {
   return String(t || "").replace(/\(?\s*(theo\s+)?(TCVN|QCVN|TCXDVN|Nghị định|NĐ)\s*[\d][\w\-:/.]*(\s*\/\s*[\w-]+)?[^()]*?\)?(?=[.;,]|$)/gi, "").replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ").replace(/\s+([.,;])/g, "$1").trim();
 }
 function applyAI(o) {
-  const set = (id, v) => { const e = $(id); if (v) { if (e.tagName === "SELECT" && ![...e.options].some(x => x.value === v)) e.insertAdjacentHTML("beforeend", "<option>" + esc(v) + "</option>"); e.value = v; e.classList.add("ai"); } };
+  const set = (id, v) => { const e = $(id); if (v) { if (e.tagName === "SELECT" && ![...e.options].some(x => x.value === v)) e.insertAdjacentHTML("beforeend", "<option>" + esc(v) + "</option>"); e.value = v; e.classList.add("ai"); grow(e); } };
   const filled = [];
   const hm = pickList(o.hang_muc, CFG.hm); if (hm) { set("fHM", hm); updCode(); filled.push("hạng mục"); }
   if (o.vi_tri && String(o.vi_tri).trim()) { set("fViTri", String(o.vi_tri).trim()); filled.push("vị trí"); }
@@ -832,7 +840,7 @@ async function buildXlsx(arr) {
 // ---------- project settings ----------
 function renderProj() {
   $("pDonVi").value = CFG.donVi; $("pBoPhan").value = CFG.boPhan; $("pCT").value = CFG.ct; $("pDD").value = CFG.dd; $("pDot").value = CFG.dot; $("pGS").value = CFG.gs;
-  $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pTP").value = CFG.tp; $("pTC").value = CFG.tc; $("pKy").value = CFG.ky.join(", ");
+  $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pTP").value = CFG.tp; $("pTC").value = CFG.tc; setTimeout(growAll, 0); $("pKy").value = CFG.ky.join(", ");
   $("pVer").textContent = "Punch list " + VER + " · " + ITEMS.length + " tồn tại lưu trên máy";
 }
 const splitL = s => s.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
