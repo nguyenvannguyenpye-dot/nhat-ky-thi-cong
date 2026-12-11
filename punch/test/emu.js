@@ -73,7 +73,7 @@ const addPhoto = (btn, color) => `
   await ev(`await (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")).writeClip({text:${ANS}}); return 1`);
   sh("adb shell input keyevent 3"); await sleep(2000); await backToApp(); await sleep(2000);
   const got = await ev(`return {hm:fHM.value,vt:fViTri.value,cn:fCN.value,dv:fDV.value,yc:fYC.value,md:document.querySelector("#fMD .on").dataset.v}`);
-  check("Quay lại app tự điền kết quả AI", got && got.vt === "Dầm cao độ +4.300, trục B" && got.cn === "Kết cấu BTCT" && got.md === "Nghiêm trọng", got);
+  check("Quay lại app tự điền kết quả AI", got && got.vt === "Dầm cao độ +4.300, trục B" && got.cn === "Kết cấu" && got.md === "Nghiêm trọng", got);
   check("Chỉ giữ trích dẫn trong danh mục, bỏ số điều", got && /\(TCVN 4453:1995\)\.$/.test(got.yc) && !/9999|điều/.test(got.yc), got && got.yc);
   check("Ô yêu cầu xử lý hiện đủ chữ, không bị cắt", await ev(`const e=document.getElementById("fYC"); return e.scrollHeight <= e.clientHeight + 3`));
   shot("02b-ai-da-dien");
@@ -101,7 +101,7 @@ const addPhoto = (btn, color) => `
   // lỗi thứ 2 (HM09) không ảnh
   await ev(`document.getElementById("btnNew").click(); await new Promise(r=>setTimeout(r,500)); const s=(i,v)=>{document.getElementById(i).value=v;};
     document.getElementById("fHM").value="HM09"; document.getElementById("fHM").dispatchEvent(new Event("change"));
-    s("fViTri","Tầng 3 · Phòng kỹ thuật"); s("fMoTa","Tủ điện thiếu nhãn"); document.getElementById("fSave").click(); await new Promise(r=>setTimeout(r,1200)); return 1`);
+    s("fViTri","Tầng 3 · Phòng kỹ thuật"); s("fMoTa","Tủ điện thiếu nhãn"); s("fCN","Điện"); document.getElementById("fSave").click(); await new Promise(r=>setTimeout(r,1200)); return 1`);
   check("Mã theo hạng mục HM09", (await ev(`return document.getElementById("dCode").textContent`)) === "PL-09-001");
   sh("adb shell input keyevent 4"); await sleep(1200);
   // 4. Máy ảnh
@@ -113,25 +113,46 @@ const addPhoto = (btn, color) => `
   if (!TOP().includes(PKG)) await backToApp();
   check("Hủy chụp quay lại app không lỗi", TOP().includes(PKG) && (await connect()) && (await vis("sForm")) === true);
   sh("adb shell input keyevent 4"); await sleep(1200);
-  // 5. Xuất biên bản
-  await ev(`document.querySelectorAll("#sList .nav button")[1].click(); return 1`); await sleep(800);
-  check("Màn tổng hợp", (await vis("sSum")) === true);
-  shot("07-tong-hop");
-  await ev(`document.querySelector('.opt[data-o="scope"]').click(); return 1`); await sleep(300);
-  await ev(`document.getElementById("btnExport").click(); return 1`); await sleep(6000);
+  // 4b. Giọng nói
+  await ev(`document.getElementById("btnNew").click(); await new Promise(r=>setTimeout(r,500)); window.PL_SPEECH=null; document.getElementById("fMic").click(); return 1`);
+  await sleep(4000); const tSp = TOP(); const sp1 = await ev(`return window.PL_SPEECH`);
+  shot("06b-giong-noi");
+  if (!tSp.includes(PKG)) { sh("adb shell input keyevent 4"); await sleep(2500); if (!TOP().includes(PKG)) await backToApp(); }
+  await connect(); await sleep(500);
+  const sp2 = await ev(`return window.PL_SPEECH`);
+  check("Nút micro: mở nhận giọng nói hoặc báo máy chưa có, app không lỗi", (!tSp.includes(PKG) && sp2 !== undefined) || sp1 === "missing", { top: tSp, r1: sp1, r2: sp2 });
+  sh("adb shell input keyevent 4"); await sleep(1200);
+  // 5. Danh sách chia nhóm + chọn lỗi + xuất Excel/PDF
+  const groups = await ev(`return [...document.querySelectorAll("#lItems .gh b")].map(x=>x.textContent)`);
+  check("Danh sách chia theo nhóm", Array.isArray(groups) && groups.includes("Kết cấu") && groups.includes("Điện"), groups);
+  await ev(`document.getElementById("btnSel").click(); await new Promise(r=>setTimeout(r,500)); document.querySelector('.gh[data-g="Kết cấu"]').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  check("Chọn cả nhóm Kết cấu", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 1 lỗi", await ev(`return document.getElementById("selN").textContent`));
+  await ev(`document.querySelector('.card[data-id]:not(.on)').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  check("Chọn thêm từng lỗi", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 2 lỗi");
+  shot("07-chon-loi");
+  await ev(`document.getElementById("exXlsx").click(); return 1`); await sleep(5000);
+  const xl = await ev(`return document.getElementById("fsName") && document.getElementById("fsName").textContent`);
+  check("Xuất Excel", /^Bien-ban-ton-tai_Dot-1_\d\d-\d\d-\d{4}\.xlsx$/.test(xl || ""), xl);
+  await ev(`document.getElementById("fsShare").click(); return 1`); await sleep(4000);
   const tSh = TOP();
-  check("Xuất Excel mở bảng chia sẻ Android", !tSh.includes(PKG) && /chooser|resolver|intentresolver/i.test(tSh), tSh);
+  check("Gửi file mở bảng chia sẻ Android", !tSh.includes(PKG) && /chooser|resolver|intentresolver/i.test(tSh), tSh);
   shot("08-bang-chia-se");
   sh("adb shell input keyevent 4"); await sleep(2000);
   if (!TOP().includes(PKG)) await backToApp();
   await connect();
-  const xl = await ev(`return document.querySelector(".xl b") && document.querySelector(".xl b").textContent`);
-  check("Có thẻ file biên bản", /^Bien-ban-ton-tai_Dot-1_\d\d-\d\d-\d{4}\.xlsx$/.test(xl || ""), xl);
-  await ev(`document.getElementById("xSave").click(); return 1`); await sleep(2500);
-  const st = await ev(`return document.querySelector(".xl span").textContent`);
-  const ls = sh(`adb shell ls /sdcard/Documents/`);
-  check("Lưu biên bản vào Documents", /Documents/.test(st) && ls.includes(xl), st + " | " + ls);
-  shot("09-da-luu");
+  await ev(`document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); document.getElementById("exPdf").click(); return 1`); await sleep(9000);
+  const pdf = await ev(`return document.getElementById("fsName") && document.getElementById("fsName").textContent`);
+  check("Xuất PDF", /\.pdf$/.test(pdf || ""), pdf);
+  shot("09-pdf");
+  await ev(`document.getElementById("fsSave").click(); return 1`); await sleep(3000);
+  const st = await ev(`return document.getElementById("fsSt").textContent`);
+  const ls = sh(`adb shell ls -l /sdcard/Documents/`);
+  check("Lưu PDF vào Documents", /Documents/.test(st) && ls.includes(pdf), st + " | " + ls);
+  const pdfHead = sh(`adb shell "head -c 5 '/sdcard/Documents/${pdf}'"`);
+  check("File PDF hợp lệ", pdfHead.startsWith("%PDF"), pdfHead);
+  await ev(`document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); return 1`);
+  sh("adb shell input keyevent 4"); await sleep(1000);
+  check("Nút quay lại thoát chế độ chọn", (await ev(`return document.getElementById("selBar").hidden`)) === true);
   // 6. Dữ liệu còn sau khi tắt app
   sh(`adb shell am force-stop ${PKG}`); await sleep(1000); await backToApp(); await sleep(4000);
   check("Kết nối lại sau khi mở lại app", await connect());

@@ -5,6 +5,9 @@ q='''    <queries>
         <package android:name="com.google.android.apps.bard" />
         <package android:name="com.openai.chatgpt" />
         <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
         <intent>
