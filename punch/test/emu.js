@@ -122,6 +122,12 @@ const addPhoto = (btn, color) => `
   const sp2 = await ev(`return window.PL_SPEECH`);
   check("Nút micro: mở nhận giọng nói hoặc báo máy chưa có, app không lỗi", (!tSp.includes(PKG) && sp2 !== undefined) || sp1 === "missing", { top: tSp, r1: sp1, r2: sp2 });
   sh("adb shell input keyevent 4"); await sleep(1200);
+  // 4c. Tab Tổng hợp phải có số liệu
+  await ev(`document.querySelectorAll("#sList .nav button")[1].click(); return 1`); await sleep(800);
+  const sum = await ev(`return {ring: !!document.querySelector("#sBody .kpi svg"), rows: document.querySelectorAll("#sBody table.tb tr").length, txt: document.getElementById("sBody").innerText.slice(0,200)}`);
+  check("Tab Tổng hợp hiện biểu đồ và bảng theo nhóm", sum && sum.ring && sum.rows >= 3, sum);
+  shot("07a-tong-hop");
+  await ev(`document.querySelectorAll("#sSum .nav button")[0].click(); return 1`); await sleep(800);
   // 5. Danh sách chia nhóm + chọn lỗi + xuất Excel/PDF
   const groups = await ev(`return [...document.querySelectorAll("#lItems .gh b")].map(x=>x.textContent)`);
   check("Danh sách chia theo nhóm", Array.isArray(groups) && groups.includes("Kết cấu") && groups.includes("Điện"), groups);
@@ -153,6 +159,8 @@ const addPhoto = (btn, color) => `
   await ev(`document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); return 1`);
   sh("adb shell input keyevent 4"); await sleep(1000);
   check("Nút quay lại thoát chế độ chọn", (await ev(`return document.getElementById("selBar").hidden`)) === true);
+  const jsErr = await ev(`return window.__errs`);
+  check("Không có lỗi JavaScript trong suốt bài thử", Array.isArray(jsErr) && jsErr.length === 0, jsErr);
   // 6. Dữ liệu còn sau khi tắt app
   sh(`adb shell am force-stop ${PKG}`); await sleep(1000); await backToApp(); await sleep(4000);
   check("Kết nối lại sau khi mở lại app", await connect());

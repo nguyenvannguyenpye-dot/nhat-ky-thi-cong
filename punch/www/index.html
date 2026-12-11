@@ -190,7 +190,7 @@ textarea.inp{overflow:hidden}
 
 <!-- 4. Tổng hợp -->
 <section class="scr" id="sSum" hidden>
-  <div class="top"><div class="t"><h1>Tổng hợp &amp; xuất biên bản</h1><p id="sDate"></p></div></div>
+  <div class="top"><div class="t"><h1>Tổng hợp tồn tại</h1><p id="sDate"></p></div></div>
   <div class="proj"><span>Công trình: <b id="sProj"></b></span><span>Đợt KT: <b id="sDot"></b></span></div>
   <div class="body" id="sBody"></div>
   <nav class="nav" data-tab="1"></nav>
@@ -230,7 +230,10 @@ textarea.inp{overflow:hidden}
 
 <script>
 "use strict";
-const VER = "1.3 (11/12/2026)";
+window.__errs = [];
+window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
+window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
+const VER = "1.4 (11/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -872,7 +875,6 @@ function renderSum() {
   const groups = {}; ITEMS.forEach(i => { const k = i.cn || "Khác"; const g = groups[k] = groups[k] || { mo: 0, dasua: 0, nghiemthu: 0, late: 0 }; g[i.status]++; if (isLate(i)) g.late++; });
   const keys = CFG.cn.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !CFG.cn.includes(k)));
   const byDV = {}; ITEMS.filter(i => i.status !== "nghiemthu").forEach(i => { const g = byDV[i.dv] = byDV[i.dv] || { n: 0, late: 0 }; g.n++; if (isLate(i)) g.late++; });
-  const nExp = expItems().length;
   $("sBody").innerHTML =
     '<div class="kpi"><svg class="ring" viewBox="0 0 90 90"><circle cx="45" cy="45" r="' + R + '" fill="none" stroke="#e6ebf0" stroke-width="13"/>' + (c.all ? seg(c.mo, STC.mo) + seg(c.dasua, STC.dasua) + seg(c.nghiemthu, STC.nghiemthu) : "") +
     '<text x="45" y="45" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4971">' + pct + '%</text><text x="45" y="58" text-anchor="middle" font-size="9" fill="#6b7c90">đã NT</text></svg>' +
