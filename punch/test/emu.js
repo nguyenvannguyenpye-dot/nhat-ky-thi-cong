@@ -48,8 +48,10 @@ const addPhoto = (btn, color) => `
   g.fillStyle="${color}"; g.fillRect(0,0,2400,1800); g.strokeStyle="#222"; g.lineWidth=30; g.beginPath(); g.moveTo(1000,100); g.lineTo(1200,900); g.lineTo(1100,1700); g.stroke();
   const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.9));
   const dt=new DataTransfer(); dt.items.add(new File([blob],"anh.jpg",{type:"image/jpeg"}));
+  const n0=document.querySelectorAll(".ph[data-id], .ph[data-view]").length;
   const inp=document.getElementById("inLib"); inp.files=dt.files; inp.dispatchEvent(new Event("change"));
-  await new Promise(r=>setTimeout(r,2500)); return 1;`;
+  for(let k=0;k<40 && document.querySelectorAll(".ph[data-id], .ph[data-view]").length<=n0;k++) await new Promise(r=>setTimeout(r,250));
+  await new Promise(r=>setTimeout(r,500)); return 1;`;
 (async () => {
   check("Kết nối WebView", await connect());
   check("Màn danh sách hiện lúc mở", (await vis("sList")) === true);
