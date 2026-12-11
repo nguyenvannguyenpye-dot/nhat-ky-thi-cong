@@ -639,7 +639,7 @@ QUY TẮC
 DANH MỤC ĐƯỢC PHÉP TRÍCH:
 ${tcList().map(x => "- " + x).join("\n")}
 
-NHẮC LẠI: chỉ trả về đúng một khối mã JSON như mẫu dưới, giữ nguyên tên các khóa, không tạo file.
+NHẮC LẠI: chỉ trả về đúng một khối mã JSON như mẫu dưới (bắt đầu bằng \`\`\`json), giữ nguyên tên các khóa tiếng Anh không dấu, không tạo file, không giải thích.
 TRẢ VỀ ĐÚNG MẪU (một khối JSON):
 {"punch":1,"hang_muc":"","vi_tri":"","nhom":"","muc_do":"","don_vi":"","yeu_cau":"","trich_dan":[]}`;
 }
@@ -650,9 +650,22 @@ function relaxParse(x) {
   x = x.replace(/([{,]\s*)([a-z_]+)\s*:/gi, '$1"$2":').replace(/:\s*'([^']*)'/g, ': "$1"');
   return JSON.parse(x);
 }
+const LOOSE = [["hang_muc", /^(hang[ _]?muc|hạng mục)$/], ["vi_tri", /^(vi[ _]?tri|vị trí)$/], ["nhom", /^(nhom|nhóm|nhóm tồn tại|chuyên ngành)$/], ["muc_do", /^(muc[ _]?do|mức độ)$/], ["don_vi", /^(don[ _]?vi|đơn vị|đơn vị thực hiện)$/], ["yeu_cau", /^(yeu[ _]?cau|yêu cầu|yêu cầu xử lý|biện pháp khắc phục|yêu cầu khắc phục)$/], ["trich_dan", /^(trich[ _]?dan|trích dẫn|căn cứ|tiêu chuẩn)$/]];
+function parseLoose(t) {
+  // dự phòng khi AI (hay gặp ở ChatGPT) trả dạng "Mức độ: …" hoặc bảng thay vì JSON
+  const o = {};
+  String(t || "").split(/\n/).forEach(line => {
+    const l = line.replace(/^[\s>*\-•|#\d.]+/, "").replace(/\*\*/g, "").replace(/\|\s*$/, "").trim();
+    const m = l.match(/^["']?([^:|"']{2,30})["']?\s*[:|]\s*(.+)$/); if (!m) return;
+    const k = m[1].trim().toLowerCase(), v = m[2].replace(/^["']|["'],?$/g, "").replace(/\s*\|\s*$/, "").trim();
+    const hit = LOOSE.find(x => x[1].test(k)); if (hit && v && !(hit[0] in o)) o[hit[0]] = hit[0] === "trich_dan" ? v.replace(/[\[\]"]/g, "").split(/[;,]/).map(x => x.trim()).filter(Boolean) : v;
+  });
+  return (o.yeu_cau || o.muc_do) && (o.yeu_cau || o.nhom) ? o : null;
+}
 function findJSON(t) {
   t = String(t || "");
-  if (!t.includes("{")) return null;
+  if (t.includes(PROMPT_HEAD)) { const k = t.lastIndexOf('"trich_dan":[]}'); if (k < 0) return null; t = t.slice(k + 15); }
+  if (!t.includes("{")) return parseLoose(t);
   for (let i = t.indexOf("{"); i >= 0; i = t.indexOf("{", i + 1)) {
     let d = 0, inS = false, esc2 = false;
     for (let j = i; j < t.length; j++) {
@@ -663,7 +676,7 @@ function findJSON(t) {
         break; } }
     }
   }
-  return null;
+  return parseLoose(t);
 }
 function pickList(v, arr) {
   v = String(v || "").trim(); if (!v) return "";
