@@ -109,6 +109,11 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 .viewer img{max-width:100%;max-height:100%}
 .viewer .vx{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
 .viewer .vc{position:absolute;left:0;right:0;bottom:0;color:#fff;padding:14px;font-size:13px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.aibox{background:#e8eef5;border:1px solid #c9d5e2;border-radius:10px;padding:9px;margin-bottom:12px}
+.airow{display:flex;gap:6px;align-items:stretch}.airow .btn{padding:10px 4px;font-size:13px}
+.aisel{flex:none;border:1.5px solid var(--navy);border-radius:9px;padding:0 9px;font-size:13px;font-weight:700;color:var(--navy);background:#fff}
+.aist{font-size:12px;color:var(--gray);margin-top:7px;line-height:1.4}.aist.ok{color:var(--grn);font-weight:600}.aist.bad{color:var(--red);font-weight:600}
+.inp.ai{background:#f2fbf5;border-color:#8fcca6}
 .note{font-size:12px;color:var(--mute);line-height:1.45;padding:2px 2px 10px}
 </style>
 </head><body>
@@ -140,18 +145,23 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
   <div class="top"><button class="ib" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="fTitle">Ghi nhận tồn tại mới</h1><p id="fSub"></p></div></div>
   <div class="body">
     <div class="fld"><label>Ảnh hiện trạng (TRƯỚC)</label><div class="phs" id="fPhotos" style="padding:0"></div></div>
-    <div class="g2">
-      <div class="fld"><label>Hạng mục <i>*</i></label><select class="inp" id="fHM"></select></div>
-      <div class="fld"><label>Chuyên ngành</label><select class="inp" id="fCN"></select></div>
+    <div class="fld"><label>Mô tả tồn tại <i>*</i></label><textarea class="inp" id="fMoTa" placeholder="Ghi cả vị trí. VD: Dầm cao độ +4.300 trục B, thép không đủ lớp bê tông bảo vệ"></textarea></div>
+    <div class="fld"><label>Hạn xử lý <i>*</i></label><input class="inp" id="fHan" type="date"></div>
+    <div class="aibox">
+      <div class="airow"><button class="aisel" id="aiSel"></button><button class="btn p" id="aiGo">Phân tích bằng AI</button><button class="btn o" id="aiPaste">Dán kết quả</button></div>
+      <div class="aist" id="aiSt">AI tự điền các ô bên dưới theo TCVN/QCVN. Anh vẫn sửa tay được.</div>
     </div>
-    <div class="fld"><label>Vị trí <i>*</i></label><input class="inp" id="fViTri" placeholder="VD: Tầng 1 · Trục C / 3–4" list="dlViTri"><datalist id="dlViTri"></datalist></div>
-    <div class="fld"><label>Mô tả tồn tại <i>*</i></label><textarea class="inp" id="fMoTa" placeholder="VD: Nứt chân tường xây, rộng ~1 mm"></textarea></div>
+    <div class="sec" style="margin-top:4px">Thông tin tồn tại (AI điền, sửa được)</div>
+    <div class="box" style="padding:10px 10px 1px">
+    <div class="g2">
+      <div class="fld"><label>Hạng mục</label><select class="inp" id="fHM"></select></div>
+      <div class="fld"><label>Nhóm</label><select class="inp" id="fCN"></select></div>
+    </div>
+    <div class="fld"><label>Vị trí</label><input class="inp" id="fViTri" placeholder="VD: Dầm cao độ +4.300 trục B" list="dlViTri"><datalist id="dlViTri"></datalist></div>
     <div class="fld"><label>Mức độ</label><div class="seg" id="fMD"><button class="m0" data-v="Nghiêm trọng">Nghiêm trọng</button><button class="m1" data-v="Trung bình">Trung bình</button><button class="m2" data-v="Nhẹ">Nhẹ</button></div></div>
-    <div class="g2">
-      <div class="fld"><label>Đơn vị thực hiện <i>*</i></label><select class="inp" id="fDV"></select></div>
-      <div class="fld"><label>Hạn xử lý <i>*</i></label><input class="inp" id="fHan" type="date"></div>
+    <div class="fld"><label>Đơn vị thực hiện</label><select class="inp" id="fDV"></select></div>
+    <div class="fld"><label>Yêu cầu xử lý</label><textarea class="inp" id="fYC" style="min-height:88px" placeholder="AI điền: biện pháp khắc phục ngắn gọn (trích TCVN/QCVN)"></textarea></div>
     </div>
-    <div class="fld"><label>Yêu cầu / biện pháp khắc phục</label><textarea class="inp" id="fYC" placeholder="VD: Đục mở, trám vữa không co ngót, trát hoàn thiện"></textarea></div>
   </div>
   <div class="act"><button class="btn o" id="fSaveNext">Lưu &amp; ghi tiếp</button><button class="btn p" id="fSave">Lưu tồn tại</button></div>
 </section>
@@ -178,8 +188,9 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
       <div class="fld"><label>Người giám sát</label><input class="inp" id="pGS"></div>
     </div>
     <div class="fld"><label>Các hạng mục (cách nhau dấu phẩy)</label><input class="inp" id="pHM"></div>
-    <div class="fld"><label>Chuyên ngành (cách nhau dấu phẩy)</label><input class="inp" id="pCN"></div>
+    <div class="fld"><label>Nhóm tồn tại (cách nhau dấu phẩy)</label><textarea class="inp" id="pCN"></textarea></div>
     <div class="fld"><label>Đơn vị thực hiện (cách nhau dấu phẩy)</label><textarea class="inp" id="pDV"></textarea></div>
+    <div class="fld"><label>Danh mục TCVN/QCVN cho AI trích dẫn (mỗi dòng một văn bản: số hiệu – tên)</label><textarea class="inp" id="pTC" style="min-height:180px;font-size:12.5px"></textarea></div>
     <div class="fld"><label>Thành phần biên bản</label><textarea class="inp" id="pTP"></textarea></div>
     <div class="fld"><label>Chữ ký (3 bên, cách nhau dấu phẩy)</label><input class="inp" id="pKy"></div>
     <div class="sec">Sao lưu dữ liệu</div>
@@ -199,7 +210,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 
 <script>
 "use strict";
-const VER = "1.0 (11/12/2026)";
+const VER = "1.1 (11/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -224,11 +235,37 @@ const P = n => !Cap ? null : (Cap.Plugins && Cap.Plugins[n]) || (Cap.registerPlu
 const Share = P("Share"), FS = P("Filesystem");
 
 // ---------- settings ----------
+const CN_OLD = "Kết cấu,Hoàn thiện,Điện,Cấp thoát nước,PCCC,Khác";
+const TC_DEF = `TCVN 4453:1995 – Kết cấu bê tông và bê tông cốt thép toàn khối – Quy phạm thi công và nghiệm thu
+TCVN 5574:2018 – Thiết kế kết cấu bê tông và bê tông cốt thép
+TCVN 8828:2011 – Bê tông – Yêu cầu bảo dưỡng ẩm tự nhiên
+TCVN 9345:2012 – Kết cấu bê tông và BTCT – Hướng dẫn kỹ thuật phòng chống nứt dưới tác động của khí hậu nóng ẩm
+TCVN 5593:2012 – Công tác thi công tòa nhà – Sai số hình học cho phép
+TCVN 170:2007 – Kết cấu thép – Gia công, lắp ráp và nghiệm thu – Yêu cầu kỹ thuật
+TCVN 4085:2011 – Kết cấu gạch đá – Quy phạm thi công và nghiệm thu
+TCVN 9377-1:2012 – Công tác hoàn thiện trong xây dựng – Thi công và nghiệm thu – Phần 1: Công tác lát và láng
+TCVN 9377-2:2012 – Công tác hoàn thiện trong xây dựng – Thi công và nghiệm thu – Phần 2: Công tác trát
+TCVN 9377-3:2012 – Công tác hoàn thiện trong xây dựng – Thi công và nghiệm thu – Phần 3: Công tác ốp
+TCVN 5718:1993 – Mái và sàn bê tông cốt thép trong công trình xây dựng – Yêu cầu kỹ thuật chống thấm nước
+TCVN 4447:2012 – Công tác đất – Thi công và nghiệm thu
+TCVN 9361:2012 – Công tác nền móng – Thi công và nghiệm thu
+TCVN 9394:2012 – Đóng và ép cọc – Thi công và nghiệm thu
+TCVN 9395:2012 – Cọc khoan nhồi – Thi công và nghiệm thu
+TCVN 9207:2012 – Đặt đường dẫn điện trong nhà ở và công trình công cộng – Tiêu chuẩn thiết kế
+TCVN 9208:2012 – Lắp đặt cáp và dây điện cho các công trình công nghiệp
+TCVN 4519:1988 – Hệ thống cấp thoát nước bên trong nhà và công trình – Quy phạm thi công và nghiệm thu
+QCVN 06:2022/BXD – Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình
+TCVN 3890:2023 – Phòng cháy chữa cháy – Phương tiện phòng cháy và chữa cháy cho nhà và công trình – Trang bị, bố trí
+QCVN 18:2021/BXD – Quy chuẩn kỹ thuật quốc gia về an toàn trong thi công xây dựng
+TCVN 5308:1991 – Quy phạm kỹ thuật an toàn trong xây dựng
+Nghị định 06/2021/NĐ-CP – Quản lý chất lượng, thi công xây dựng và bảo trì công trình xây dựng`;
+const CN_DEF = ["Kết cấu BTCT", "Kết cấu thép", "Nền móng", "Xây – trát – hoàn thiện", "Chống thấm", "Điện", "Cấp thoát nước", "PCCC", "An toàn lao động", "Vệ sinh môi trường", "Khác"];
 const DEF = { donVi: "BAN QLDA BÃI XÉP", boPhan: "TƯ VẤN GIÁM SÁT", ct: "Dự án Bãi Xép", dd: "Bãi Xép", dot: "Đợt 1", gs: "",
-  hm: ["HM08", "HM09"], cn: ["Kết cấu", "Hoàn thiện", "Điện", "Cấp thoát nước", "PCCC", "Khác"], dv: ["Nhà thầu thi công", "Nhà thầu M&E"],
-  tp: "Đại diện Ban QLDA; Tư vấn giám sát; Nhà thầu thi công; Nhà thầu M&E.", ky: ["ĐẠI DIỆN BAN QLDA", "TƯ VẤN GIÁM SÁT", "NHÀ THẦU THI CÔNG"] };
+  hm: ["HM08", "HM09"], cn: CN_DEF, dv: ["Nhà thầu thi công", "Nhà thầu M&E"],
+  tc: TC_DEF, ai: "claude", tp: "Đại diện Ban QLDA; Tư vấn giám sát; Nhà thầu thi công; Nhà thầu M&E.", ky: ["ĐẠI DIỆN BAN QLDA", "TƯ VẤN GIÁM SÁT", "NHÀ THẦU THI CÔNG"] };
 let CFG;
 try { CFG = Object.assign({}, DEF, JSON.parse(localStorage.getItem("pl-cfg") || "{}")); } catch (e) { CFG = Object.assign({}, DEF); }
+if (CFG.cn.join(",") === CN_OLD) CFG.cn = CN_DEF.slice();
 const saveCfg = () => localStorage.setItem("pl-cfg", JSON.stringify(CFG));
 
 // ---------- db ----------
@@ -422,7 +459,7 @@ async function renderDetail() {
   const pill = $("dPill"); pill.textContent = "● " + (i.status === "dasua" ? "Chờ NT" : ST[i.status]); pill.style.color = STC[i.status];
   const ph = (arr, kind) => (arr || []).map(id => '<div class="ph" data-view="' + id + '" data-kind="' + kind + '"><span class="lb ' + (kind === "TRƯỚC" ? "b" : "a") + '">' + kind + "</span></div>").join("");
   const canAfter = i.status !== "nghiemthu";
-  const rows = [["Hạng mục", i.hm + (i.cn ? " – " + i.cn : "")], ["Vị trí", i.viTri], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
+  const rows = [["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", i.viTri], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
     ["Yêu cầu xử lý", i.yeuCau || "—"], ["Đơn vị thực hiện", i.dv], ["Hạn xử lý", dmy(i.han) + (d.late ? ' · <span class="late">' + d.t + "</span>" : ""), "", true]];
   const hist = (i.hist || []).slice();
   const steps = [["Ghi nhận tồn tại", "mo"], ["Nhà thầu báo đã khắc phục", "dasua"], ["Kiểm tra, nghiệm thu", "nghiemthu"]];
@@ -474,7 +511,7 @@ function openForm(it) {
   fillSel($("fHM"), CFG.hm, it ? it.hm : last ? last.hm : CFG.hm[0]);
   fillSel($("fCN"), CFG.cn, it ? it.cn : last ? last.cn : CFG.cn[0]);
   fillSel($("fDV"), CFG.dv, it ? it.dv : last ? last.dv : CFG.dv[0]);
-  $("fViTri").value = it ? it.viTri : ""; $("fMoTa").value = it ? it.moTa : ""; $("fYC").value = it ? it.yeuCau || "" : "";
+  $("fViTri").value = it && it.viTri !== "—" ? it.viTri : ""; aiReset(); $("fMoTa").value = it ? it.moTa : ""; $("fYC").value = it ? it.yeuCau || "" : "";
   const h = new Date(); h.setDate(h.getDate() + 3); $("fHan").value = it ? it.han : iso(h);
   $("dlViTri").innerHTML = [...new Set(ITEMS.map(i => i.viTri))].slice(0, 30).map(v => '<option value="' + esc(v) + '">').join("");
   $("fTitle").textContent = it ? "Sửa " + it.code : "Ghi nhận tồn tại mới";
@@ -496,14 +533,14 @@ async function renderFPhotos() {
   box.querySelectorAll("[data-x]").forEach(b => b.onclick = e => { e.stopPropagation(); ephotos = ephotos.filter(x => x !== b.dataset.x); renderFPhotos(); });
 }
 async function saveForm(next) {
-  const need = [["fViTri", $("fViTri").value.trim()], ["fMoTa", $("fMoTa").value.trim()], ["fHan", $("fHan").value]];
+  const need = [["fMoTa", $("fMoTa").value.trim()], ["fHan", $("fHan").value]];
   let bad = false; need.forEach(([id, v]) => { $(id).classList.toggle("bad", !v); if (!v) bad = true; });
-  if (bad) { toast("Điền đủ vị trí, mô tả và hạn xử lý"); return; }
+  if (bad) { toast("Điền mô tả và hạn xử lý"); return; }
   const hm = $("fHM").value;
   const it = E || { id: uid(), created: Date.now(), status: "mo", hist: [{ t: Date.now(), a: "Ghi nhận tồn tại", st: "mo", n: CFG.gs ? "TVGS " + CFG.gs : "" }], dot: CFG.dot, after: [] };
   if (!E || E.code.slice(3, 5) !== hmCode(hm)) it.code = nextCode(hm);
   const removed = E ? (E.before || []).filter(x => !ephotos.includes(x)) : [];
-  Object.assign(it, { hm, cn: $("fCN").value, viTri: $("fViTri").value.trim(), moTa: $("fMoTa").value.trim(), mucDo: emd, dv: $("fDV").value, han: $("fHan").value, yeuCau: $("fYC").value.trim(), before: ephotos.slice(), updated: Date.now() });
+  Object.assign(it, { hm, cn: $("fCN").value, viTri: $("fViTri").value.trim() || "—", moTa: $("fMoTa").value.trim(), mucDo: emd, dv: $("fDV").value, han: $("fHan").value, yeuCau: $("fYC").value.trim(), before: ephotos.slice(), updated: Date.now() });
   await putItem(it); for (const p of removed) await delPhoto(p);
   if (!E) ITEMS.push(it);
   toast("Đã lưu " + it.code);
@@ -512,6 +549,135 @@ async function saveForm(next) {
 }
 $("fSave").onclick = () => saveForm(false);
 $("fSaveNext").onclick = () => saveForm(true);
+
+// ---------- AI ----------
+const AIS = { claude: ["Claude", "com.anthropic.claude", "https://claude.ai/new"], gemini: ["Gemini", "com.google.android.apps.bard", "https://gemini.google.com/app"], chatgpt: ["ChatGPT", "com.openai.chatgpt", "https://chatgpt.com/"] };
+const Ai = P("Ai");
+const PROMPT_HEAD = "Bạn là kỹ sư tư vấn giám sát thi công xây dựng tại Việt Nam";
+const tcList = () => String(CFG.tc || TC_DEF).split("\n").map(x => x.trim()).filter(Boolean);
+const tcCode = line => line.split(/\s+[–—-]\s+/)[0].trim();
+const normCode = c => String(c).toUpperCase().replace(/NGHỊ ĐỊNH|NĐ-CP|NĐ/g, m => m === "NGHỊ ĐỊNH" ? "ND" : m === "NĐ-CP" ? "NDCP" : "ND").replace(/[\s.]/g, "");
+function buildPrompt(moTa) {
+  return PROMPT_HEAD + `. Phân tích MỘT tồn tại (lỗi) ở công trường dưới đây và trả về DUY NHẤT một khối JSON, không giải thích thêm.
+
+TỒN TẠI: "${moTa.replace(/"/g, "'")}"
+Công trình: ${CFG.ct}
+
+QUY TẮC
+1. hang_muc: chọn đúng một trong [${CFG.hm.join(", ")}]. Mô tả không nói rõ thì để "".
+2. vi_tri: chép lại vị trí có trong mô tả (tầng, trục, cao độ, phòng, cấu kiện). Không có thì "". Không tự đặt vị trí.
+3. nhom: chọn đúng một trong [${CFG.cn.join(", ")}].
+4. muc_do: chọn một trong 3 mức:
+ - "Nghiêm trọng": ảnh hưởng khả năng chịu lực, an toàn công trình, an toàn con người hoặc PCCC; hoặc phải xử lý xong mới được làm bước tiếp theo (đổ bê tông, che lấp, nghiệm thu chuyển bước).
+ - "Trung bình": ảnh hưởng chất lượng, độ bền hoặc công năng (thấm, nứt không kết cấu, sai lệch vượt dung sai, lắp đặt sai) nhưng sửa được, không phải phá dỡ lớn.
+ - "Nhẹ": khuyết tật bề mặt, thẩm mỹ, vệ sinh, thiếu nhãn mác; không ảnh hưởng chịu lực và công năng.
+5. don_vi: chọn đúng một trong [${CFG.dv.join(", ")}], là đơn vị thi công phần việc bị lỗi.
+6. yeu_cau: biện pháp khắc phục viết như kỹ sư dặn nhà thầu: dễ hiểu, cụ thể, tối đa 2 dòng (khoảng 35 từ), nêu cả việc kiểm tra/nghiệm thu lại khi cần. KHÔNG ghi số hiệu tiêu chuẩn trong yeu_cau.
+7. trich_dan: số hiệu văn bản làm căn cứ, CHỈ lấy trong DANH MỤC bên dưới và CHỈ khi chắc chắn văn bản đó có quy định trực tiếp về nội dung tồn tại này. Chỉ ghi số hiệu (VD "TCVN 4453:1995"); KHÔNG ghi số điều, khoản, bảng; KHÔNG bịa trị số. Không chắc chắn thì để [].
+
+DANH MỤC ĐƯỢC PHÉP TRÍCH:
+${tcList().map(x => "- " + x).join("\n")}
+
+TRẢ VỀ ĐÚNG MẪU (một khối JSON):
+{"punch":1,"hang_muc":"","vi_tri":"","nhom":"","muc_do":"","don_vi":"","yeu_cau":"","trich_dan":[]}`;
+}
+function findJSON(t) {
+  t = String(t || "");
+  if (!t.includes("{")) return null;
+  for (let i = t.indexOf("{"); i >= 0; i = t.indexOf("{", i + 1)) {
+    let d = 0, inS = false, esc2 = false;
+    for (let j = i; j < t.length; j++) {
+      const ch = t[j];
+      if (inS) { if (esc2) esc2 = false; else if (ch === "\\") esc2 = true; else if (ch === '"') inS = false; continue; }
+      if (ch === '"') inS = true; else if (ch === "{") d++; else if (ch === "}") { d--; if (d === 0) {
+        try { const o = JSON.parse(t.slice(i, j + 1).replace(/[“”]/g, '"')); if (o && typeof o === "object" && ("muc_do" in o || "yeu_cau" in o) && (o.yeu_cau || o.muc_do || o.nhom)) return o; } catch (e) {}
+        break; } }
+    }
+  }
+  return null;
+}
+function pickList(v, arr) {
+  v = String(v || "").trim(); if (!v) return "";
+  const lo = v.toLowerCase();
+  return arr.find(x => x.toLowerCase() === lo) || arr.find(x => x.toLowerCase().includes(lo) || lo.includes(x.toLowerCase())) || "";
+}
+function cleanCites(list) {
+  const wl = tcList().map(tcCode);
+  const out = [];
+  (Array.isArray(list) ? list : String(list || "").split(/[;,]/)).forEach(c => {
+    c = String(c || "").replace(/\s*[,;]?\s*(điều|mục|khoản|bảng|phụ lục)\s+[\w.]+.*$/i, "").trim();
+    const n = normCode(c); if (!n) return;
+    const hit = wl.find(w => normCode(w) === n || (n.length >= 8 && normCode(w).startsWith(n)));
+    if (hit && !out.includes(hit)) out.push(hit);
+  });
+  return out;
+}
+function stripCodes(t) {
+  // bỏ mọi số hiệu văn bản AI lỡ viết trong yeu_cau (app sẽ tự ghép trích dẫn đã kiểm tra)
+  return String(t || "").replace(/\(?\s*(theo\s+)?(TCVN|QCVN|TCXDVN|Nghị định|NĐ)\s*[\d][\w\-:/.]*(\s*\/\s*[\w-]+)?[^()]*?\)?(?=[.;,]|$)/gi, "").replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ").replace(/\s+([.,;])/g, "$1").trim();
+}
+function applyAI(o) {
+  const set = (id, v) => { const e = $(id); if (v) { if (e.tagName === "SELECT" && ![...e.options].some(x => x.value === v)) e.insertAdjacentHTML("beforeend", "<option>" + esc(v) + "</option>"); e.value = v; e.classList.add("ai"); } };
+  const filled = [];
+  const hm = pickList(o.hang_muc, CFG.hm); if (hm) { set("fHM", hm); updCode(); filled.push("hạng mục"); }
+  if (o.vi_tri && String(o.vi_tri).trim()) { set("fViTri", String(o.vi_tri).trim()); filled.push("vị trí"); }
+  const cn = pickList(o.nhom, CFG.cn); if (cn) { set("fCN", cn); filled.push("nhóm"); }
+  const md = ["Nghiêm trọng", "Trung bình", "Nhẹ"].find(x => x.toLowerCase() === String(o.muc_do || "").trim().toLowerCase()); if (md) { emd = md; renderMD(); filled.push("mức độ"); }
+  const dv = pickList(o.don_vi, CFG.dv); if (dv) { set("fDV", dv); filled.push("đơn vị"); }
+  const raw = [].concat(o.trich_dan || []);
+  (String(o.yeu_cau || "").match(/(TCVN|QCVN|Nghị định|NĐ)\s*[\d][\w\-:/.]*(\s*\/\s*[\w-]+)?/gi) || []).forEach(x => raw.push(x));
+  const cites = cleanCites(raw);
+  let yc = stripCodes(o.yeu_cau);
+  if (yc) { yc = yc.replace(/[.;\s]+$/, "") + (cites.length ? " (" + cites.join("; ") + ")." : "."); set("fYC", yc); filled.push("yêu cầu xử lý"); }
+  const nRaw = new Set(raw.map(x => normCode(String(x).replace(/\s*[,;]?\s*(điều|mục|khoản|bảng|phụ lục)\s+[\w.]+.*$/i, ""))).filter(Boolean)).size;
+  const dropped = nRaw > cites.length ? " Đã bỏ " + (nRaw - cites.length) + " trích dẫn không có trong danh mục." : "";
+  aiState(filled.length ? "✓ AI đã điền: " + filled.join(", ") + "." + dropped + " Kiểm tra lại trước khi lưu." : "AI không trả đủ thông tin, anh điền tay giúp.", filled.length ? "ok" : "bad");
+  AIP = null; return filled.length;
+}
+let AIP = null; // đang chờ kết quả AI
+function aiState(t, cls) { const e = $("aiSt"); e.textContent = t; e.className = "aist" + (cls ? " " + cls : ""); }
+function aiReset() { AIP = null; $("aiSel").textContent = AIS[CFG.ai || "claude"][0] + " ▾"; aiState("Nhập mô tả rồi bấm Phân tích bằng AI: app mở " + AIS[CFG.ai || "claude"][0] + ", anh gửi, sao chép câu trả lời rồi quay lại app."); document.querySelectorAll("#sForm .inp.ai").forEach(e => e.classList.remove("ai")); }
+async function clipWrite(t) { if (Ai) return Ai.writeClip({ text: t }); return navigator.clipboard.writeText(t); }
+async function clipRead() { if (Ai) return (await Ai.readClip()).value || ""; return navigator.clipboard.readText(); }
+$("aiSel").onclick = () => sheet("Chọn AI phân tích", "App mở app AI trên máy; chưa cài thì mở bản web.", Object.keys(AIS).map(k => ["", AIS[k][0] + (k === CFG.ai ? "  ✓" : ""), () => { CFG.ai = k; saveCfg(); $("aiSel").textContent = AIS[k][0] + " ▾"; }]));
+$("aiGo").onclick = async () => {
+  const mt = $("fMoTa").value.trim();
+  if (!mt) { $("fMoTa").classList.add("bad"); toast("Nhập mô tả tồn tại trước"); $("fMoTa").focus(); return; }
+  const pr = buildPrompt(mt), a = AIS[CFG.ai || "claude"];
+  try { await clipWrite(pr); } catch (e) {}
+  AIP = { t: Date.now() };
+  aiState("Đang chờ " + a[0] + ": gửi lời nhắc, bấm Sao chép câu trả lời rồi quay lại app (app tự điền).");
+  if (Ai) {
+    const r = await Ai.openApp({ package: a[1], text: pr, url: a[2] });
+    if (r && r.result === "opened") toast("Lời nhắc đã chép sẵn: dán vào ô chat của " + a[0] + " rồi gửi", 4000);
+    else if (r && r.result === "missing") { toast("Không mở được " + a[0] + ". Lời nhắc đã chép, dán vào AI bất kỳ.", 4500); }
+  } else toast("Đã chép lời nhắc. Dán vào " + a[0] + " rồi gửi.", 3500);
+};
+async function tryClip(manual) {
+  let t = "";
+  try { t = await clipRead(); } catch (e) {}
+  const o = findJSON(t);
+  if (o) { applyAI(o); return true; }
+  if (manual) pasteBox(t && t.includes(PROMPT_HEAD) ? "Bộ nhớ tạm đang là lời nhắc, chưa phải câu trả lời của AI. Sao chép câu trả lời rồi bấm lại, hoặc dán vào ô dưới." : "");
+  return false;
+}
+function pasteBox(msg) {
+  const bg = sheet("Dán kết quả AI", msg || "Giữ lâu vào ô dưới → Dán, rồi bấm Điền vào form.", []);
+  const s = bg.querySelector(".sheet");
+  const ta = document.createElement("textarea"); ta.className = "inp"; ta.style.minHeight = "120px"; ta.id = "aiTa"; ta.placeholder = "Dán câu trả lời của AI vào đây";
+  const b = document.createElement("button"); b.className = "btn p"; b.style.width = "100%"; b.style.marginTop = "10px"; b.textContent = "Điền vào form"; b.id = "aiTaGo";
+  b.onclick = () => { const o = findJSON(ta.value); if (!o) { toast("Không thấy khối JSON kết quả trong nội dung dán"); return; } bg.remove(); applyAI(o); };
+  s.append(ta, b);
+}
+$("aiPaste").onclick = () => tryClip(true);
+async function onReturn() {
+  if (!AIP || cur !== "sForm" || document.visibilityState !== "visible") return;
+  await new Promise(r => setTimeout(r, 400));
+  if (!document.hasFocus()) return;
+  await tryClip(false);
+}
+document.addEventListener("visibilitychange", onReturn);
+window.addEventListener("focus", onReturn);
 
 // ---------- summary ----------
 let X = { scope: "open", hm: "all", photos: true, last: null };
@@ -529,7 +695,7 @@ function renderSum() {
     '<div class="kpi"><svg class="ring" viewBox="0 0 90 90"><circle cx="45" cy="45" r="' + R + '" fill="none" stroke="#e6ebf0" stroke-width="13"/>' + (c.all ? seg(c.mo, STC.mo) + seg(c.dasua, STC.dasua) + seg(c.nghiemthu, STC.nghiemthu) : "") +
     '<text x="45" y="45" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4971">' + pct + '%</text><text x="45" y="58" text-anchor="middle" font-size="9" fill="#6b7c90">đã NT</text></svg>' +
     '<div class="leg"><div><i style="background:' + STC.mo + '"></i>Mở<b>' + c.mo + '</b></div><div><i style="background:' + STC.dasua + '"></i>Đã sửa – chờ NT<b>' + c.dasua + '</b></div><div><i style="background:' + STC.nghiemthu + '"></i>Đã nghiệm thu<b>' + c.nghiemthu + '</b></div><div style="color:#b42318;font-weight:600;border-top:1px solid #e7ecf1;margin-top:3px;padding-top:5px">Quá hạn<b>' + c.late + "</b></div></div></div>" +
-    '<div class="sec">Theo chuyên ngành</div><div class="box"><table class="tb"><tr><th style="text-align:left">Chuyên ngành</th><th>Mở</th><th>Chờ NT</th><th>Đã NT</th><th>Quá hạn</th></tr>' +
+    '<div class="sec">Theo nhóm</div><div class="box"><table class="tb"><tr><th style="text-align:left">Nhóm</th><th>Mở</th><th>Chờ NT</th><th>Đã NT</th><th>Quá hạn</th></tr>' +
     (keys.length ? keys.map(k => { const g = groups[k]; return "<tr><td>" + esc(k) + "</td><td>" + g.mo + "</td><td>" + g.dasua + "</td><td>" + g.nghiemthu + '</td><td class="' + (g.late ? "rd" : "") + '">' + g.late + "</td></tr>"; }).join("") : '<tr><td colspan="5" style="text-align:center;color:#6b7c90">Chưa có dữ liệu</td></tr>') +
     '<tr class="tot"><td>Tổng cộng</td><td>' + c.mo + "</td><td>" + c.dasua + "</td><td>" + c.nghiemthu + '</td><td class="rd">' + c.late + "</td></tr></table></div>" +
     (Object.keys(byDV).length ? '<div class="sec">Chưa nghiệm thu theo đơn vị</div><div class="box"><table class="tb"><tr><th style="text-align:left">Đơn vị thực hiện</th><th>Còn tồn</th><th>Quá hạn</th></tr>' + Object.keys(byDV).map(k => "<tr><td>" + esc(k) + "</td><td>" + byDV[k].n + '</td><td class="' + (byDV[k].late ? "rd" : "") + '">' + byDV[k].late + "</td></tr>").join("") + "</table></div>" : "") +
@@ -666,13 +832,13 @@ async function buildXlsx(arr) {
 // ---------- project settings ----------
 function renderProj() {
   $("pDonVi").value = CFG.donVi; $("pBoPhan").value = CFG.boPhan; $("pCT").value = CFG.ct; $("pDD").value = CFG.dd; $("pDot").value = CFG.dot; $("pGS").value = CFG.gs;
-  $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pTP").value = CFG.tp; $("pKy").value = CFG.ky.join(", ");
+  $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pTP").value = CFG.tp; $("pTC").value = CFG.tc; $("pKy").value = CFG.ky.join(", ");
   $("pVer").textContent = "Punch list " + VER + " · " + ITEMS.length + " tồn tại lưu trên máy";
 }
 const splitL = s => s.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
 $("pSave").onclick = () => {
   const n = { donVi: $("pDonVi").value.trim() || DEF.donVi, boPhan: $("pBoPhan").value.trim(), ct: $("pCT").value.trim() || DEF.ct, dd: $("pDD").value.trim() || DEF.dd, dot: $("pDot").value.trim() || DEF.dot, gs: $("pGS").value.trim(),
-    hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: $("pTP").value.trim(), ky: splitL($("pKy").value) };
+    hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: $("pTP").value.trim(), ky: splitL($("pKy").value), tc: $("pTC").value.trim() || TC_DEF, ai: CFG.ai };
   if (!n.hm.length) n.hm = DEF.hm.slice(); if (!n.cn.length) n.cn = DEF.cn.slice(); if (!n.dv.length) n.dv = DEF.dv.slice(); if (!n.ky.length) n.ky = DEF.ky.slice();
   CFG = n; saveCfg(); renderProj(); toast("Đã lưu thông tin dự án");
 };

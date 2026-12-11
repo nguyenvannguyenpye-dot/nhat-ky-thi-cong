@@ -12,6 +12,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AiPlugin.class);
         super.onCreate(savedInstanceState);
         // Nút quay lại: trang web đóng bảng/màn đang mở trước; không còn gì thì đưa app xuống nền.
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {

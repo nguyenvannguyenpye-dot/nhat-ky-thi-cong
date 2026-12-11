@@ -53,7 +53,7 @@ const addPhoto = (btn, color) => `
 (async () => {
   check("Kết nối WebView", await connect());
   check("Màn danh sách hiện lúc mở", (await vis("sList")) === true);
-  check("Có Capacitor native + plugin Share/Filesystem", await ev(`return !!(Capacitor.isNativePlatform() && Capacitor.Plugins.Share && Capacitor.Plugins.Filesystem)`));
+  check("Có Capacitor native + plugin Share/Filesystem/Ai", await ev(`return !!(Capacitor.isNativePlatform() && Capacitor.Plugins.Share && Capacitor.Plugins.Filesystem && (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")))`));
   // 1. Ghi lỗi mới
   await ev(`document.getElementById("btnNew").click(); return 1`); await sleep(800);
   check("Mở màn Ghi lỗi mới", (await vis("sForm")) === true);
@@ -61,8 +61,21 @@ const addPhoto = (btn, color) => `
   await ev(addPhoto("#fAdd", "#a9a49a"));
   check("Thêm ảnh TRƯỚC vào form", (await ev(`return document.querySelectorAll("#fPhotos .ph[data-id]").length`)) === 1);
   await ev(`const s=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event("input"));};
-    s("fViTri","Tầng 1 · Trục C / 3–4"); s("fMoTa","Nứt chân tường xây, rộng ~1 mm"); s("fYC","Đục mở, trám vữa không co ngót");
-    document.querySelector('#fMD button[data-v="Nghiêm trọng"]').click(); s("fHan","2026-12-01"); return 1`);
+    s("fMoTa","Dầm cao độ +4.300 trục B, thép không đủ lớp bê tông bảo vệ"); s("fHan","2026-12-01"); return 1`);
+  // AI: mở app AI (máy giả lập không có app Claude -> mở bản web)
+  await ev(`document.getElementById("aiGo").click(); return 1`); await sleep(5000);
+  const tAI = TOP(); check("Phân tích bằng AI: mở Claude (máy giả lập: bản web)", !tAI.includes(PKG), tAI);
+  shot("02a-mo-ai");
+  await backToApp();
+  check("Lời nhắc đã chép vào bộ nhớ tạm", await ev(`const r=await (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")).readClip(); return r.value.startsWith("Bạn là kỹ sư tư vấn giám sát") && r.value.includes("TCVN 4453:1995") && r.value.includes("Dầm cao độ +4.300")`));
+  // giả lập: người dùng sao chép câu trả lời của AI rồi quay lại app
+  const ANS = JSON.stringify('Kết quả:\n```json\n{"punch":1,"hang_muc":"HM08","vi_tri":"Dầm cao độ +4.300, trục B","nhom":"Kết cấu BTCT","muc_do":"Nghiêm trọng","don_vi":"Nhà thầu thi công","yeu_cau":"Kê con kê đủ chiều dày lớp bê tông bảo vệ, nghiệm thu lại cốt thép trước khi đổ bê tông (theo TCVN 4453:1995).","trich_dan":["TCVN 4453:1995 điều 4.5","TCVN 9999:2020"]}\n```');
+  await ev(`await (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")).writeClip({text:${ANS}}); return 1`);
+  sh("adb shell input keyevent 3"); await sleep(2000); await backToApp(); await sleep(2000);
+  const got = await ev(`return {hm:fHM.value,vt:fViTri.value,cn:fCN.value,dv:fDV.value,yc:fYC.value,md:document.querySelector("#fMD .on").dataset.v}`);
+  check("Quay lại app tự điền kết quả AI", got && got.vt === "Dầm cao độ +4.300, trục B" && got.cn === "Kết cấu BTCT" && got.md === "Nghiêm trọng", got);
+  check("Chỉ giữ trích dẫn trong danh mục, bỏ số điều", got && /\(TCVN 4453:1995\)\.$/.test(got.yc) && !/9999|điều/.test(got.yc), got && got.yc);
+  shot("02b-ai-da-dien");
   shot("02-ghi-loi-moi");
   await ev(`document.getElementById("fSave").click(); return 1`); await sleep(1500);
   check("Lưu xong mở màn chi tiết", (await vis("sDetail")) === true && (await ev(`return document.getElementById("dCode").textContent`)) === "PL-08-001");
