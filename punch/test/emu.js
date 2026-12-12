@@ -72,6 +72,8 @@ const addPhoto = (btn, color) => `
   if (!TOP().includes(PKG)) await backToApp();
   await connect();
   check("Có Capacitor native + plugin Share/Filesystem/Ai", await ev(`return !!(Capacitor.isNativePlatform() && Capacitor.Plugins.Share && Capacitor.Plugins.Filesystem && (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")))`));
+  const vf = await ev(`return [PL.voiceFix("dầm trục A gạch B xẹt 1 gạch 2"), PL.voiceFix("dầm trục a gạch bê xẹt một gạch hai bị nứt"), PL.voiceFix("hạn 14/12 xong")]`);
+  check("Giọng nói: tên trục thành ký hiệu chuẩn", Array.isArray(vf) && vf[0] === "Dầm trục (A-B)/(1-2)" && vf[1] === "Dầm trục (A-B)/(1-2) bị nứt" && vf[2] === "Hạn 14/12 xong", vf);
   // 1. Ghi lỗi mới
   await ev(`document.getElementById("btnNew").click(); return 1`); await sleep(800);
   check("Mở màn Ghi lỗi mới", (await vis("sForm")) === true);
