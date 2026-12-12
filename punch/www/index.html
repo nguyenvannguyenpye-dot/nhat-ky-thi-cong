@@ -131,26 +131,38 @@ textarea.inp{overflow:hidden}
 .sbt{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}.sbt span{flex:1;color:var(--gray);font-weight:600}
 .sball{color:var(--navy);font-weight:700;font-size:13px}
 .sbph{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gray)}.sbph .ck{width:18px;height:18px}.sbph.on .ck{background:var(--navy);border-color:var(--navy)}
-.sbb{display:flex;gap:7px}.sbb .btn{padding:11px 4px;font-size:13.5px}.sbb #selX{flex:.6}
+.sbb{display:flex;gap:7px}.sbb .btn{padding:11px 4px;font-size:13.5px}.sbx{width:28px;height:28px;border-radius:50%;background:#eef1f5;color:var(--gray);font-size:18px;line-height:28px;flex:none}
 .mic{position:absolute;right:7px;bottom:7px;width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.2)}.mic svg{width:20px;height:20px}
 .mic.rec{background:var(--red);animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(180,35,24,.2)}}
+.top.hd{padding:12px 14px 13px;align-items:center;border-bottom:3px solid #c9a227}
+.top.hd .ov{font-size:10.5px;letter-spacing:1.2px;font-weight:700;opacity:.72;text-transform:uppercase;margin:0 0 2px}
+.top.hd h1{font-size:19px;letter-spacing:.2px}
+.top.hd .sub2{font-size:12px;opacity:.8;margin-top:2px}
+.dotb{flex:none;text-align:center;border:1.3px solid rgba(255,255,255,.55);border-radius:8px;padding:4px 10px 5px;min-width:62px}
+.dotb span{display:block;font-size:9px;letter-spacing:1px;opacity:.75;font-weight:700}.dotb b{display:block;font-size:15px;font-weight:800;margin-top:1px}
+.lbar{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.lbar #lCnt{flex:1;font-size:12px;color:var(--mute);font-weight:600}
+.lbar button{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--navy);border:1.3px solid #b9c6d4;border-radius:8px;padding:6px 9px;background:#fff}
+.lbar .rd3{width:15px;height:15px;border-radius:50%;border:1.6px solid var(--navy);display:grid;place-items:center;font-size:9px;color:transparent}.lbar button.on .rd3{background:var(--navy);color:#fff}
+.gh{cursor:pointer;margin:0 0 8px}.gh .rd2{width:24px;height:24px;font-size:13px}.gh .chev{width:20px;height:20px;flex:none;transition:transform .2s;color:#fff;display:grid;place-items:center}.gh .chev svg{width:18px;height:18px}.gh.open .chev{transform:rotate(180deg)}
+.gh .cnt{background:rgba(255,255,255,.16);border-radius:10px;padding:2px 8px;font-weight:700;color:#fff;font-size:11.5px}
+.gw{margin-bottom:8px}.gw .gb{padding:0 0 2px 8px;border-left:2px solid #c9d5e2;margin:-2px 0 10px 10px}
 .note{font-size:12px;color:var(--mute);line-height:1.45;padding:2px 2px 10px}
 </style>
 </head><body>
 
 <!-- 1. Danh sách -->
 <section class="scr" id="sList">
-  <div class="top"><div class="t"><h1>Punch list – Tồn tại cần khắc phục</h1><p id="lSub">Ban QLDA Bãi Xép</p></div><button class="xbtn" id="btnSel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span id="btnSelT">Chọn tất cả</span></button></div>
-  <div class="proj"><span>Công trình: <b id="lProj"></b></span><span>Đợt KT: <b id="lDot"></b></span></div>
+  <div class="top hd"><div class="t"><p class="ov" id="lOrg"></p><h1 id="lProj"></h1><p class="sub2" id="lSub"></p></div><div class="dotb"><span>ĐỢT KT</span><b id="lDot"></b></div></div>
   <div class="body" id="lBody">
     <div class="stats" id="lStats"></div>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Tìm mã lỗi, vị trí, mô tả…" autocomplete="off"></div>
     <div class="chips" id="lChips"></div>
+    <div class="lbar" id="lBar"><span id="lCnt"></span><button id="btnFold"></button><button id="btnSel"><span class="rd3">✓</span><span id="btnSelT">Chọn tất cả</span></button></div>
     <div id="lItems"></div>
     <div style="height:70px"></div>
   </div>
   <div class="selbar" id="selBar" hidden>
-    <div class="sbt"><span id="selN">Đã chọn 0 lỗi</span><button class="sbph on" id="selPh"><span class="ck">✓</span>Kèm ảnh</button><button class="sball" id="selX">Bỏ chọn</button></div>
+    <div class="sbt"><button class="sbx" id="selX" aria-label="Bỏ chọn">×</button><span id="selN">Đã chọn 0 lỗi</span><button class="sbph on" id="selPh"><span class="ck">✓</span>Kèm ảnh</button></div>
     <div class="sbb"><button class="btn g" id="exXlsx">Xuất Excel</button><button class="btn r2" id="exPdf">Xuất PDF</button></div>
   </div>
   <button class="fab" id="btnNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ghi lỗi mới</button>
@@ -192,8 +204,7 @@ textarea.inp{overflow:hidden}
 
 <!-- 4. Tổng hợp -->
 <section class="scr" id="sSum" hidden>
-  <div class="top"><div class="t"><h1>Tổng hợp tồn tại</h1><p id="sDate"></p></div></div>
-  <div class="proj"><span>Công trình: <b id="sProj"></b></span><span>Đợt KT: <b id="sDot"></b></span></div>
+  <div class="top hd"><div class="t"><p class="ov">TỔNG HỢP TỒN TẠI</p><h1 id="sProj"></h1><p class="sub2" id="sDate"></p></div><div class="dotb"><span>ĐỢT KT</span><b id="sDot"></b></div></div>
   <div class="body" id="sBody"></div>
   <nav class="nav" data-tab="1"></nav>
 </section>
@@ -202,18 +213,28 @@ textarea.inp{overflow:hidden}
 <section class="scr" id="sProjS" hidden>
   <div class="top"><div class="t"><h1>Thông tin dự án</h1><p>Dùng cho mã lỗi và biên bản</p></div></div>
   <div class="body">
+    <div class="sec" style="border-radius:6px;margin-bottom:10px">Đầu biên bản</div>
     <div class="fld"><label>Đơn vị lập biên bản</label><input class="inp" id="pDonVi"></div>
-    <div class="fld"><label>Bộ phận</label><input class="inp" id="pBoPhan"></div>
-    <div class="fld"><label>Công trình / dự án</label><input class="inp" id="pCT"></div>
-    <div class="fld"><label>Địa điểm (dòng ngày tháng)</label><input class="inp" id="pDD"></div>
+    <div class="g2">
+      <div class="fld"><label>Ký hiệu số văn bản</label><input class="inp" id="pSo"></div>
+      <div class="fld"><label>Địa điểm (dòng ngày tháng)</label><input class="inp" id="pDD"></div>
+    </div>
+    <div class="fld"><label>Kính gửi</label><input class="inp" id="pKG"></div>
+    <div class="sec" style="border-radius:6px;margin-bottom:10px">Thông tin chung</div>
+    <div class="fld"><label>Dự án / Project</label><input class="inp" id="pCT"></div>
+    <div class="fld"><label>Gói thầu / Package</label><textarea class="inp" id="pGoi"></textarea></div>
+    <div class="fld"><label>Hợp đồng / Contract</label><input class="inp" id="pHD"></div>
+    <div class="fld"><label>Khu vực / Area (để trống = theo hạng mục)</label><input class="inp" id="pKV"></div>
     <div class="g2">
       <div class="fld"><label>Đợt kiểm tra</label><input class="inp" id="pDot"></div>
-      <div class="fld"><label>Người giám sát</label><input class="inp" id="pGS"></div>
+      <div class="fld"><label>Người kiểm tra</label><input class="inp" id="pGS"></div>
     </div>
+    <div class="fld"><label>Căn cứ / References</label><textarea class="inp" id="pCC"></textarea></div>
+    <div class="sec" style="border-radius:6px;margin-bottom:10px">Danh mục và chữ ký</div>
+    <input type="hidden" id="pBoPhan">
     <div class="fld"><label>Các hạng mục (cách nhau dấu phẩy)</label><input class="inp" id="pHM"></div>
     <div class="fld"><label>Nhóm tồn tại (cách nhau dấu phẩy)</label><textarea class="inp" id="pCN"></textarea></div>
     <div class="fld"><label>Đơn vị thực hiện (cách nhau dấu phẩy)</label><textarea class="inp" id="pDV"></textarea></div>
-    <div class="fld"><label>Thành phần biên bản</label><textarea class="inp" id="pTP"></textarea></div>
     <div class="fld"><label>Chữ ký (3 bên, cách nhau dấu phẩy)</label><input class="inp" id="pKy"></div>
     <div class="sec">Sao lưu dữ liệu</div>
     <div class="box" style="padding:10px">
@@ -235,13 +256,14 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.6 (11/12/2026)";
+const VER = "1.7 (12/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
   cog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l7 7-7 7M21 12H9a6 6 0 00-6 6"/></svg>',
@@ -285,11 +307,14 @@ QCVN 18:2021/BXD – Quy chuẩn kỹ thuật quốc gia về an toàn trong thi
 TCVN 5308:1991 – Quy phạm kỹ thuật an toàn trong xây dựng
 Nghị định 06/2021/NĐ-CP – Quản lý chất lượng, thi công xây dựng và bảo trì công trình xây dựng`;
 const CN_DEF = ["Kết cấu", "Kết cấu thép", "Nền móng", "Xây – trát – hoàn thiện", "Chống thấm", "Điện", "Cấp thoát nước", "PCCC", "An toàn lao động", "Vệ sinh môi trường", "Khác"];
-const DEF = { donVi: "BAN QLDA BÃI XÉP", boPhan: "TƯ VẤN GIÁM SÁT", ct: "Dự án Bãi Xép", dd: "Bãi Xép", dot: "Đợt 1", gs: "",
+const DEF = { donVi: "BAN QUẢN LÝ DỰ ÁN BÃI XÉP", boPhan: "TƯ VẤN GIÁM SÁT", ct: "Khu du lịch biển Bãi Xép", dd: "Bãi Xép", dot: "Đợt 1", gs: "",
+  so: "BBTT/GS-BQLDA", kg: "BĐH thi công HM08&09 [Nhà thầu Gia Tiến]", goi: "Thi công kết cấu và hoàn thiện thô HM08&09", hd: "08/2026/HĐXD/SV-GT, ngày 22.05.2026", kv: "",
+  cc: "Hợp đồng, quy chuẩn, tiêu chuẩn, hồ sơ thiết kế, chỉ dẫn kỹ thuật, biện pháp thi công và các tài liệu khác liên quan.",
   hm: ["HM08", "HM09"], cn: CN_DEF, dv: ["Nhà thầu thi công", "Nhà thầu M&E"],
   tc: TC_DEF, ai: "claude", tp: "Đại diện Ban QLDA; Tư vấn giám sát; Nhà thầu thi công; Nhà thầu M&E.", ky: ["ĐẠI DIỆN BAN QLDA", "TƯ VẤN GIÁM SÁT", "NHÀ THẦU THI CÔNG"] };
 let CFG;
 try { CFG = Object.assign({}, DEF, JSON.parse(localStorage.getItem("pl-cfg") || "{}")); } catch (e) { CFG = Object.assign({}, DEF); }
+if (CFG.donVi === "BAN QLDA BÃI XÉP") CFG.donVi = DEF.donVi; if (CFG.ct === "Dự án Bãi Xép") CFG.ct = DEF.ct;
 if (CFG.cn.join(",") === CN_OLD) CFG.cn = CN_DEF.slice();
 CFG.cn = CFG.cn.map(x => x === "Kết cấu BTCT" ? "Kết cấu" : x);
 const saveCfg = () => localStorage.setItem("pl-cfg", JSON.stringify(CFG));
@@ -445,8 +470,9 @@ function counts(arr) {
   arr.forEach(i => { c[i.status]++; if (isLate(i)) c.late++; }); return c;
 }
 function renderHeader() {
-  $("lSub").textContent = CFG.donVi.charAt(0) + CFG.donVi.slice(1).toLowerCase().replace(/qlda/i, "QLDA").replace(/bãi xép/i, "Bãi Xép") + (CFG.gs ? " · Giám sát: " + CFG.gs : "");
-  ["lProj", "sProj"].forEach(i => $(i).textContent = CFG.ct); ["lDot", "sDot"].forEach(i => $(i).textContent = CFG.dot);
+  $("lOrg").textContent = CFG.donVi;
+  $("lSub").textContent = "Danh mục tồn tại cần khắc phục";
+  ["lProj", "sProj"].forEach(i => $(i).textContent = CFG.ct); ["lDot", "sDot"].forEach(i => $(i).textContent = String(CFG.dot).replace(/^đợt\s*/i, ""));
 }
 async function renderList() {
   renderHeader();
@@ -461,6 +487,7 @@ async function renderList() {
     && (!q || [i.code, i.viTri, i.moTa, i.cn, i.dv, i.hm].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => (a.status === "nghiemthu") - (b.status === "nghiemthu") || (isLate(b) - isLate(a)) || (a.han || "9").localeCompare(b.han || "9") || b.created - a.created);
   const box = $("lItems");
+  $("lBar").hidden = true;
   if (!ITEMS.length) { box.innerHTML = '<div class="empty"><b>Chưa có tồn tại nào</b>Bấm “Ghi lỗi mới” để chụp ảnh và ghi nhận tồn tại đầu tiên.</div>'; return; }
   if (!arr.length) { box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; return; }
   const card = i => {
@@ -470,20 +497,28 @@ async function renderList() {
   const groups = {}; arr.forEach(i => (groups[i.cn || "Khác"] = groups[i.cn || "Khác"] || []).push(i));
   const keys = CFG.cn.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !CFG.cn.includes(k)));
   LISTED = arr.map(i => i.id);
+  const force = !!q;
+  $("lBar").hidden = false;
+  $("lCnt").textContent = keys.length + " nhóm · " + arr.length + " lỗi";
+  const allOpen = keys.every(k => OPEN.has(k));
+  $("btnFold").textContent = force ? "Đang tìm" : allOpen ? "Thu gọn" : "Mở hết"; $("btnFold").disabled = force;
+  $("btnFold").dataset.keys = JSON.stringify(keys);
   box.innerHTML = keys.map(k => {
-    const g = groups[k], late = g.filter(isLate).length, allOn = g.every(i => SEL.has(i.id));
-    return '<button class="gh' + (allOn ? " on" : "") + '" data-g="' + esc(k) + '"><span class="rd2">✓</span><b>' + esc(k) + "</b><span>" + g.length + " lỗi" + (late ? ' · <span class="late">' + late + " quá hạn</span>" : "") + '</span></button>' + g.map(card).join("");
+    const g = groups[k], late = g.filter(isLate).length, allOn = g.every(i => SEL.has(i.id)), op = force || OPEN.has(k);
+    return '<div class="gw"><div class="gh' + (allOn ? " on" : "") + (op ? " open" : "") + '" data-g="' + esc(k) + '" role="button"><span class="rd2" data-gs>✓</span><b>' + esc(k) + '</b>' + (late ? '<span class="late">' + late + " quá hạn</span>" : "") + '<span class="cnt">' + g.length + '</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>' + (op ? '<div class="gb">' + g.map(card).join("") + "</div>" : "") + "</div>";
   }).join("");
   updSel();
   box.querySelectorAll(".thumb[data-ph]").forEach(async t => { const id = t.dataset.ph; if (!id) return; const u = await photoURL(id); if (u) { t.style.backgroundImage = "url(" + u + ")"; t.innerHTML = ""; } });
 }
 let SEL = new Set(), LISTED = [], WITHPH = true;
+let OPEN; try { OPEN = new Set(JSON.parse(localStorage.getItem("pl-open") || "[]")); } catch (e) { OPEN = new Set(); }
+const saveOpen = () => localStorage.setItem("pl-open", JSON.stringify([...OPEN]));
 function updSel() {
   [...SEL].forEach(id => { if (!ITEMS.some(i => i.id === id)) SEL.delete(id); });
   const on = SEL.size > 0;
   $("selBar").hidden = !on; $("btnNew").hidden = on;
-  $("btnSel").hidden = !ITEMS.length;
-  $("btnSelT").textContent = LISTED.length && LISTED.every(id => SEL.has(id)) ? "Bỏ chọn" : "Chọn tất cả";
+  const allSel = LISTED.length && LISTED.every(id => SEL.has(id));
+  $("btnSelT").textContent = allSel ? "Bỏ chọn hết" : "Chọn tất cả"; $("btnSel").classList.toggle("on", !!allSel);
   $("selN").textContent = "Đã chọn " + SEL.size + " lỗi";
   $("selPh").classList.toggle("on", WITHPH);
   $("lBody").style.paddingBottom = on ? "130px" : "";
@@ -491,6 +526,7 @@ function updSel() {
 function clearSel() { SEL.clear(); renderList(); }
 $("btnSel").onclick = () => { const all = LISTED.length && LISTED.every(id => SEL.has(id)); LISTED.forEach(id => all ? SEL.delete(id) : SEL.add(id)); renderList(); };
 $("selX").onclick = clearSel;
+$("btnFold").onclick = () => { const keys = JSON.parse($("btnFold").dataset.keys || "[]"); const all = keys.every(k => OPEN.has(k)); keys.forEach(k => all ? OPEN.delete(k) : OPEN.add(k)); saveOpen(); renderList(); };
 $("selPh").onclick = () => { WITHPH = !WITHPH; updSel(); };
 $("exXlsx").onclick = () => doExport("xlsx");
 $("exPdf").onclick = () => doExport("pdf");
@@ -499,7 +535,12 @@ $("lChips").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { F[
 $("q").oninput = e => { F.q = e.target.value; renderList(); };
 $("lItems").onclick = e => {
   const g = e.target.closest("[data-g]");
-  if (g) { const ids = ITEMS.filter(i => LISTED.includes(i.id) && (i.cn || "Khác") === g.dataset.g).map(i => i.id); const all = ids.every(id => SEL.has(id)); ids.forEach(id => all ? SEL.delete(id) : SEL.add(id)); renderList(); return; }
+  if (g) {
+    const k = g.dataset.g;
+    if (e.target.closest("[data-gs]")) { const ids = ITEMS.filter(i => LISTED.includes(i.id) && (i.cn || "Khác") === k).map(i => i.id); const all = ids.every(id => SEL.has(id)); ids.forEach(id => all ? SEL.delete(id) : SEL.add(id)); if (!all) OPEN.add(k); }
+    else if (!F.q.trim()) { OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); }
+    saveOpen(); renderList(); return;
+  }
   const b = e.target.closest("[data-id]"); if (!b) return;
   if (LP.fired) { LP.fired = false; if (Date.now() - LP.at < 800) return; }
   if (SEL.size) { const id = b.dataset.id; SEL.has(id) ? SEL.delete(id) : SEL.add(id); renderList(); return; }
@@ -814,6 +855,7 @@ async function loadFonts() {
   return FONTS;
 }
 async function buildPdf(arr) {
+  const HD = bbHead(arr);
   const F = await loadFonts();
   const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   [["n", "normal", "R"], ["b", "bold", "B"], ["i", "italic", "I"]].forEach(([k, st, f]) => { doc.addFileToVFS("LS-" + f + ".ttf", F[k]); doc.addFont("LS-" + f + ".ttf", "LS", st); });
@@ -822,19 +864,21 @@ async function buildPdf(arr) {
   const txt = (t, x, y, o) => { doc.setFont("LS", (o && o.st) || "normal"); doc.setFontSize((o && o.sz) || 12); if (o && o.col) doc.setTextColor(...o.col); else doc.setTextColor(0); doc.text(N(t), x, y, { align: (o && o.al) || "left" }); };
   const under = (t, x, y, sz) => { doc.setFontSize(sz || 12); const w = doc.getTextWidth(N(t)); doc.setLineWidth(0.3); doc.setDrawColor(0); doc.line(x - w / 2, y + 1, x + w / 2, y + 1); };
   const cL = M + 48, cR = W - M - 80;
-  txt(CFG.donVi, cL, 16, { st: "bold", al: "center" });
-  txt(CFG.boPhan, cL, 22, { al: "center" }); doc.setFont("LS", "normal"); under(CFG.boPhan, cL, 22);
+  txt(CFG.donVi, cL, 16, { st: "bold", al: "center" }); doc.setFont("LS", "bold"); under(CFG.donVi, cL, 16);
+  txt(HD.so, cL, 22, { al: "center" });
   txt("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", cR, 16, { st: "bold", al: "center" });
   txt("Độc lập – Tự do – Hạnh phúc", cR, 22, { st: "bold", al: "center" }); doc.setFont("LS", "bold"); under("Độc lập – Tự do – Hạnh phúc", cR, 22);
-  const t = new Date();
-  txt(CFG.dd + ", ngày " + pad(t.getDate()) + " tháng " + pad(t.getMonth() + 1) + " năm " + t.getFullYear(), W - M, 31, { st: "italic", al: "right" });
-  txt("BIÊN BẢN KIỂM TRA TỒN TẠI", W / 2, 41, { st: "bold", sz: 15, al: "center" });
-  txt("(Danh mục công việc cần khắc phục trước nghiệm thu – " + CFG.dot + ")", W / 2, 47, { st: "italic", al: "center" });
-  let y = 56;
-  [["Công trình: ", CFG.ct], ["Hạng mục: ", [...new Set(arr.map(i => i.hm))].join(", ")], ["Thành phần: ", CFG.tp]].forEach(([k, v]) => {
-    doc.setFont("LS", "bold"); doc.setFontSize(12); doc.text(N(k), M, y); const w = doc.getTextWidth(N(k));
-    doc.setFont("LS", "normal"); const lines = doc.splitTextToSize(N(v), W - 2 * M - w); doc.text(lines, M + w, y); y += 6 * lines.length;
+  txt(HD.date, cR, 29, { st: "italic", al: "center" });
+  txt(HD.title, W / 2, 40, { st: "bold", sz: 16, al: "center" });
+  txt(HD.en, W / 2, 46, { st: "bold", sz: 12, al: "center" });
+  txt("Kính gửi: " + CFG.kg, M, 55, { st: "bold" });
+  doc.autoTable({
+    startY: 59, head: [[{ content: N("Thông tin chung / General information"), colSpan: 4 }]], body: HD.info.map(r => r.map(N)), theme: "grid", margin: { left: M, right: M },
+    styles: { font: "LS", fontSize: 11, textColor: 0, lineColor: [169, 183, 198], lineWidth: 0.2, valign: "top", cellPadding: 1.8 },
+    headStyles: { fillColor: [29, 73, 113], textColor: 255, fontStyle: "bold", halign: "left" },
+    columnStyles: { 0: { cellWidth: 42, fillColor: [238, 241, 245] }, 1: { cellWidth: 92 }, 2: { cellWidth: 62, fillColor: [238, 241, 245] }, 3: { cellWidth: "auto" } }
   });
+  let y = doc.lastAutoTable.finalY + 6;
   const body = arr.map((i, k) => { const d = dueText(i); return [k + 1, i.code, i.hm, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), ST[i.status] + (d.late ? "\n(" + d.t + ")" : "")].map(N); });
   doc.autoTable({
     startY: y + 2, head: [["TT", "Mã", "Hạng mục", "Vị trí", "Nội dung tồn tại", "Mức độ", "Yêu cầu khắc phục", "Đơn vị thực hiện", "Hạn xử lý", "Tình trạng"].map(N)], body,
@@ -856,27 +900,60 @@ async function buildPdf(arr) {
   // phụ lục ảnh
   const withPh = arr.filter(i => (i.before && i.before.length) || (i.after && i.after.length));
   if (X.photos && withPh.length) {
-    const PW = 210, PM = 15, IW = 86, IH = 64;
+    const PW = 210, PH = 297, PM = 14, BW = PW - 2 * PM, GAP = 6, FW = (BW - 8 - GAP) / 2, FH = FW * 0.78;
+    const NAV = [29, 73, 113], LINE = [169, 183, 198];
+    const pages = Math.ceil(withPh.length / 2), first = doc.getNumberOfPages() + 1;
+    const pageHead = n => {
+      doc.addPage("a4", "portrait");
+      txt("PHỤ LỤC HÌNH ẢNH TỒN TẠI", PM, 16, { st: "bold", sz: 14, col: NAV });
+      txt("Photo Appendix – Outstanding Defects", PM, 21.5, { st: "italic", sz: 10, col: [90, 105, 120] });
+      txt(HD.so, PW - PM, 16, { sz: 10, al: "right", col: [90, 105, 120] });
+      txt(CFG.ct + " · " + CFG.dot, PW - PM, 21.5, { sz: 10, al: "right", col: [90, 105, 120] });
+      doc.setDrawColor(201, 162, 39); doc.setLineWidth(0.8); doc.line(PM, 24.5, PW - PM, 24.5);
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(PM, PH - 12, PW - PM, PH - 12);
+      txt("Kèm theo Biên bản kiểm tra tồn tại " + HD.so.replace(/^Số: /, "số ") + " ngày " + dmy(today()), PM, PH - 7.5, { st: "italic", sz: 9, col: [107, 124, 144] });
+      txt("Trang " + (n + 1) + "/" + pages, PW - PM, PH - 7.5, { sz: 9, al: "right", col: [107, 124, 144] });
+      return 30;
+    };
     let py = 0;
     for (const [k, i] of withPh.entries()) {
-      if (k % 3 === 0) {
-        doc.addPage("a4", "portrait"); py = 15;
-        if (k === 0) { doc.setFillColor(29, 73, 113); doc.rect(PM, py, PW - 2 * PM, 10, "F"); txt("PHỤ LỤC HÌNH ẢNH TỒN TẠI", PW / 2, py + 7, { st: "bold", sz: 13, al: "center", col: [255, 255, 255] }); txt(CFG.ct + " – " + CFG.dot, PW / 2, py + 15, { st: "italic", sz: 11, al: "center" }); py += 21; }
+      if (k % 2 === 0) py = pageHead(k / 2);
+      const no = arr.indexOf(i) + 1, x0 = PM;
+      // thanh tiêu đề
+      doc.setFillColor(...NAV); doc.rect(x0, py, BW, 7.5, "F");
+      txt("TỒN TẠI SỐ " + no + "   ·   " + i.code, x0 + 3, py + 5.2, { st: "bold", sz: 10.5, col: [255, 255, 255] });
+      const stc = i.status === "nghiemthu" ? [167, 243, 196] : i.status === "dasua" ? [255, 214, 140] : [255, 180, 171];
+      txt((i.mucDo ? i.mucDo + "  ·  " : "") + ST[i.status], x0 + BW - 3, py + 5.2, { st: "bold", sz: 9.5, al: "right", col: stc });
+      // thông tin
+      doc.setFont("LS", "normal"); doc.setFontSize(10);
+      const lab = (l, v, x, y, w) => { doc.setFont("LS", "bold"); doc.setTextColor(90, 105, 120); doc.text(N(l), x, y); const lw = doc.getTextWidth(N(l)) + 1.5; doc.setFont("LS", "normal"); doc.setTextColor(0); const ls = doc.splitTextToSize(N(v || "—"), w - lw); doc.text(ls[0] + (ls.length > 1 ? "…" : ""), x + lw, y); };
+      const iy = py + 7.5;
+      doc.setFillColor(244, 246, 249); doc.rect(x0, iy, BW, 15, "F");
+      lab("Vị trí:", i.viTri, x0 + 3, iy + 5.5, BW * 0.52); lab("Hạng mục:", i.hm, x0 + BW * 0.56, iy + 5.5, BW * 0.2); lab("Hạn xử lý:", dmy(i.han), x0 + BW * 0.76, iy + 5.5, BW * 0.24);
+      lab("Nội dung:", i.moTa, x0 + 3, iy + 11.5, BW - 6);
+      // khung ảnh
+      const fy = iy + 15 + 4;
+      for (const [n, ids, lb, col] of [[0, i.before, "a. Trước khắc phục", [180, 35, 24]], [1, i.after, "b. Sau khắc phục", [10, 122, 61]]]) {
+        const fx = x0 + 4 + n * (FW + GAP), id = ids && ids[0];
+        doc.setFillColor(242, 244, 247); doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.rect(fx, fy, FW, FH, "FD");
+        if (id) {
+          const blob = await getPhoto(id);
+          if (blob) {
+            const dims = await new Promise(res => { const im = new Image(); im.onload = () => res([im.width, im.height]); im.onerror = () => res([4, 3]); im.src = URL.createObjectURL(blob); });
+            let w = FW - 1, h = w * dims[1] / dims[0]; if (h > FH - 1) { h = FH - 1; w = h * dims[0] / dims[1]; }
+            doc.addImage("data:image/jpeg;base64," + await b64(blob), "JPEG", fx + (FW - w) / 2, fy + (FH - h) / 2, w, h);
+          }
+        } else {
+          doc.setDrawColor(190, 200, 212); doc.setLineDashPattern([1.5, 1.5], 0); doc.rect(fx + 4, fy + 4, FW - 8, FH - 8); doc.setLineDashPattern([], 0);
+          txt(n ? "Chưa có ảnh sau khắc phục" : "Chưa có ảnh", fx + FW / 2, fy + FH / 2 + 1, { st: "italic", sz: 10, al: "center", col: [130, 145, 160] });
+        }
+        doc.setFillColor(...col); doc.rect(fx, fy + FH + 2.2, 1.2, 4.2, "F");
+        txt("Hình " + no + lb, fx + 3, fy + FH + 5.5, { st: "bold", sz: 9.5, col });
+        if (id && photoTime(id)) txt("Chụp " + photoTime(id), fx + FW, fy + FH + 5.5, { st: "italic", sz: 9, al: "right", col: [107, 124, 144] });
       }
-      doc.setFillColor(238, 241, 245); doc.setFont("LS", "bold"); doc.setFontSize(11);
-      const head = doc.splitTextToSize(N((arr.indexOf(i) + 1) + ". " + i.code + " – " + i.viTri + ": " + i.moTa), PW - 2 * PM - 4);
-      doc.rect(PM, py, PW - 2 * PM, 5.2 * head.length + 3, "F"); doc.setTextColor(29, 73, 113); doc.text(head, PM + 2, py + 5); py += 5.2 * head.length + 6;
-      txt("Trước khắc phục", PM + IW / 2, py, { st: "bold", sz: 11, al: "center", col: [180, 35, 24] });
-      txt("Sau khắc phục", PW - PM - IW / 2, py, { st: "bold", sz: 11, al: "center", col: [10, 122, 61] }); py += 2.5;
-      for (const [x0, ids] of [[PM, i.before], [PW - PM - IW, i.after]]) {
-        const id = ids && ids[0];
-        if (!id) { txt("(Chưa có ảnh)", x0 + IW / 2, py + IH / 2, { st: "italic", sz: 11, al: "center", col: [107, 124, 144] }); continue; }
-        const blob = await getPhoto(id); if (!blob) continue;
-        const dims = await new Promise(res => { const im = new Image(); im.onload = () => res([im.width, im.height]); im.onerror = () => res([4, 3]); im.src = URL.createObjectURL(blob); });
-        let w = IW, h = w * dims[1] / dims[0]; if (h > IH) { h = IH; w = h * dims[0] / dims[1]; }
-        doc.addImage("data:image/jpeg;base64," + await b64(blob), "JPEG", x0 + (IW - w) / 2, py, w, h);
-      }
-      py += IH + 8;
+      // viền khối
+      const bh = fy + FH + 9 - py; doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.rect(x0, py, BW, bh);
+      py += bh + 10;
     }
   }
   return doc.output("blob");
@@ -886,7 +963,7 @@ async function buildPdf(arr) {
 let X = { scope: "open", hm: "all", photos: true, last: null };
 function renderSum() {
   renderHeader();
-  $("sDate").textContent = "Số liệu đến " + dmy(today());
+  $("sDate").textContent = "Số liệu đến ngày " + dmy(today());
   const c = counts(ITEMS), tot = c.all || 1, R = 36, C = 2 * Math.PI * R;
   let off = 0; const seg = (v, col) => { const s = '<circle cx="45" cy="45" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="13" stroke-dasharray="' + (v / tot * C) + " " + C + '" stroke-dashoffset="' + (-off / tot * C) + '" transform="rotate(-90 45 45)"/>'; off += v; return s; };
   const pct = c.all ? Math.round(c.nghiemthu / c.all * 100) : 0;
@@ -904,9 +981,10 @@ function renderSum() {
     '';
 }
 function selItems() {
+  const MR = { "Nghiêm trọng": 0, "Trung bình": 1, "Nhẹ": 2 }, mr = i => i.mucDo in MR ? MR[i.mucDo] : 3;
   return ITEMS.filter(i => SEL.has(i.id)).sort((a, b) => {
     const ka = CFG.cn.indexOf(a.cn), kb = CFG.cn.indexOf(b.cn);
-    return (ka < 0 ? 99 : ka) - (kb < 0 ? 99 : kb) || a.code.localeCompare(b.code);
+    return mr(a) - mr(b) || (ka < 0 ? 99 : ka) - (kb < 0 ? 99 : kb) || a.code.localeCompare(b.code);
   });
 }
 async function doExport(kind) {
@@ -959,6 +1037,19 @@ async function outFile(mode, f) {
   } catch (e) { set(e && e.name === "AbortError" ? "Đã hủy" : "Lỗi: " + (e && e.message || e)); }
 }
 
+const photoTime = id => { const t = new Date(parseInt(String(id).slice(0, -5), 36)); return isNaN(t) || t.getFullYear() < 2020 ? "" : pad(t.getHours()) + ":" + pad(t.getMinutes()) + " " + dmy(iso(t)); };
+// ---------- đầu biên bản ----------
+function bbHead(arr) {
+  const t = new Date(), hms = [...new Set(arr.map(i => i.hm))].join(", ");
+  return {
+    so: "Số: " + String(t.getFullYear()).slice(2) + pad(t.getMonth() + 1) + pad(t.getDate()) + (CFG.so ? "/" + CFG.so : ""),
+    date: CFG.dd + ", ngày " + pad(t.getDate()) + " tháng " + pad(t.getMonth() + 1) + " năm " + t.getFullYear(),
+    title: "BIÊN BẢN KIỂM TRA TỒN TẠI", en: "Punch List – Outstanding Defects Inspection Record",
+    info: [["Dự án / Project", CFG.ct, "Gói thầu / Package", CFG.goi], ["Hạng mục / Section", hms, "Hợp đồng / Contract", CFG.hd],
+      ["Khu vực / Area", CFG.kv || hms, "Đợt kiểm tra / Inspection round", CFG.dot + " – " + dmy(today())], ["Căn cứ / References", CFG.cc, "Người kiểm tra / Inspector", CFG.gs]]
+  };
+}
+
 // ---------- excel ----------
 async function buildXlsx(arr) {
   const wb = new ExcelJS.Workbook(); wb.creator = "Punch list"; wb.created = new Date();
@@ -969,18 +1060,23 @@ async function buildXlsx(arr) {
   ws.columns = W.map(w => ({ width: w }));
   const N = W.length, L = c => String.fromCharCode(64 + c);
   const put = (r, c1, c2, v, o) => { if (c2 > c1) ws.mergeCells(r, c1, r, c2); const cell = ws.getCell(r, c1); cell.value = v; cell.font = Object.assign({ name: TNR, size: 12 }, o && o.font); cell.alignment = Object.assign({ vertical: "middle", horizontal: "center", wrapText: true }, o && o.al); return cell; };
-  put(1, 1, 4, CFG.donVi, { font: { bold: true } });
+  const HD = bbHead(arr), GREY = "FFEEF1F5", lthin = { style: "thin", color: { argb: "FFA9B7C6" } }, LB = { top: lthin, left: lthin, bottom: lthin, right: lthin };
+  put(1, 1, 4, CFG.donVi, { font: { bold: true, underline: true } });
   put(1, 5, N, "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", { font: { bold: true } });
-  put(2, 1, 4, CFG.boPhan, { font: { underline: true } });
+  put(2, 1, 4, HD.so);
   put(2, 5, N, "Độc lập – Tự do – Hạnh phúc", { font: { bold: true, underline: true } });
-  const t = new Date();
-  put(4, 5, N, CFG.dd + ", ngày " + pad(t.getDate()) + " tháng " + pad(t.getMonth() + 1) + " năm " + t.getFullYear(), { font: { italic: true }, al: { horizontal: "right" } });
-  put(6, 1, N, "BIÊN BẢN KIỂM TRA TỒN TẠI", { font: { bold: true, size: 15 } }); ws.getRow(6).height = 24;
-  put(7, 1, N, "(Danh mục công việc cần khắc phục trước nghiệm thu – " + CFG.dot + ")", { font: { italic: true } });
-  const hms = [...new Set(arr.map(i => i.hm))].join(", ");
-  const info = [["Công trình: ", CFG.ct], ["Hạng mục: ", hms], ["Thành phần: ", CFG.tp]];
-  let r = 9;
-  info.forEach(([k, v]) => { const c = put(r, 1, N, { richText: [{ text: k, font: { name: TNR, size: 12, bold: true } }, { text: v, font: { name: TNR, size: 12 } }] }, { al: { horizontal: "left" } }); ws.getRow(r).height = 18; r++; });
+  put(3, 5, N, HD.date, { font: { italic: true } });
+  put(5, 1, N, HD.title, { font: { bold: true, size: 16 } }); ws.getRow(5).height = 24;
+  put(6, 1, N, HD.en, { font: { bold: true, italic: true, size: 12 } });
+  put(8, 1, N, { richText: [{ text: "Kính gửi: ", font: { name: TNR, size: 12, bold: true } }, { text: CFG.kg, font: { name: TNR, size: 12, bold: true } }] }, { al: { horizontal: "left" } });
+  let r = 10;
+  const bar = put(r, 1, N, "Thông tin chung / General information", { font: { bold: true, color: { argb: "FFFFFFFF" } }, al: { horizontal: "left", indent: 1 } });
+  bar.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } }; ws.getRow(r).height = 20; r++;
+  const SP = [[1, 3], [4, 5], [6, 7], [8, N]], SW = [25, 45, 41, 43];
+  HD.info.forEach(v => {
+    v.forEach((x, k) => { const c = put(r, SP[k][0], SP[k][1], x || "", { al: { horizontal: "left", vertical: "top", indent: 1 } }); if (k % 2 === 0) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GREY } }; for (let cc = SP[k][0]; cc <= SP[k][1]; cc++) ws.getCell(r, cc).border = LB; });
+    ws.getRow(r).height = Math.max(20, Math.max(...v.map((x, k) => Math.ceil(String(x || "").length / (SW[k] * 1.0)) || 1)) * 16 + 4); r++;
+  });
   r++;
   const H = ["TT", "Mã", "Hạng mục", "Vị trí", "Nội dung tồn tại", "Mức độ", "Yêu cầu khắc phục", "Đơn vị thực hiện", "Hạn xử lý", "Tình trạng"];
   const hr = ws.getRow(r); hr.height = 32;
@@ -1004,48 +1100,76 @@ async function buildXlsx(arr) {
   const spans = [[1, 3], [4, 6], [7, N]];
   spans.forEach((s, k) => { put(r, s[0], s[1], ky[k], { font: { bold: true } }); put(r + 1, s[0], s[1], ky[k] ? "(Ký, ghi rõ họ tên)" : "", { font: { italic: true, size: 11 } }); });
   if (CFG.gs) { const gi = CFG.ky.findIndex(k => /giám sát/i.test(k)); if (gi >= 0 && gi < 3) put(r + 6, spans[gi][0], spans[gi][1], CFG.gs, { font: { bold: true } }); }
-  // phụ lục ảnh
-  const withPh = arr.filter(i => (i.before && i.before.length) || (i.after && i.after.length));
-  if (X.photos && withPh.length) {
-    const ps = wb.addWorksheet("Phụ lục ảnh", { pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.5, right: 0.5, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 }, horizontalCentered: true }, views: [{ showGridLines: false }] });
-    ps.columns = [{ width: 46 }, { width: 2 }, { width: 46 }];
-    const pp = (rr, c1, c2, v, o) => { if (c2 > c1) ps.mergeCells(rr, c1, rr, c2); const c = ps.getCell(rr, c1); c.value = v; c.font = Object.assign({ name: TNR, size: 12 }, o && o.font); c.alignment = Object.assign({ vertical: "middle", horizontal: "center", wrapText: true }, o && o.al); if (o && o.fill) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: o.fill } }; return c; };
-    pp(1, 1, 3, "PHỤ LỤC HÌNH ẢNH TỒN TẠI", { font: { bold: true, size: 14, color: { argb: "FFFFFFFF" } }, fill: NAVY }); ps.getRow(1).height = 26;
-    pp(2, 1, 3, CFG.ct + " – " + CFG.dot, { font: { italic: true } });
-    let rr = 4;
-    const IMG_H = 220, ROWS = 11, RH = IMG_H / ROWS * 0.75; // points per row
-    for (const [k, i] of withPh.entries()) {
-      pp(rr, 1, 3, (arr.indexOf(i) + 1) + ". " + i.code + " – " + i.viTri + ": " + i.moTa, { font: { bold: true, color: { argb: NAVY } }, al: { horizontal: "left" }, fill: "FFEEF1F5" });
-      ps.getRow(rr).height = Math.max(20, Math.ceil((i.code + i.viTri + i.moTa).length / 80) * 16 + 4); rr++;
-      pp(rr, 1, 1, "Trước khắc phục", { font: { bold: true, color: { argb: "FFB42318" } } }); pp(rr, 3, 3, "Sau khắc phục", { font: { bold: true, color: { argb: "FF0A7A3D" } } }); rr++;
-      for (let q = 0; q < ROWS; q++) ps.getRow(rr + q).height = RH;
-      for (const [col, ids] of [[0, i.before], [2, i.after]]) {
-        const id = ids && ids[0];
-        if (!id) { pp(rr, col + 1, col + 1, "(Chưa có ảnh)", { font: { italic: true, color: { argb: "FF6B7C90" } } }); continue; }
-        const blob = await getPhoto(id); if (!blob) continue;
-        const dims = await new Promise(res => { const im = new Image(); im.onload = () => res([im.width, im.height]); im.onerror = () => res([4, 3]); im.src = URL.createObjectURL(blob); });
-        const maxW = 46 * 7.2, maxH = IMG_H; let w = maxW, h = w * dims[1] / dims[0]; if (h > maxH) { h = maxH; w = h * dims[0] / dims[1]; }
-        const imgId = wb.addImage({ base64: await b64(blob), extension: "jpeg" });
-        ps.addImage(imgId, { tl: { col: col + (maxW - w) / 2 / (46 * 7.2), row: rr - 1 + 0.05 }, ext: { width: w, height: h }, editAs: "oneCell" });
-      }
-      rr += ROWS + 1;
-      if (k % 3 === 2 && k < withPh.length - 1) ps.getRow(rr - 1).addPageBreak();
-    }
-  }
+  await addPhotoSheet(wb, arr);
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+
+async function addPhotoSheet(wb, arr) {
+  const TNR = "Times New Roman", NAVY = "FF1D4971", GREY = "FF6B7C90", HD = bbHead(arr);
+  const withPh = arr.filter(i => (i.before && i.before.length) || (i.after && i.after.length));
+  if (!X.photos || !withPh.length) return;
+  const ps = wb.addWorksheet("Phụ lục ảnh", { pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.5, right: 0.5, top: 0.5, bottom: 0.6, header: 0.2, footer: 0.25 }, horizontalCentered: true }, views: [{ showGridLines: false }],
+    headerFooter: { oddFooter: "&L&\"Times New Roman,Italic\"&9Kèm theo Biên bản kiểm tra tồn tại " + HD.so.replace(/^Số: /, "số ") + " ngày " + dmy(today()) + "&R&\"Times New Roman\"&9Trang &P/&N" } });
+  // cột: lề | khung trước | khe | khung sau | lề
+  ps.columns = [{ width: 1.5 }, { width: 22 }, { width: 22 }, { width: 2 }, { width: 22 }, { width: 22 }, { width: 1.5 }];
+  const C1 = 1, C2 = 7, FC = [[2, 3], [5, 6]];
+  const thin = c => ({ style: "thin", color: { argb: c || "FFA9B7C6" } });
+  const cell = (r, a, b, v, o) => { if (b > a) ps.mergeCells(r, a, r, b); const c = ps.getCell(r, a); c.value = v; c.font = Object.assign({ name: TNR, size: 11 }, o && o.font); c.alignment = Object.assign({ vertical: "middle", horizontal: "left", wrapText: true }, o && o.al); if (o && o.fill) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: o.fill } }; return c; };
+  const box = (r1, r2, a, b, col) => { for (let r = r1; r <= r2; r++) for (let c = a; c <= b; c++) { const bd = {}; if (r === r1) bd.top = thin(col); if (r === r2) bd.bottom = thin(col); if (c === a) bd.left = thin(col); if (c === b) bd.right = thin(col); ps.getCell(r, c).border = Object.assign({}, ps.getCell(r, c).border, bd); } };
+  const fill = (r1, r2, a, b, argb) => { for (let r = r1; r <= r2; r++) for (let c = a; c <= b; c++) ps.getCell(r, c).fill = { type: "pattern", pattern: "solid", fgColor: { argb } }; };
+  const FWPX = 44 * 7.3, IMG_H = 235, ROWS = 12, RH = IMG_H / ROWS * 0.75;
+  let r = 1;
+  for (const [k, i] of withPh.entries()) {
+    if (k % 2 === 0) {
+      if (k) ps.getRow(r - 1).addPageBreak();
+      cell(r, C1, 4, "PHỤ LỤC HÌNH ẢNH TỒN TẠI", { font: { bold: true, size: 14, color: { argb: NAVY } } }); cell(r, 5, C2, HD.so, { font: { size: 10, color: { argb: GREY } }, al: { horizontal: "right" } }); ps.getRow(r).height = 22; r++;
+      cell(r, C1, 4, "Photo Appendix – Outstanding Defects", { font: { italic: true, size: 10, color: { argb: GREY } } }); cell(r, 5, C2, CFG.ct + " · " + CFG.dot, { font: { size: 10, color: { argb: GREY } }, al: { horizontal: "right" } });
+      for (let c = C1; c <= C2; c++) ps.getCell(r, c).border = { bottom: { style: "medium", color: { argb: "FFC9A227" } } };
+      r += 2;
+    }
+    const no = arr.indexOf(i) + 1, top = r;
+    cell(r, C1, 4, "TỒN TẠI SỐ " + no + "   ·   " + i.code, { font: { bold: true, color: { argb: "FFFFFFFF" } }, fill: NAVY, al: { indent: 1 } });
+    cell(r, 5, C2, (i.mucDo ? i.mucDo + "  ·  " : "") + ST[i.status], { font: { bold: true, size: 10, color: { argb: i.status === "nghiemthu" ? "FFA7F3C4" : i.status === "dasua" ? "FFFFD68C" : "FFFFB4AB" } }, fill: NAVY, al: { horizontal: "right", indent: 1 } });
+    ps.getRow(r).height = 21; r++;
+    const rt = (l, v) => ({ richText: [{ text: l + " ", font: { name: TNR, size: 10.5, bold: true, color: { argb: GREY } } }, { text: v || "—", font: { name: TNR, size: 10.5 } }] });
+    cell(r, C1, 3, rt("Vị trí:", i.viTri), { fill: "FFF4F6F9", al: { indent: 1 } }); cell(r, 4, 5, rt("Hạng mục:", i.hm), { fill: "FFF4F6F9" }); cell(r, 6, C2, rt("Hạn xử lý:", dmy(i.han)), { fill: "FFF4F6F9" });
+    ps.getRow(r).height = Math.max(18, Math.ceil(String(i.viTri).length / 40) * 14 + 4); r++;
+    cell(r, C1, C2, rt("Nội dung:", i.moTa), { fill: "FFF4F6F9", al: { indent: 1 } }); ps.getRow(r).height = Math.max(18, Math.ceil(String(i.moTa).length / 95) * 14 + 4); r++;
+    ps.getRow(r).height = 6; r++;
+    for (let q = 0; q < ROWS; q++) ps.getRow(r + q).height = RH;
+    for (const [n, ids] of [[0, i.before], [1, i.after]]) {
+      const [a, b] = FC[n], id = ids && ids[0];
+      fill(r, r + ROWS - 1, a, b, "FFF2F4F7"); box(r, r + ROWS - 1, a, b);
+      if (!id) { ps.mergeCells(r, a, r + ROWS - 1, b); box(r, r + ROWS - 1, a, b); const c = ps.getCell(r, a); c.value = n ? "Chưa có ảnh sau khắc phục" : "Chưa có ảnh"; c.font = { name: TNR, size: 10, italic: true, color: { argb: "FF8291A0" } }; c.alignment = { vertical: "middle", horizontal: "center" }; continue; }
+      const blob = await getPhoto(id); if (!blob) continue;
+      const dims = await new Promise(res => { const im = new Image(); im.onload = () => res([im.width, im.height]); im.onerror = () => res([4, 3]); im.src = URL.createObjectURL(blob); });
+      let w = FWPX - 4, h = w * dims[1] / dims[0]; if (h > IMG_H - 4) { h = IMG_H - 4; w = h * dims[0] / dims[1]; }
+      const imgId = wb.addImage({ base64: await b64(blob), extension: "jpeg" });
+      ps.addImage(imgId, { tl: { col: a - 1 + (FWPX - w) / 2 / (FWPX / 2), row: r - 1 + (IMG_H - h) / 2 / (IMG_H / ROWS) }, ext: { width: w, height: h }, editAs: "oneCell" });
+    }
+    r += ROWS;
+    for (const [n, ids, lb, col] of [[0, i.before, "a. Trước khắc phục", "FFB42318"], [1, i.after, "b. Sau khắc phục", "FF0A7A3D"]]) {
+      const [a, b] = FC[n], id = ids && ids[0];
+      cell(r, a, a, "Hình " + no + lb, { font: { bold: true, size: 10, color: { argb: col } }, al: { indent: 1, wrapText: false } }); ps.getCell(r, a).border = { left: { style: "thick", color: { argb: col } } };
+      cell(r, b, b, id && photoTime(id) ? "Chụp " + photoTime(id) : "", { font: { italic: true, size: 9.5, color: { argb: GREY } }, al: { horizontal: "right" } });
+    }
+    ps.getRow(r).height = 18; r++;
+    ps.getRow(r).height = 4;
+    box(top, r, C1, C2); r += 2;
+  }
 }
 
 // ---------- project settings ----------
 function renderProj() {
   $("pDonVi").value = CFG.donVi; $("pBoPhan").value = CFG.boPhan; $("pCT").value = CFG.ct; $("pDD").value = CFG.dd; $("pDot").value = CFG.dot; $("pGS").value = CFG.gs;
-  $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pTP").value = CFG.tp; setTimeout(growAll, 0); $("pKy").value = CFG.ky.join(", ");
+  $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pSo").value = CFG.so; $("pKG").value = CFG.kg; $("pGoi").value = CFG.goi; $("pHD").value = CFG.hd; $("pKV").value = CFG.kv; $("pCC").value = CFG.cc; setTimeout(growAll, 0); $("pKy").value = CFG.ky.join(", ");
   $("pVer").textContent = "Punch list " + VER + " · " + ITEMS.length + " tồn tại lưu trên máy";
 }
 const splitL = s => s.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
 $("pSave").onclick = () => {
   const n = { donVi: $("pDonVi").value.trim() || DEF.donVi, boPhan: $("pBoPhan").value.trim(), ct: $("pCT").value.trim() || DEF.ct, dd: $("pDD").value.trim() || DEF.dd, dot: $("pDot").value.trim() || DEF.dot, gs: $("pGS").value.trim(),
-    hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: $("pTP").value.trim(), ky: splitL($("pKy").value), ai: CFG.ai };
+    hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: CFG.tp, so: $("pSo").value.trim(), kg: $("pKG").value.trim(), goi: $("pGoi").value.trim(), hd: $("pHD").value.trim(), kv: $("pKV").value.trim(), cc: $("pCC").value.trim(), ky: splitL($("pKy").value), ai: CFG.ai };
   if (!n.hm.length) n.hm = DEF.hm.slice(); if (!n.cn.length) n.cn = DEF.cn.slice(); if (!n.dv.length) n.dv = DEF.dv.slice(); if (!n.ky.length) n.ky = DEF.ky.slice();
   CFG = n; saveCfg(); renderProj(); toast("Đã lưu thông tin dự án");
 };
