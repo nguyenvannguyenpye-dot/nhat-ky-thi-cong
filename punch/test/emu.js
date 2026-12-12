@@ -74,6 +74,7 @@ const addPhoto = (btn, color) => `
   check("Có Capacitor native + plugin Share/Filesystem/Ai", await ev(`return !!(Capacitor.isNativePlatform() && Capacitor.Plugins.Share && Capacitor.Plugins.Filesystem && (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")))`));
   const vf = await ev(`return [PL.voiceFix("dầm trục A gạch B xẹt 1 gạch 2"), PL.voiceFix("dầm trục a gạch bê xẹt một gạch hai bị nứt"), PL.voiceFix("hạn 14/12 xong")]`);
   check("Giọng nói: tên trục thành ký hiệu chuẩn", Array.isArray(vf) && vf[0] === "Dầm trục (A-B)/(1-2)" && vf[1] === "Dầm trục (A-B)/(1-2) bị nứt" && vf[2] === "Hạn 14/12 xong", vf);
+  check("Tab Dự án có ô chọn người kiểm tra ký ở cột nào", await ev(`renderProj(); const o=[...document.getElementById("pGsKy").options].map(x=>x.textContent); return o.length===4 && o[0]==="ĐẠI DIỆN BAN QLDA" && document.getElementById("pGsKy").value==="0"`));
   // 1. Ghi lỗi mới
   await ev(`document.getElementById("btnNew").click(); return 1`); await sleep(800);
   check("Mở màn Ghi lỗi mới", (await vis("sForm")) === true);
@@ -171,8 +172,10 @@ const addPhoto = (btn, color) => `
   const lpJs = lp && lp.bar ? true : await ev(`const c=document.querySelector("#lItems .card"); const o={bubbles:true,clientX:50,clientY:50,pointerId:1}; c.dispatchEvent(new PointerEvent("pointerdown",o)); await new Promise(r=>setTimeout(r,700)); c.dispatchEvent(new PointerEvent("pointerup",o)); c.click(); await new Promise(r=>setTimeout(r,300)); return !document.getElementById("selBar").hidden && document.getElementById("sDetail").hidden`);
   check("Nhấn giữ vào lỗi để chọn, hiện thanh xuất, không mở chi tiết", lpJs === true, { adb: lp });
   await ev(`document.getElementById("selX").click(); await new Promise(r=>setTimeout(r,300)); return 1`);
-  await ev(`document.querySelector('.gh[data-g="Kết cấu"] [data-gs]').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  await ev(`const g=document.querySelector('.gh[data-g="Kết cấu"]'); const o={bubbles:true,clientX:60,clientY:60,pointerId:2}; g.dispatchEvent(new PointerEvent("pointerdown",o)); await new Promise(r=>setTimeout(r,2300)); g.dispatchEvent(new PointerEvent("pointerup",o)); g.click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  check("Không còn nút tròn trên thanh nhóm", await ev(`return !document.querySelector(".gh .rd2, .gh [data-gs]")`));
   check("Chọn cả nhóm Kết cấu", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 1 lỗi", await ev(`return document.getElementById("selN").textContent`));
+  check("Thanh chọn có nút Xóa, bấm hỏi lại trước khi xóa", await ev(`document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,400)); const h=document.querySelector(".sheet h3"); const ok=!!h && /^Xóa 1 lỗi đã chọn/.test(h.textContent); const c=[...document.querySelectorAll(".sheet .mi")].find(x=>/Hủy/.test(x.textContent)); if(c) c.click(); await new Promise(r=>setTimeout(r,300)); return ok && document.querySelectorAll("#lItems .card").length >= 2`));
   check("Chọn lỗi hiện thanh Xuất Excel / Xuất PDF", await ev(`return !document.getElementById("selBar").hidden && !!document.getElementById("exXlsx").offsetParent && !!document.getElementById("exPdf").offsetParent`));
   await ev(`document.querySelector('.card[data-id]:not(.on)').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   check("Chọn thêm từng lỗi", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 2 lỗi");

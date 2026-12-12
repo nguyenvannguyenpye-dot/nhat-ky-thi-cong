@@ -28,6 +28,48 @@ public class BubbleService extends Service {
     static BubbleService instance;
     private ImageView bubble;
     private WindowManager wm;
+    private android.widget.TextView closeT;
+
+    /** Vòng tròn có dấu X ở cuối màn hình, hiện khi đang kéo bong bóng (giống Messenger). */
+    private void showClose() {
+        if (closeT != null || wm == null) return;
+        try {
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            int sz = Math.round(64 * dm.density);
+            android.widget.TextView t = new android.widget.TextView(this);
+            t.setText("\u2715");
+            t.setTextColor(0xFFFFFFFF);
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 26);
+            t.setGravity(Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            g.setColor(0xCC1F2937);
+            g.setStroke(Math.round(2 * dm.density), 0xFFFFFFFF);
+            t.setBackground(g);
+            int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(sz, sz, type,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            lp.y = Math.round(64 * dm.density);
+            wm.addView(t, lp);
+            closeT = t;
+        } catch (Exception ignored) { closeT = null; }
+    }
+
+    private void removeClose() {
+        if (closeT != null && wm != null) { try { wm.removeView(closeT); } catch (Exception ignored) {} }
+        closeT = null;
+    }
+
+    /** Ngón tay (toạ độ màn hình) có đang ở gần dấu X không. */
+    private boolean nearClose(float rx, float ry) {
+        if (closeT == null || closeT.getWidth() == 0) return false;
+        int[] loc = new int[2];
+        closeT.getLocationOnScreen(loc);
+        float cx = loc[0] + closeT.getWidth() / 2f, cy = loc[1] + closeT.getHeight() / 2f;
+        return Math.hypot(rx - cx, ry - cy) < 80 * getResources().getDisplayMetrics().density;
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -123,6 +165,9 @@ public class BubbleService extends Service {
                             float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
                             if (Math.abs(dx) > slop || Math.abs(dy) > slop) moved = true;
                             if (moved) {
+                                showClose();
+                                boolean near = nearClose(e.getRawX(), e.getRawY());
+                                if (closeT != null) { closeT.setScaleX(near ? 1.3f : 1f); closeT.setScaleY(near ? 1.3f : 1f); }
                                 lp.x = startX + Math.round(dx);
                                 lp.y = startY + Math.round(dy);
                                 try { wm.updateViewLayout(view, lp); } catch (Exception ignored) {}
@@ -130,10 +175,15 @@ public class BubbleService extends Service {
                             return true;
                         case MotionEvent.ACTION_UP:
                             if (!moved) { openApp(); return true; }
-                            if (e.getRawY() > dm.heightPixels - 140 * dm.density) { stopSelf(); return true; } // kéo xuống đáy để tắt
+                            boolean drop = nearClose(e.getRawX(), e.getRawY());
+                            removeClose();
+                            if (drop) { hide(); stopSelf(); return true; } // thả vào dấu X để tắt bong bóng
                             lp.x = (lp.x + size / 2 < dm.widthPixels / 2) ? 0 : dm.widthPixels - size;
                             try { wm.updateViewLayout(view, lp); } catch (Exception ignored) {}
                             BubblePlugin.prefs(BubbleService.this).edit().putInt("x", lp.x).putInt("y", lp.y).apply();
+                            return true;
+                        case MotionEvent.ACTION_CANCEL:
+                            removeClose();
                             return true;
                     }
                     return false;
@@ -147,6 +197,7 @@ public class BubbleService extends Service {
     }
 
     void hide() {
+        removeClose();
         if (bubble != null && wm != null) {
             try { wm.removeView(bubble); } catch (Exception ignored) {}
         }
