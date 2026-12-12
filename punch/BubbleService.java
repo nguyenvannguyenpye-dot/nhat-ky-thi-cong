@@ -79,15 +79,18 @@ public class BubbleService extends Service {
             final int size = Math.round(58 * dm.density);
             ImageView v = new ImageView(this);
             v.setImageResource(R.mipmap.ic_launcher_round);
+            // logo tràn kín vòng tròn (ảnh riêng trong www/logo-bubble.png)
+            try (java.io.InputStream in = getAssets().open("public/logo-bubble.png")) {
+                v.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
+            } catch (Exception ignored) {}
             // luôn là hình tròn: nền tròn trắng, viền navy, cắt ảnh theo hình tròn
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
             bg.setColor(0xFFFFFFFF);
-            bg.setStroke(Math.round(2.5f * dm.density), 0xFF1D4971);
+            bg.setStroke(Math.round(1.5f * dm.density), 0xFF1D4971);
             v.setBackground(bg);
             v.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            int pad = Math.round(3 * dm.density);
-            v.setPadding(pad, pad, pad, pad);
+
             v.setOutlineProvider(new android.view.ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view, android.graphics.Outline o) { o.setOval(0, 0, view.getWidth(), view.getHeight()); }
