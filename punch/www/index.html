@@ -146,6 +146,18 @@ textarea.inp{overflow:hidden}
 .gh{cursor:pointer;margin:0 0 8px}.gh .rd2{width:24px;height:24px;font-size:13px}.gh .chev{width:20px;height:20px;flex:none;transition:transform .2s;color:#fff;display:grid;place-items:center}.gh .chev svg{width:18px;height:18px}.gh.open .chev{transform:rotate(180deg)}
 .gh .cnt{background:rgba(255,255,255,.16);border-radius:10px;padding:2px 8px;font-weight:700;color:#fff;font-size:11.5px}
 .gw{margin-bottom:8px}.gw .gb{padding:0 0 2px 8px;border-left:2px solid #c9d5e2;margin:-2px 0 10px 10px}
+#sPrev{background:#525a66}#sPrev .body{padding:14px 10px 20px;overflow:auto}
+.pvz{display:flex;gap:6px}.pvz button{width:34px;height:34px;border-radius:8px;border:1.3px solid rgba(255,255,255,.55);color:#fff;font-size:18px;font-weight:700}
+.pvf{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line);padding:9px 12px;flex:none}
+.pvf .ic{width:34px;height:40px;border-radius:5px;color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;flex:none}
+.pvf .nm{flex:1;min-width:0}.pvf b{display:block;font-size:13px;word-break:break-all}.pvf span{font-size:11.5px;color:var(--mute)}
+.pvp{margin:0 auto 12px;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.35);position:relative}.pvp canvas{display:block;width:100%;height:auto}
+.pvp i{position:absolute;right:6px;bottom:5px;font-size:10px;font-style:normal;color:#fff;background:rgba(40,50,60,.6);padding:1px 6px;border-radius:8px}
+.pvl{color:#e5e9ef;text-align:center;font-size:13px;padding:40px 10px}
+.swr{display:flex;align-items:center;gap:12px;padding:12px}.swr .tx{flex:1}.swr b{display:block;font-size:14px}.swr span{font-size:12px;color:var(--mute);line-height:1.4;display:block;margin-top:2px}
+.sw{width:46px;height:27px;border-radius:14px;background:#c3ccd6;position:relative;flex:none;transition:background .2s}.sw::after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.sw.on{background:var(--navy)}.sw.on::after{left:22px}
+.bubdemo{display:flex;align-items:center;gap:8px;padding:0 12px 12px;font-size:12px;color:var(--gray)}.bubdemo i{width:30px;height:30px;border-radius:50%;background:var(--navy) center/cover;box-shadow:0 2px 6px rgba(0,0,0,.3);flex:none;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:11px}
 .note{font-size:12px;color:var(--mute);line-height:1.45;padding:2px 2px 10px}
 </style>
 </head><body>
@@ -202,6 +214,14 @@ textarea.inp{overflow:hidden}
   <div class="act"><button class="btn o" id="fSaveNext">Lưu &amp; ghi tiếp</button><button class="btn p" id="fSave">Lưu tồn tại</button></div>
 </section>
 
+<!-- Xem trước file -->
+<section class="scr" id="sPrev" hidden>
+  <div class="top"><button class="ib" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1>Xem trước biên bản</h1><p id="pvSub"></p></div><div class="pvz"><button id="pvOut" aria-label="Thu nhỏ">−</button><button id="pvIn" aria-label="Phóng to">+</button></div></div>
+  <div class="pvf"><div class="ic" id="pvIc"></div><div class="nm"><b id="fsName"></b><span id="fsSt"></span></div></div>
+  <div class="body" id="pvBody"></div>
+  <div class="act"><button class="btn o" id="fsSave">Lưu vào Documents</button><button class="btn p" id="fsShare">Gửi / chia sẻ</button></div>
+</section>
+
 <!-- 4. Tổng hợp -->
 <section class="scr" id="sSum" hidden>
   <div class="top hd"><div class="t"><p class="ov">TỔNG HỢP TỒN TẠI</p><h1 id="sProj"></h1><p class="sub2" id="sDate"></p></div><div class="dotb"><span>ĐỢT KT</span><b id="sDot"></b></div></div>
@@ -236,6 +256,9 @@ textarea.inp{overflow:hidden}
     <div class="fld"><label>Nhóm tồn tại (cách nhau dấu phẩy)</label><textarea class="inp" id="pCN"></textarea></div>
     <div class="fld"><label>Đơn vị thực hiện (cách nhau dấu phẩy)</label><textarea class="inp" id="pDV"></textarea></div>
     <div class="fld"><label>Chữ ký (3 bên, cách nhau dấu phẩy)</label><input class="inp" id="pKy"></div>
+    <div class="sec">Bong bóng chat nổi</div>
+    <div class="box"><div class="swr"><div class="tx"><b>Hiện trên các ứng dụng khác</b><span id="bubSt">Rời app (sang Claude, Zalo, Excel…) sẽ có bong bóng nổi, chạm để quay lại ngay.</span></div><button class="sw" id="bubSw" aria-label="Bật tắt bong bóng"></button></div>
+      <div class="bubdemo"><i>PL</i>Kéo bong bóng để di chuyển, kéo xuống đáy màn hình để ẩn.</div></div>
     <div class="sec">Sao lưu dữ liệu</div>
     <div class="box" style="padding:10px">
       <p class="note">Gỡ app sẽ mất toàn bộ danh sách lỗi và ảnh. Nên sao lưu định kỳ (gửi file qua Zalo/Drive), khi cần thì khôi phục lại.</p>
@@ -256,7 +279,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.7 (12/12/2026)";
+const VER = "1.8 (12/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -857,13 +880,13 @@ async function loadFonts() {
 async function buildPdf(arr) {
   const HD = bbHead(arr);
   const F = await loadFonts();
-  const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   [["n", "normal", "R"], ["b", "bold", "B"], ["i", "italic", "I"]].forEach(([k, st, f]) => { doc.addFileToVFS("LS-" + f + ".ttf", F[k]); doc.addFont("LS-" + f + ".ttf", "LS", st); });
   const N = t => String(t == null ? "" : t).normalize("NFC");
-  const W = 297, M = 12;
+  const W = 210, M = 12;
   const txt = (t, x, y, o) => { doc.setFont("LS", (o && o.st) || "normal"); doc.setFontSize((o && o.sz) || 12); if (o && o.col) doc.setTextColor(...o.col); else doc.setTextColor(0); doc.text(N(t), x, y, { align: (o && o.al) || "left" }); };
   const under = (t, x, y, sz) => { doc.setFontSize(sz || 12); const w = doc.getTextWidth(N(t)); doc.setLineWidth(0.3); doc.setDrawColor(0); doc.line(x - w / 2, y + 1, x + w / 2, y + 1); };
-  const cL = M + 48, cR = W - M - 80;
+  const cL = M + 40, cR = W - M - 52;
   txt(CFG.donVi, cL, 16, { st: "bold", al: "center" }); doc.setFont("LS", "bold"); under(CFG.donVi, cL, 16);
   txt(HD.so, cL, 22, { al: "center" });
   txt("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", cR, 16, { st: "bold", al: "center" });
@@ -871,31 +894,31 @@ async function buildPdf(arr) {
   txt(HD.date, cR, 29, { st: "italic", al: "center" });
   txt(HD.title, W / 2, 40, { st: "bold", sz: 16, al: "center" });
   txt(HD.en, W / 2, 46, { st: "bold", sz: 12, al: "center" });
-  txt("Kính gửi: " + CFG.kg, M, 55, { st: "bold" });
+  doc.setFont("LS", "bold"); doc.setFontSize(12); const kgl = doc.splitTextToSize(N("Kính gửi: " + CFG.kg), W - 2 * M); doc.setTextColor(0); doc.text(kgl, M, 55);
   doc.autoTable({
-    startY: 59, head: [[{ content: N("Thông tin chung / General information"), colSpan: 4 }]], body: HD.info.map(r => r.map(N)), theme: "grid", margin: { left: M, right: M },
-    styles: { font: "LS", fontSize: 11, textColor: 0, lineColor: [169, 183, 198], lineWidth: 0.2, valign: "top", cellPadding: 1.8 },
+    startY: 55 + 5.5 * kgl.length - 1.5, head: [[{ content: N("Thông tin chung / General information"), colSpan: 4 }]], body: HD.info.map(r => r.map(N)), theme: "grid", margin: { left: M, right: M },
+    styles: { font: "LS", fontSize: 10, textColor: 0, lineColor: [169, 183, 198], lineWidth: 0.2, valign: "top", cellPadding: 1.6 },
     headStyles: { fillColor: [29, 73, 113], textColor: 255, fontStyle: "bold", halign: "left" },
-    columnStyles: { 0: { cellWidth: 42, fillColor: [238, 241, 245] }, 1: { cellWidth: 92 }, 2: { cellWidth: 62, fillColor: [238, 241, 245] }, 3: { cellWidth: "auto" } }
+    columnStyles: { 0: { cellWidth: 31, fillColor: [238, 241, 245] }, 1: { cellWidth: 58 }, 2: { cellWidth: 42, fillColor: [238, 241, 245] }, 3: { cellWidth: "auto" } }
   });
   let y = doc.lastAutoTable.finalY + 6;
-  const body = arr.map((i, k) => { const d = dueText(i); return [k + 1, i.code, i.hm, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), ST[i.status] + (d.late ? "\n(" + d.t + ")" : "")].map(N); });
+  const body = arr.map((i, k) => { const d = dueText(i); return [k + 1, i.code, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), ST[i.status] + (d.late ? "\n(" + d.t + ")" : "")].map(N); });
   doc.autoTable({
-    startY: y + 2, head: [["TT", "Mã", "Hạng mục", "Vị trí", "Nội dung tồn tại", "Mức độ", "Yêu cầu khắc phục", "Đơn vị thực hiện", "Hạn xử lý", "Tình trạng"].map(N)], body,
+    startY: y + 2, head: [["TT", "Mã", "Vị trí", "Nội dung tồn tại", "Mức độ", "Yêu cầu khắc phục", "Đơn vị thực hiện", "Hạn xử lý", "Tình trạng"].map(N)], body,
     theme: "grid", margin: { left: M, right: M },
-    styles: { font: "LS", fontSize: 10, textColor: 0, lineColor: [85, 85, 85], lineWidth: 0.2, valign: "middle", cellPadding: 1.6 },
+    styles: { font: "LS", fontSize: 9, textColor: 0, lineColor: [85, 85, 85], lineWidth: 0.2, valign: "middle", cellPadding: 1.3 },
     headStyles: { fillColor: [220, 227, 234], textColor: [29, 73, 113], fontStyle: "bold", halign: "center" },
-    columnStyles: { 0: { halign: "center", cellWidth: 9 }, 1: { halign: "center", cellWidth: 21 }, 2: { halign: "center", cellWidth: 15 }, 3: { cellWidth: 32 }, 4: { cellWidth: "auto" }, 5: { halign: "center", cellWidth: 20 }, 6: { cellWidth: 58 }, 7: { halign: "center", cellWidth: 25 }, 8: { halign: "center", cellWidth: 19 }, 9: { halign: "center", cellWidth: 24 } },
-    didParseCell: h => { if (h.section === "body" && h.column.index === 9) { const it = arr[h.row.index]; h.cell.styles.textColor = it.status === "nghiemthu" ? [10, 122, 61] : (it.status === "mo" || isLate(it)) ? [180, 35, 24] : 0; } }
+    columnStyles: { 0: { halign: "center", cellWidth: 7 }, 1: { halign: "center", cellWidth: 17 }, 2: { cellWidth: 21 }, 3: { cellWidth: "auto" }, 4: { halign: "center", cellWidth: 15 }, 5: { cellWidth: 38 }, 6: { halign: "center", cellWidth: 17 }, 7: { halign: "center", cellWidth: 18.5 }, 8: { halign: "center", cellWidth: 17 } },
+    didParseCell: h => { if (h.section === "body" && h.column.index === 8) { const it = arr[h.row.index]; h.cell.styles.textColor = it.status === "nghiemthu" ? [10, 122, 61] : (it.status === "mo" || isLate(it)) ? [180, 35, 24] : 0; } }
   });
   y = doc.lastAutoTable.finalY + 8;
-  if (y > 165) { doc.addPage("a4", "landscape"); y = 20; }
+  if (y > 240) { doc.addPage("a4", "portrait"); y = 20; }
   doc.setFont("LS", "bold"); doc.setFontSize(12); doc.text(N("Kết luận: "), M, y); const kw = doc.getTextWidth(N("Kết luận: "));
   doc.setFont("LS", "normal"); const kl = doc.splitTextToSize(N("Các đơn vị thực hiện khắc phục dứt điểm các tồn tại nêu trên đúng thời hạn, báo Tư vấn giám sát kiểm tra trước khi tổ chức nghiệm thu."), W - 2 * M - kw); doc.text(kl, M + kw, y);
   y += 6 * kl.length + 8;
   const ky = CFG.ky.slice(0, 3); while (ky.length < 3) ky.push("");
-  const cx = [M + 45, W / 2, W - M - 45];
-  ky.forEach((k, n) => { if (!k) return; txt(k, cx[n], y, { st: "bold", al: "center" }); txt("(Ký, ghi rõ họ tên)", cx[n], y + 5.5, { st: "italic", sz: 11, al: "center" }); });
+  const cx = [M + 30, W / 2, W - M - 30];
+  ky.forEach((k, n) => { if (!k) return; txt(k, cx[n], y, { st: "bold", sz: 11, al: "center" }); txt("(Ký, ghi rõ họ tên)", cx[n], y + 5.5, { st: "italic", sz: 11, al: "center" }); });
   if (CFG.gs) { const gi = CFG.ky.findIndex(k => /giám sát/i.test(k)); if (gi >= 0 && gi < 3) txt(CFG.gs, cx[gi], y + 30, { st: "bold", al: "center" }); }
   // phụ lục ảnh
   const withPh = arr.filter(i => (i.before && i.before.length) || (i.after && i.after.length));
@@ -995,21 +1018,40 @@ async function doExport(kind) {
     const blob = kind === "pdf" ? await buildPdf(arr) : await buildXlsx(arr);
     const name = "Bien-ban-ton-tai_" + ascii(CFG.dot) + "_" + dmy(today()).replace(/\//g, "-") + "." + kind;
     const f = { name, blob, kind, type: kind === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
-    X.last = f; fileSheet(f, arr.length);
+    X.last = f; await openPreview(f, arr);
   } catch (e) { console.error(e); toast("Lỗi lập biên bản: " + (e && e.message || e), 5000); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
-function fileSheet(f, n) {
-  const bg = sheet("Đã lập biên bản", n + " tồn tại · " + Math.max(1, Math.round(f.blob.size / 1024)) + " KB", []);
-  const s = bg.querySelector(".sheet");
-  const card = document.createElement("div"); card.className = "xl";
-  card.innerHTML = '<div class="ic" style="background:' + (f.kind === "pdf" ? "#c62828" : "#107c41") + '">' + (f.kind === "pdf" ? "PDF" : "XLS") + '</div><div class="nm"><b id="fsName">' + esc(f.name) + '</b><span id="fsSt">Chọn gửi đi hoặc lưu về máy</span></div>';
-  const row = document.createElement("div"); row.className = "g2";
-  const a = document.createElement("button"); a.className = "btn p"; a.id = "fsShare"; a.textContent = "Gửi / chia sẻ";
-  const b = document.createElement("button"); b.className = "btn o"; b.id = "fsSave"; b.textContent = "Lưu vào Documents";
-  a.onclick = () => outFile("share", f); b.onclick = () => outFile("save", f);
-  row.append(a, b); s.append(card, row);
+let PVZ = 1;
+async function openPreview(f, arr) {
+  show("sPrev");
+  $("fsName").textContent = f.name; $("fsSt").textContent = arr.length + " tồn tại · " + Math.max(1, Math.round(f.blob.size / 1024)) + " KB";
+  $("pvIc").textContent = f.kind === "pdf" ? "PDF" : "XLS"; $("pvIc").style.background = f.kind === "pdf" ? "#c62828" : "#107c41";
+  $("pvSub").textContent = f.kind === "pdf" ? "Đúng như file PDF sẽ gửi" : "Bố cục như file Excel, khổ A4";
+  const box = $("pvBody"); box.innerHTML = '<div class="pvl">Đang dựng bản xem trước…</div>'; PVZ = 1; zoomPv();
+  try {
+    const pdfBlob = f.kind === "pdf" ? f.blob : await buildPdf(arr);
+    const lib = await import("./pdf.min.js");
+    lib.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.js";
+    const doc = await lib.getDocument({ data: new Uint8Array(await pdfBlob.arrayBuffer()) }).promise;
+    if (X.last !== f) return;
+    box.innerHTML = "";
+    const cw = Math.min(box.clientWidth - 20, 700), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    for (let n = 1; n <= doc.numPages; n++) {
+      const pg = await doc.getPage(n), vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: cw / vp0.width * dpr * 1.6 });
+      const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+      await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      const d = document.createElement("div"); d.className = "pvp"; d.dataset.w = vp0.width / vp0.height; d.append(c);
+      const lb = document.createElement("i"); lb.textContent = n + "/" + doc.numPages; d.append(lb);
+      box.append(d); zoomPv();
+    }
+  } catch (e) { console.error(e); box.innerHTML = '<div class="pvl">Không dựng được bản xem trước (' + esc(e && e.message || e) + '). File vẫn gửi / lưu được.</div>'; }
 }
+function zoomPv() { const w = Math.min($("pvBody").clientWidth - 20, 700) * PVZ; document.querySelectorAll("#pvBody .pvp").forEach(d => d.style.width = w + "px"); }
+$("pvIn").onclick = () => { PVZ = Math.min(3, PVZ + 0.5); zoomPv(); };
+$("pvOut").onclick = () => { PVZ = Math.max(1, PVZ - 0.5); zoomPv(); };
+$("fsShare").onclick = () => outFile("share");
+$("fsSave").onclick = () => outFile("save");
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
 async function writeNative(name, blob, dir) {
   await FS.writeFile({ path: name, data: await b64(blob), directory: dir, recursive: true });
@@ -1055,8 +1097,8 @@ async function buildXlsx(arr) {
   const wb = new ExcelJS.Workbook(); wb.creator = "Punch list"; wb.created = new Date();
   const TNR = "Times New Roman", NAVY = "FF1D4971";
   const thin = { style: "thin", color: { argb: "FF555555" } }, B4 = { top: thin, left: thin, bottom: thin, right: thin };
-  const ws = wb.addWorksheet("Danh mục tồn tại", { pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 }, horizontalCentered: true }, views: [{ showGridLines: false }] });
-  const W = [5, 12, 8, 18, 34, 11, 30, 16, 11, 16];
+  const ws = wb.addWorksheet("Danh mục tồn tại", { pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 }, horizontalCentered: true }, views: [{ showGridLines: false }] });
+  const W = [4.5, 11, 14, 22, 9.5, 25, 11.5, 10.5, 11.5];
   ws.columns = W.map(w => ({ width: w }));
   const N = W.length, L = c => String.fromCharCode(64 + c);
   const put = (r, c1, c2, v, o) => { if (c2 > c1) ws.mergeCells(r, c1, r, c2); const cell = ws.getCell(r, c1); cell.value = v; cell.font = Object.assign({ name: TNR, size: 12 }, o && o.font); cell.alignment = Object.assign({ vertical: "middle", horizontal: "center", wrapText: true }, o && o.al); return cell; };
@@ -1072,24 +1114,24 @@ async function buildXlsx(arr) {
   let r = 10;
   const bar = put(r, 1, N, "Thông tin chung / General information", { font: { bold: true, color: { argb: "FFFFFFFF" } }, al: { horizontal: "left", indent: 1 } });
   bar.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } }; ws.getRow(r).height = 20; r++;
-  const SP = [[1, 3], [4, 5], [6, 7], [8, N]], SW = [25, 45, 41, 43];
+  const SP = [[1, 2], [3, 4], [5, 6], [7, N]], SW = [15.5, 36, 34.5, 33.5];
   HD.info.forEach(v => {
     v.forEach((x, k) => { const c = put(r, SP[k][0], SP[k][1], x || "", { al: { horizontal: "left", vertical: "top", indent: 1 } }); if (k % 2 === 0) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GREY } }; for (let cc = SP[k][0]; cc <= SP[k][1]; cc++) ws.getCell(r, cc).border = LB; });
     ws.getRow(r).height = Math.max(20, Math.max(...v.map((x, k) => Math.ceil(String(x || "").length / (SW[k] * 1.0)) || 1)) * 16 + 4); r++;
   });
   r++;
-  const H = ["TT", "Mã", "Hạng mục", "Vị trí", "Nội dung tồn tại", "Mức độ", "Yêu cầu khắc phục", "Đơn vị thực hiện", "Hạn xử lý", "Tình trạng"];
+  const H = ["TT", "Mã", "Vị trí", "Nội dung tồn tại", "Mức độ", "Yêu cầu khắc phục", "Đơn vị thực hiện", "Hạn xử lý", "Tình trạng"];
   const hr = ws.getRow(r); hr.height = 32;
   H.forEach((h, k) => { const c = hr.getCell(k + 1); c.value = h; c.font = { name: TNR, size: 11, bold: true, color: { argb: NAVY } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDCE3EA" } }; c.border = B4; c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; });
   const head = r; r++;
   arr.forEach((i, k) => {
     const d = dueText(i);
     const st = ST[i.status] + (d.late ? "\n(" + d.t + ")" : "");
-    const v = [k + 1, i.code, i.hm, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), st];
+    const v = [k + 1, i.code, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), st];
     const row = ws.getRow(r);
-    v.forEach((x, j) => { const c = row.getCell(j + 1); c.value = x; c.font = { name: TNR, size: 11, color: j === 9 && (i.status === "mo" || d.late) ? { argb: "FFB42318" } : j === 9 && i.status === "nghiemthu" ? { argb: "FF0A7A3D" } : undefined }; c.border = B4; c.alignment = { vertical: "middle", horizontal: [4, 6, 3].includes(j) ? "left" : "center", wrapText: true, indent: [4, 6, 3].includes(j) ? 1 : 0 }; });
-    const lines = Math.max(...[[4, 34], [6, 30], [3, 18], [7, 16]].map(([j, w]) => Math.ceil(String(v[j]).length / (w * 1.05)) || 1), d.late ? 2 : 1);
-    row.height = Math.max(22, lines * 15 + 6);
+    v.forEach((x, j) => { const c = row.getCell(j + 1); c.value = x; c.font = { name: TNR, size: 10, color: j === 8 && (i.status === "mo" || d.late) ? { argb: "FFB42318" } : j === 8 && i.status === "nghiemthu" ? { argb: "FF0A7A3D" } : undefined }; c.border = B4; c.alignment = { vertical: "middle", horizontal: [2, 3, 5].includes(j) ? "left" : "center", wrapText: true }; });
+    const lines = Math.max(...[[3, 22], [5, 25], [2, 14], [6, 11.5], [8, 11.5]].map(([j, w]) => Math.ceil(String(v[j]).length / (w * 1.1)) || 1), d.late ? 3 : 1);
+    row.height = Math.max(22, lines * 13.5 + 6);
     r++;
   });
   ws.pageSetup.printTitlesRow = head + ":" + head;
@@ -1161,7 +1203,39 @@ async function addPhotoSheet(wb, arr) {
 }
 
 // ---------- project settings ----------
+// ---------- bong bóng nổi ----------
+const Bubble = P("Bubble");
+let BUBW = false;
+async function bubStatus() { try { return Bubble ? await Bubble.status() : { granted: false }; } catch (e) { return { granted: false }; } }
+async function bubApply() {
+  const st = await bubStatus(), on = !!CFG.bub && st.granted;
+  try { if (Bubble) { await Bubble.setEnabled({ enabled: on }); await Bubble.setWanted({ wanted: on }); } } catch (e) {}
+  const sw = document.getElementById("bubSw"); if (sw) sw.classList.toggle("on", on);
+  const t = document.getElementById("bubSt"); if (t) t.textContent = on ? "Đang bật. Rời app sẽ có bong bóng nổi, chạm để quay lại ngay." : CFG.bub && !st.granted ? "Chưa được cấp quyền “Hiển thị trên ứng dụng khác”. Chạm công tắc để cấp lại." : "Rời app (sang Claude, Zalo, Excel…) sẽ có bong bóng nổi, chạm để quay lại ngay.";
+  return on;
+}
+async function bubOn() {
+  CFG.bub = true; saveCfg();
+  if (!Bubble) { toast("Bong bóng nổi chỉ có trên app Android"); CFG.bub = false; saveCfg(); bubApply(); return; }
+  if ((await bubStatus()).granted) { await bubApply(); toast("Đã bật bong bóng chat nổi"); return; }
+  const bg = sheet("Cho phép hiển thị trên ứng dụng khác", "Android cần quyền này để bong bóng nổi trên các app khác. Ở màn tiếp theo, tìm Punch list và bật công tắc, rồi quay lại app.", [
+    ["cog", "Mở cài đặt quyền", async () => { BUBW = true; try { await Bubble.requestPermission(); } catch (e) {} }], ["", "Để sau", () => { CFG.bub = false; saveCfg(); bubApply(); }]]);
+  bg.id = "bubAsk";
+}
+async function bubBack() {
+  if (!BUBW || document.visibilityState !== "visible") return;
+  BUBW = false; await new Promise(r => setTimeout(r, 500));
+  if (await bubApply()) { toast("Đã bật bong bóng chat nổi"); return; }
+  sheet("Công tắc bị mờ, không bật được?", "Android 13 trở lên khóa quyền này với app cài từ file APK. Mở Thông tin ứng dụng → bấm ⋮ góc phải trên → “Cho phép cài đặt bị hạn chế”, rồi quay lại bật công tắc.", [
+    ["cog", "Mở Thông tin ứng dụng", async () => { BUBW = true; try { await Bubble.openAppInfo(); } catch (e) {} }],
+    ["undo", "Mở lại cài đặt quyền", async () => { BUBW = true; try { await Bubble.requestPermission(); } catch (e) {} }],
+    ["", "Để sau", () => { CFG.bub = false; saveCfg(); bubApply(); }]]);
+}
+document.addEventListener("visibilitychange", bubBack);
+$("bubSw").onclick = async () => { if ($("bubSw").classList.contains("on")) { CFG.bub = false; saveCfg(); await bubApply(); toast("Đã tắt bong bóng chat nổi"); } else bubOn(); };
+
 function renderProj() {
+  bubApply();
   $("pDonVi").value = CFG.donVi; $("pBoPhan").value = CFG.boPhan; $("pCT").value = CFG.ct; $("pDD").value = CFG.dd; $("pDot").value = CFG.dot; $("pGS").value = CFG.gs;
   $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pSo").value = CFG.so; $("pKG").value = CFG.kg; $("pGoi").value = CFG.goi; $("pHD").value = CFG.hd; $("pKV").value = CFG.kv; $("pCC").value = CFG.cc; setTimeout(growAll, 0); $("pKy").value = CFG.ky.join(", ");
   $("pVer").textContent = "Punch list " + VER + " · " + ITEMS.length + " tồn tại lưu trên máy";
@@ -1169,7 +1243,7 @@ function renderProj() {
 const splitL = s => s.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
 $("pSave").onclick = () => {
   const n = { donVi: $("pDonVi").value.trim() || DEF.donVi, boPhan: $("pBoPhan").value.trim(), ct: $("pCT").value.trim() || DEF.ct, dd: $("pDD").value.trim() || DEF.dd, dot: $("pDot").value.trim() || DEF.dot, gs: $("pGS").value.trim(),
-    hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: CFG.tp, so: $("pSo").value.trim(), kg: $("pKG").value.trim(), goi: $("pGoi").value.trim(), hd: $("pHD").value.trim(), kv: $("pKV").value.trim(), cc: $("pCC").value.trim(), ky: splitL($("pKy").value), ai: CFG.ai };
+    hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: CFG.tp, so: $("pSo").value.trim(), kg: $("pKG").value.trim(), goi: $("pGoi").value.trim(), hd: $("pHD").value.trim(), kv: $("pKV").value.trim(), cc: $("pCC").value.trim(), ky: splitL($("pKy").value), ai: CFG.ai, bub: CFG.bub };
   if (!n.hm.length) n.hm = DEF.hm.slice(); if (!n.cn.length) n.cn = DEF.cn.slice(); if (!n.dv.length) n.dv = DEF.dv.slice(); if (!n.ky.length) n.ky = DEF.ky.slice();
   CFG = n; saveCfg(); renderProj(); toast("Đã lưu thông tin dự án");
 };
@@ -1203,6 +1277,11 @@ $("inBak").onchange = async e => {
   try { await openDB(); ITEMS = await allItems(); for (const it of ITEMS) if (it.cn === "Kết cấu BTCT") { it.cn = "Kết cấu"; await putItem(it); } } catch (e) { toast("Không mở được bộ nhớ: " + e.message, 6000); }
   renderList();
 })();
+bubApply();
+if (CFG.bub === undefined && Bubble) setTimeout(async () => {
+  CFG.bub = false; saveCfg();
+  if (await confirmBox("Bật bong bóng chat nổi?", "Giống Zalo, Messenger: thoát app sẽ có bong bóng tròn nổi trên màn hình, chạm vào là quay lại Punch list ngay. Bật/tắt lại ở tab Dự án.", "Bật bong bóng", "#1d4971")) bubOn();
+}, 1200);
 window.PL = { get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
 </script>
 </body></html>

@@ -55,6 +55,22 @@ const addPhoto = (btn, color) => `
 (async () => {
   check("Kết nối WebView", await connect());
   check("Màn danh sách hiện lúc mở", (await vis("sList")) === true);
+  // 0. Bong bóng chat nổi (hỏi ngay lần đầu mở app)
+  await sleep(1500);
+  const ask = await ev(`const h=document.querySelector(".sheet h3"); return h ? h.textContent : ""`);
+  check("Lần đầu mở app hỏi bật bong bóng chat nổi", /bong bóng/i.test(ask || ""), ask);
+  sh(`adb shell appops set ${PKG} SYSTEM_ALERT_WINDOW allow`); await sleep(500);
+  await ev(`const b=[...document.querySelectorAll(".sheet .mi")].find(x=>/Bật bong bóng/.test(x.textContent)); if(b) b.click(); await new Promise(r=>setTimeout(r,1500)); return 1`);
+  check("Bật bong bóng thành công", await ev(`const r=await (Capacitor.Plugins.Bubble||Capacitor.registerPlugin("Bubble")).status(); return r.granted && r.enabled`));
+  sh("adb shell input keyevent 3"); await sleep(3000);
+  const svc = sh(`adb shell dumpsys activity services ${PKG}`);
+  shot("00-bong-bong-noi");
+  check("Thoát app: bong bóng nổi hiện (dịch vụ nền chạy)", svc.includes("BubbleService") && !TOP().includes(PKG), svc.slice(0, 200));
+  const wsz = sh("adb shell wm size").match(/(\d+)x(\d+)/) || [0, 1080, 2400], dns = +((sh("adb shell wm density").match(/(\d+)\s*$/) || [0, 420])[1]) / 160;
+  sh(`adb shell input tap ${+wsz[1] - Math.round(37 * dns)} ${Math.round(+wsz[2] / 3 + 29 * dns)}`); await sleep(3000);
+  check("Chạm bong bóng quay lại app", TOP().includes(PKG), TOP());
+  if (!TOP().includes(PKG)) await backToApp();
+  await connect();
   check("Có Capacitor native + plugin Share/Filesystem/Ai", await ev(`return !!(Capacitor.isNativePlatform() && Capacitor.Plugins.Share && Capacitor.Plugins.Filesystem && (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")))`));
   // 1. Ghi lỗi mới
   await ev(`document.getElementById("btnNew").click(); return 1`); await sleep(800);
@@ -162,6 +178,9 @@ const addPhoto = (btn, color) => `
   await ev(`document.getElementById("exXlsx").click(); return 1`); await sleep(5000);
   const xl = await ev(`return document.getElementById("fsName") && document.getElementById("fsName").textContent`);
   check("Xuất Excel", /^Bien-ban-ton-tai_Dot-1_\d\d-\d\d-\d{4}\.xlsx$/.test(xl || ""), xl);
+  for (let k = 0; k < 20 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
+  check("Màn xem trước Excel hiện các trang A4", (await vis("sPrev")) === true && (await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)) >= 1);
+  shot("07d-xem-truoc");
   await ev(`document.getElementById("fsShare").click(); return 1`); await sleep(4000);
   const tSh = TOP();
   check("Gửi file mở bảng chia sẻ Android", !tSh.includes(PKG) && /chooser|resolver|intentresolver/i.test(tSh), tSh);
@@ -172,6 +191,8 @@ const addPhoto = (btn, color) => `
   await ev(`document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); document.getElementById("exPdf").click(); return 1`); await sleep(9000);
   const pdf = await ev(`return document.getElementById("fsName") && document.getElementById("fsName").textContent`);
   check("Xuất PDF", /\.pdf$/.test(pdf || ""), pdf);
+  for (let k = 0; k < 20 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
+  check("Xem trước PDF: trang khổ A4 dọc", await ev(`const d=document.querySelector("#pvBody .pvp"); return !!d && +d.dataset.w < 0.8 && +d.dataset.w > 0.6`));
   shot("09-pdf");
   await ev(`document.getElementById("fsSave").click(); return 1`); await sleep(3000);
   const st = await ev(`return document.getElementById("fsSt").textContent`);
@@ -180,6 +201,8 @@ const addPhoto = (btn, color) => `
   const pdfHead = sh(`adb shell "head -c 5 '/sdcard/Documents/${pdf}'"`);
   check("File PDF hợp lệ", pdfHead.startsWith("%PDF"), pdfHead);
   await ev(`document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); return 1`);
+  sh("adb shell input keyevent 4"); await sleep(1000);
+  check("Quay lại từ màn xem trước về danh sách", (await vis("sList")) === true);
   sh("adb shell input keyevent 4"); await sleep(1000);
   check("Nút quay lại bỏ chọn, ẩn thanh xuất", (await ev(`return document.getElementById("selBar").hidden`)) === true);
   const jsErr = await ev(`return window.__errs`);

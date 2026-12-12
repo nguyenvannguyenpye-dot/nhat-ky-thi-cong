@@ -21,4 +21,20 @@ q='''    <queries>
     </queries>
 '''
 if '<queries>' not in s: s=s.replace('<application', q+'    <application',1)
+perm='''    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+'''
+svc='''        <service
+            android:name=".BubbleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating bubble to return to the app" />
+        </service>
+'''
+if 'SYSTEM_ALERT_WINDOW' not in s: s=s.replace('<application', perm+'    <application',1)
+if 'BubbleService' not in s: s=s.replace('</application>', svc+'    </application>',1)
 open(p,'w',encoding='utf-8').write(s)

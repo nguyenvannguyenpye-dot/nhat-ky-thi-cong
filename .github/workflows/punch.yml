@@ -26,7 +26,7 @@ jobs:
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#FFFFFF' || echo "icon step skipped"
       - run: npx cap sync android
       - run: |
-          cp MainActivity.java AiPlugin.java android/app/src/main/java/vn/baixep/punchlist/
+          cp MainActivity.java AiPlugin.java BubblePlugin.java BubbleService.java android/app/src/main/java/vn/baixep/punchlist/
           python3 patch-manifest.py android/app/src/main/AndroidManifest.xml
           grep -n 'queries\|IMAGE_CAPTURE\|fileprovider' android/app/src/main/AndroidManifest.xml
       - name: Giữ khóa ký cố định giữa các lần dựng (cài đè không cần gỡ app)
