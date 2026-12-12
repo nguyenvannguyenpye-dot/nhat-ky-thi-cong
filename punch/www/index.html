@@ -258,7 +258,7 @@ textarea.inp{overflow:hidden}
     <div class="fld"><label>Chữ ký (3 bên, cách nhau dấu phẩy)</label><input class="inp" id="pKy"></div>
     <div class="sec">Bong bóng chat nổi</div>
     <div class="box"><div class="swr"><div class="tx"><b>Hiện trên các ứng dụng khác</b><span id="bubSt">Rời app (sang Claude, Zalo, Excel…) sẽ có bong bóng nổi, chạm để quay lại ngay.</span></div><button class="sw" id="bubSw" aria-label="Bật tắt bong bóng"></button></div>
-      <div class="bubdemo"><i>PL</i>Kéo bong bóng để di chuyển, kéo xuống đáy màn hình để ẩn.</div></div>
+      <div class="bubdemo"><i style="background-image:url(logo.png);border:2px solid var(--navy);background-color:#fff"></i>Kéo bong bóng để di chuyển, kéo xuống đáy màn hình để ẩn.</div></div>
     <div class="sec">Sao lưu dữ liệu</div>
     <div class="box" style="padding:10px">
       <p class="note">Gỡ app sẽ mất toàn bộ danh sách lỗi và ảnh. Nên sao lưu định kỳ (gửi file qua Zalo/Drive), khi cần thì khôi phục lại.</p>
@@ -279,7 +279,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.9 (12/12/2026)";
+const VER = "1.9.1 (12/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -1073,7 +1073,8 @@ function zoomPv() { const w = Math.min($("pvBody").clientWidth - 20, 700) * PVZ;
     if (!pz || e.touches.length !== 2) return;
     e.preventDefault();
     const z = pz.z * d2(e.touches) / pz.d;
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => zoomAt(z, pz.mx, pz.my, pz.z, pz.cx, pz.cy));
+    const q = pz; // pz có thể đã về null (nhấc tay) trước khi khung hình kế tiếp chạy
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => zoomAt(z, q.mx, q.my, q.z, q.cx, q.cy));
   }, { passive: false });
   el.addEventListener("touchend", e => { if (e.touches.length < 2) pz = null; });
 })();

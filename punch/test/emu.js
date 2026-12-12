@@ -199,8 +199,10 @@ const addPhoto = (btn, color) => `
     fire("touchstart",[T(1,150,400),T(2,250,400)]); await new Promise(r=>setTimeout(r,50));
     for(let k=1;k<=5;k++){ fire("touchmove",[T(1,150-k*25,400),T(2,250+k*25,400)]); await new Promise(r=>setTimeout(r,40)); }
     fire("touchend",[]); await new Promise(r=>setTimeout(r,200));
+    const e0=window.__errs.length; fire("touchstart",[T(1,150,400),T(2,250,400)]); fire("touchmove",[T(1,140,400),T(2,260,400)]); fire("touchend",[]); await new Promise(r=>setTimeout(r,300));
+    if (window.__errs.length > e0) return {err: window.__errs.slice(e0)};
     return {w0, w1: pg.getBoundingClientRect().width, btn: !!document.getElementById("pvIn")}`);
-  check("Xem trước: chụm hai ngón tay phóng to, không còn nút zoom", pinch && pinch.w1 > pinch.w0 * 1.5 && !pinch.btn, pinch);
+  check("Xem trước: chụm hai ngón tay phóng to, không còn nút zoom", pinch && pinch.w1 > pinch.w0 * 1.5 && !pinch.btn && !pinch.err, pinch);
   shot("09b-phong-to");
   shot("09-pdf");
   await ev(`document.getElementById("fsSave").click(); return 1`); await sleep(3000);
