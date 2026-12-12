@@ -286,7 +286,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.11 (12/12/2026)";
+const VER = "1.12 (13/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -592,6 +592,7 @@ function selGroup(k) {
 }
 $("lItems").addEventListener("pointerdown", e => {
   const g = e.target.closest("[data-g]");
+  if (g && e.pointerType === "touch") return; // trên điện thoại: xử lý bằng touch events bên dưới
   if (g) { // chạm giữ 2 giây trên thanh nhóm: chọn / bỏ chọn cả nhóm
     LP.x = e.clientX; LP.y = e.clientY; LP.fired = false; clearTimeout(LP.t); LP.g = g; g.classList.add("hold");
     LP.t = setTimeout(() => { LP.fired = true; LP.at = Date.now(); g.classList.remove("hold"); try { navigator.vibrate && navigator.vibrate(30); } catch (x) {} selGroup(g.dataset.g); }, 2000);
@@ -607,7 +608,22 @@ $("lItems").addEventListener("pointerdown", e => {
   }, 480);
 });
 const lpCancel = e => { if (e && e.type === "pointermove" && Math.hypot(e.clientX - LP.x, e.clientY - LP.y) < 10) return; clearTimeout(LP.t); if (LP.g) { LP.g.classList.remove("hold"); LP.g = null; } };
-["pointerup", "pointercancel", "pointermove"].forEach(n => $("lItems").addEventListener(n, lpCancel));
+["pointerup", "pointercancel", "pointermove"].forEach(n => $("lItems").addEventListener(n, e => { if (LP.touchG) return; lpCancel(e); }));
+// Chạm giữ thanh nhóm trên điện thoại: dùng touch events (pointercancel của WebView hay cắt ngang khi giữ lâu), cho phép rung tay 24px
+const GH = window.__ghEv = [];
+const ghLog = t => { GH.push(t); if (GH.length > 60) GH.shift(); };
+$("lItems").addEventListener("touchstart", e => {
+  const g = e.target.closest("[data-g]"); ghLog("ts" + (g ? "G" : ""));
+  if (!g || e.touches.length !== 1) return;
+  const t = e.touches[0]; LP.x = t.clientX; LP.y = t.clientY; LP.fired = false; clearTimeout(LP.t); LP.g = g; LP.touchG = true; g.classList.add("hold");
+  LP.t = setTimeout(() => { ghLog("fire"); LP.fired = true; LP.at = Date.now(); LP.touchG = false; g.classList.remove("hold"); LP.g = null; try { navigator.vibrate && navigator.vibrate(30); } catch (x) {} selGroup(g.dataset.g); }, 2000);
+}, { passive: true });
+$("lItems").addEventListener("touchmove", e => {
+  if (!LP.touchG) return; const t = e.touches[0];
+  if (Math.hypot(t.clientX - LP.x, t.clientY - LP.y) > 24) { ghLog("tm-cancel"); clearTimeout(LP.t); LP.touchG = false; if (LP.g) { LP.g.classList.remove("hold"); LP.g = null; } }
+}, { passive: true });
+["touchend", "touchcancel"].forEach(n => $("lItems").addEventListener(n, () => { ghLog(n); if (!LP.touchG) return; clearTimeout(LP.t); LP.touchG = false; if (LP.g) { LP.g.classList.remove("hold"); LP.g = null; } }));
+["pointercancel", "contextmenu"].forEach(n => $("lItems").addEventListener(n, () => ghLog(n)));
 $("lItems").addEventListener("contextmenu", e => e.preventDefault());
 
 // ---------- detail ----------
@@ -1097,7 +1113,7 @@ async function openPreview(f, arr) {
   show("sPrev");
   $("fsName").textContent = f.name; $("fsSt").textContent = arr.length + " tồn tại · " + Math.max(1, Math.round(f.blob.size / 1024)) + " KB";
   $("pvIc").textContent = f.kind === "pdf" ? "PDF" : "XLS"; $("pvIc").style.background = f.kind === "pdf" ? "#c62828" : "#107c41";
-  $("pvSub").textContent = (f.kind === "pdf" ? "Đúng như file PDF sẽ gửi" : "Bố cục như file Excel, khổ A4") + " · chụm hai ngón để phóng to";
+  $("pvSub").textContent = (f.kind === "pdf" ? "Đúng như file PDF sẽ gửi" : "Bố cục như file Excel, khổ A4");
   const box = $("pvBody"); box.innerHTML = '<div class="pvl">Đang dựng bản xem trước…</div>'; PVZ = 1; zoomPv();
   try {
     const pdfBlob = f.kind === "pdf" ? f.blob : await buildPdf(arr);

@@ -172,6 +172,14 @@ const addPhoto = (btn, color) => `
   const lpJs = lp && lp.bar ? true : await ev(`const c=document.querySelector("#lItems .card"); const o={bubbles:true,clientX:50,clientY:50,pointerId:1}; c.dispatchEvent(new PointerEvent("pointerdown",o)); await new Promise(r=>setTimeout(r,700)); c.dispatchEvent(new PointerEvent("pointerup",o)); c.click(); await new Promise(r=>setTimeout(r,300)); return !document.getElementById("selBar").hidden && document.getElementById("sDetail").hidden`);
   check("Nhấn giữ vào lỗi để chọn, hiện thanh xuất, không mở chi tiết", lpJs === true, { adb: lp });
   await ev(`document.getElementById("selX").click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  // chạm giữ THẬT 2,6 giây (adb) trên thanh nhóm Điện
+  const gr = await ev(`const g=document.querySelector('.gh[data-g="Điện"]'); g.scrollIntoView({block:"center"}); await new Promise(r=>setTimeout(r,400)); const r=g.getBoundingClientRect(); window.__ghEv.length=0; return {x:r.left+r.width*0.4, y:r.top+r.height/2, ih:innerHeight, dpr:devicePixelRatio}`);
+  const gpx = Math.round(gr.x * gr.dpr), gpy = Math.round(gr.y * gr.dpr) + (H - navBot - Math.round(gr.ih * gr.dpr));
+  sh(`adb shell input swipe ${gpx} ${gpy} ${gpx} ${gpy} 2600`); await sleep(1500);
+  const gres = await ev(`return {n: document.getElementById("selN").textContent, bar: !document.getElementById("selBar").hidden, on: !!document.querySelector('.gh.on[data-g="Điện"]'), ev: window.__ghEv.join(",")}`);
+  shot("07c2-giu-nhom");
+  check("Chạm giữ thật 2 giây trên thanh nhóm: chọn cả nhóm", gres && gres.bar && gres.on && gres.n === "Đã chọn 1 lỗi", gres);
+  await ev(`document.getElementById("selX").click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   await ev(`const g=document.querySelector('.gh[data-g="Kết cấu"]'); const o={bubbles:true,clientX:60,clientY:60,pointerId:2}; g.dispatchEvent(new PointerEvent("pointerdown",o)); await new Promise(r=>setTimeout(r,2300)); g.dispatchEvent(new PointerEvent("pointerup",o)); g.click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   check("Không còn nút tròn trên thanh nhóm", await ev(`return !document.querySelector(".gh .rd2, .gh [data-gs]")`));
   check("Chọn cả nhóm Kết cấu", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 1 lỗi", await ev(`return document.getElementById("selN").textContent`));
