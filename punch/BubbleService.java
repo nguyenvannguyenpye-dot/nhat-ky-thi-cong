@@ -79,6 +79,20 @@ public class BubbleService extends Service {
             final int size = Math.round(58 * dm.density);
             ImageView v = new ImageView(this);
             v.setImageResource(R.mipmap.ic_launcher_round);
+            // luôn là hình tròn: nền tròn trắng, viền navy, cắt ảnh theo hình tròn
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            bg.setColor(0xFFFFFFFF);
+            bg.setStroke(Math.round(2.5f * dm.density), 0xFF1D4971);
+            v.setBackground(bg);
+            v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            int pad = Math.round(3 * dm.density);
+            v.setPadding(pad, pad, pad, pad);
+            v.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline o) { o.setOval(0, 0, view.getWidth(), view.getHeight()); }
+            });
+            v.setClipToOutline(true);
             v.setContentDescription("Quay lại Punch list");
             v.setElevation(8 * dm.density);
             int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;

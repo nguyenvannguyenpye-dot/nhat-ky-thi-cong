@@ -193,6 +193,15 @@ const addPhoto = (btn, color) => `
   check("Xuất PDF", /\.pdf$/.test(pdf || ""), pdf);
   for (let k = 0; k < 20 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
   check("Xem trước PDF: trang khổ A4 dọc", await ev(`const d=document.querySelector("#pvBody .pvp"); return !!d && +d.dataset.w < 0.8 && +d.dataset.w > 0.6`));
+  const pinch = await ev(`const el=document.getElementById("pvBody"), pg=el.querySelector(".pvp"), w0=pg.getBoundingClientRect().width;
+    const T=(id,x,y)=>new Touch({identifier:id,target:el,clientX:x,clientY:y});
+    const fire=(type,ts)=>el.dispatchEvent(new TouchEvent(type,{touches:ts,targetTouches:ts,changedTouches:ts,bubbles:true,cancelable:true}));
+    fire("touchstart",[T(1,150,400),T(2,250,400)]); await new Promise(r=>setTimeout(r,50));
+    for(let k=1;k<=5;k++){ fire("touchmove",[T(1,150-k*25,400),T(2,250+k*25,400)]); await new Promise(r=>setTimeout(r,40)); }
+    fire("touchend",[]); await new Promise(r=>setTimeout(r,200));
+    return {w0, w1: pg.getBoundingClientRect().width, btn: !!document.getElementById("pvIn")}`);
+  check("Xem trước: chụm hai ngón tay phóng to, không còn nút zoom", pinch && pinch.w1 > pinch.w0 * 1.5 && !pinch.btn, pinch);
+  shot("09b-phong-to");
   shot("09-pdf");
   await ev(`document.getElementById("fsSave").click(); return 1`); await sleep(3000);
   const st = await ev(`return document.getElementById("fsSt").textContent`);

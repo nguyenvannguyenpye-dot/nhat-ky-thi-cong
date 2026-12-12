@@ -146,7 +146,7 @@ textarea.inp{overflow:hidden}
 .gh{cursor:pointer;margin:0 0 8px}.gh .rd2{width:24px;height:24px;font-size:13px}.gh .chev{width:20px;height:20px;flex:none;transition:transform .2s;color:#fff;display:grid;place-items:center}.gh .chev svg{width:18px;height:18px}.gh.open .chev{transform:rotate(180deg)}
 .gh .cnt{background:rgba(255,255,255,.16);border-radius:10px;padding:2px 8px;font-weight:700;color:#fff;font-size:11.5px}
 .gw{margin-bottom:8px}.gw .gb{padding:0 0 2px 8px;border-left:2px solid #c9d5e2;margin:-2px 0 10px 10px}
-#sPrev{background:#525a66}#sPrev .body{padding:14px 10px 20px;overflow:auto}
+#sPrev{background:#525a66}#sPrev .body{padding:14px 10px 20px;overflow:auto;touch-action:pan-x pan-y}
 .pvz{display:flex;gap:6px}.pvz button{width:34px;height:34px;border-radius:8px;border:1.3px solid rgba(255,255,255,.55);color:#fff;font-size:18px;font-weight:700}
 .pvf{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line);padding:9px 12px;flex:none}
 .pvf .ic{width:34px;height:40px;border-radius:5px;color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;flex:none}
@@ -216,7 +216,7 @@ textarea.inp{overflow:hidden}
 
 <!-- Xem trước file -->
 <section class="scr" id="sPrev" hidden>
-  <div class="top"><button class="ib" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1>Xem trước biên bản</h1><p id="pvSub"></p></div><div class="pvz"><button id="pvOut" aria-label="Thu nhỏ">−</button><button id="pvIn" aria-label="Phóng to">+</button></div></div>
+  <div class="top"><button class="ib" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1>Xem trước biên bản</h1><p id="pvSub"></p></div></div>
   <div class="pvf"><div class="ic" id="pvIc"></div><div class="nm"><b id="fsName"></b><span id="fsSt"></span></div></div>
   <div class="body" id="pvBody"></div>
   <div class="act"><button class="btn o" id="fsSave">Lưu vào Documents</button><button class="btn p" id="fsShare">Gửi / chia sẻ</button></div>
@@ -279,7 +279,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.8 (12/12/2026)";
+const VER = "1.9 (12/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -914,7 +914,7 @@ async function buildPdf(arr) {
   y = doc.lastAutoTable.finalY + 8;
   if (y > 240) { doc.addPage("a4", "portrait"); y = 20; }
   doc.setFont("LS", "bold"); doc.setFontSize(12); doc.text(N("Kết luận: "), M, y); const kw = doc.getTextWidth(N("Kết luận: "));
-  doc.setFont("LS", "normal"); const kl = doc.splitTextToSize(N("Các đơn vị thực hiện khắc phục dứt điểm các tồn tại nêu trên đúng thời hạn, báo Tư vấn giám sát kiểm tra trước khi tổ chức nghiệm thu."), W - 2 * M - kw); doc.text(kl, M + kw, y);
+  doc.setFont("LS", "normal"); const kl = doc.splitTextToSize(N("Các đơn vị thực hiện khắc phục dứt điểm các tồn tại nêu trên đúng thời hạn, báo giám sát kiểm tra trước khi tổ chức nghiệm thu."), W - 2 * M - kw); doc.text(kl, M + kw, y);
   y += 6 * kl.length + 8;
   const ky = CFG.ky.slice(0, 3); while (ky.length < 3) ky.push("");
   const cx = [M + 30, W / 2, W - M - 30];
@@ -1027,7 +1027,7 @@ async function openPreview(f, arr) {
   show("sPrev");
   $("fsName").textContent = f.name; $("fsSt").textContent = arr.length + " tồn tại · " + Math.max(1, Math.round(f.blob.size / 1024)) + " KB";
   $("pvIc").textContent = f.kind === "pdf" ? "PDF" : "XLS"; $("pvIc").style.background = f.kind === "pdf" ? "#c62828" : "#107c41";
-  $("pvSub").textContent = f.kind === "pdf" ? "Đúng như file PDF sẽ gửi" : "Bố cục như file Excel, khổ A4";
+  $("pvSub").textContent = (f.kind === "pdf" ? "Đúng như file PDF sẽ gửi" : "Bố cục như file Excel, khổ A4") + " · chụm hai ngón để phóng to";
   const box = $("pvBody"); box.innerHTML = '<div class="pvl">Đang dựng bản xem trước…</div>'; PVZ = 1; zoomPv();
   try {
     const pdfBlob = f.kind === "pdf" ? f.blob : await buildPdf(arr);
@@ -1048,8 +1048,35 @@ async function openPreview(f, arr) {
   } catch (e) { console.error(e); box.innerHTML = '<div class="pvl">Không dựng được bản xem trước (' + esc(e && e.message || e) + '). File vẫn gửi / lưu được.</div>'; }
 }
 function zoomPv() { const w = Math.min($("pvBody").clientWidth - 20, 700) * PVZ; document.querySelectorAll("#pvBody .pvp").forEach(d => d.style.width = w + "px"); }
-$("pvIn").onclick = () => { PVZ = Math.min(3, PVZ + 0.5); zoomPv(); };
-$("pvOut").onclick = () => { PVZ = Math.max(1, PVZ - 0.5); zoomPv(); };
+// phóng to bằng hai ngón tay, chạm đúp để phóng / thu như xem ảnh
+(() => {
+  const el = $("pvBody"); let pz = null, raf = 0, lastTap = 0;
+  const d2 = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const zoomAt = (z, mx, my, z0, cx, cy) => {
+    PVZ = Math.max(1, Math.min(4, z)); zoomPv();
+    const k = PVZ / z0; el.scrollLeft = cx * k - mx; el.scrollTop = cy * k - my;
+  };
+  el.addEventListener("touchstart", e => {
+    if (e.touches.length === 2) {
+      const r = el.getBoundingClientRect(), mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+      pz = { d: d2(e.touches), z: PVZ, mx, my, cx: el.scrollLeft + mx, cy: el.scrollTop + my };
+    } else if (e.touches.length === 1) {
+      const now = Date.now(), t = e.touches[0];
+      if (now - lastTap < 300) {
+        const r = el.getBoundingClientRect(), mx = t.clientX - r.left, my = t.clientY - r.top;
+        zoomAt(PVZ > 1.05 ? 1 : 2.5, mx, my, PVZ, el.scrollLeft + mx, el.scrollTop + my); lastTap = 0; e.preventDefault(); return;
+      }
+      lastTap = now;
+    }
+  }, { passive: false });
+  el.addEventListener("touchmove", e => {
+    if (!pz || e.touches.length !== 2) return;
+    e.preventDefault();
+    const z = pz.z * d2(e.touches) / pz.d;
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => zoomAt(z, pz.mx, pz.my, pz.z, pz.cx, pz.cy));
+  }, { passive: false });
+  el.addEventListener("touchend", e => { if (e.touches.length < 2) pz = null; });
+})();
 $("fsShare").onclick = () => outFile("share");
 $("fsSave").onclick = () => outFile("save");
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
@@ -1136,7 +1163,7 @@ async function buildXlsx(arr) {
   });
   ws.pageSetup.printTitlesRow = head + ":" + head;
   r++;
-  put(r, 1, N, { richText: [{ text: "Kết luận: ", font: { name: TNR, size: 12, bold: true } }, { text: "Các đơn vị thực hiện khắc phục dứt điểm các tồn tại nêu trên đúng thời hạn, báo Tư vấn giám sát kiểm tra trước khi tổ chức nghiệm thu.", font: { name: TNR, size: 12 } }] }, { al: { horizontal: "left" } });
+  put(r, 1, N, { richText: [{ text: "Kết luận: ", font: { name: TNR, size: 12, bold: true } }, { text: "Các đơn vị thực hiện khắc phục dứt điểm các tồn tại nêu trên đúng thời hạn, báo giám sát kiểm tra trước khi tổ chức nghiệm thu.", font: { name: TNR, size: 12 } }] }, { al: { horizontal: "left" } });
   ws.getRow(r).height = 34; r += 2;
   const ky = CFG.ky.slice(0, 3); while (ky.length < 3) ky.push("");
   const spans = [[1, 3], [4, 6], [7, N]];
