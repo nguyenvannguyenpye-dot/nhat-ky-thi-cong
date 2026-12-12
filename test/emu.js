@@ -95,7 +95,7 @@ function ev(expr) {
   shot("4-bong-bong-tren-app-khac");
   // chờ 25 giây để chắc tiến trình không bị Android đóng băng
   await sleep(25000);
-  const ans = { loai: "moi", cau_hoi: "Báo cáo không ghi nhiệt độ cụ thể", data: { ngay: "2026-12-08", thoi_tiet: "Nắng, dải nhiệt độ từ 25 - 30 °C", bch: 2, to_doi: [["HM08", 13]], tong_cong_nhan: null, thiet_bi: [["Máy cắt thép", null, "máy"]], cong_viec: [["HM08", ["Buộc thép cột trục A"]]], nghiem_thu: [], nghiem_thu_ghi_chu: null, atld: "Tốt", vsmt: "Tốt", y_kien: { a: "", b: "", c: "" }, nguoi_bao_cao: "Nguyễn Văn Nguyện" } };
+  const ans = { loai: "moi", cau_hoi: "Báo cáo không ghi nhiệt độ cụ thể", data: { ngay: "2026-12-08", thoi_tiet: "Nắng", bch: 2, to_doi: [["HM08", 13]], tong_cong_nhan: null, thiet_bi: [["Máy cắt thép", null, "máy"]], cong_viec: [["HM08", ["Buộc thép cột trục A"]]], nghiem_thu: [], nghiem_thu_ghi_chu: null, atld: "Tốt", vsmt: "Tốt", y_kien: { a: "", b: "", c: "" }, nguoi_bao_cao: "Nguyễn Văn Nguyện" } };
   const wrote = await ev(`await Capacitor.Plugins.Clipboard.write({string: ${JSON.stringify("```json\n" + JSON.stringify(ans) + "\n```")}}); return "ok"`);
   check("Giả lập bấm Sao chép trong app AI", wrote === "ok", wrote);
   // chạm bong bóng (vị trí mặc định: mép phải, 1/3 chiều cao)
@@ -123,6 +123,9 @@ function ev(expr) {
   const pv = await ev(`return { open: !document.getElementById("pv").hidden, tabs: [...document.querySelectorAll("#pvTabs button")].map(b=>b.innerText), cells: document.querySelectorAll("#pvBody td").length, txt: document.getElementById("pvBody").innerText.slice(0,200) }`);
   check("Chạm thẻ file: máy chưa có app Excel thì mở trình xem trong app", pv && pv.open && pv.tabs.length === 2 && pv.cells > 50 && /BÁO CÁO THI CÔNG HÀNG NGÀY/.test(pv.txt), pv);
   shot("7b-xem-file");
+  const WX = `const f=[...NKT.S.msgs].reverse().find(m=>m.kind==="file"&&/Nhat-ky-thi-cong_/.test(m.name)); const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await NKT.files[f.id].arrayBuffer()); let v=""; wb.worksheets[0].eachRow(r=>r.eachCell(c=>{ if(/nhiệt độ/i.test(String(c.value))) v=String(c.value); })); return v;`;
+  const wx1 = await ev(WX);
+  check("Báo cáo thiếu nhiệt độ: app tự tra dải nhiệt độ ngày 08/12 (Open-Meteo)", /^Nắng, dải nhiệt độ từ \d{1,2} - \d{1,2} °C$/.test(wx1 || ""), wx1);
   await ev(`document.querySelectorAll("#pvTabs button")[1].click(); return 1`); await sleep(1500);
   check("Xem sheet Hình ảnh", /HÌNH ẢNH HIỆN TRƯỜNG/.test(await ev(`return document.getElementById("pvBody").innerText`) || ""));
   shot("7c-xem-hinh-anh");
@@ -223,6 +226,13 @@ function ev(expr) {
   check("Chuyển tiếp mở bảng chia sẻ Android", /chooser|ResolverActivity|intentresolver/i.test(top3), top3);
   shot("8-bang-chia-se");
   sh("adb shell input keyevent 4"); await sleep(1500);
+  // nhắn nhiệt độ tay: app tự điền, cập nhật file, không mở app AI
+  await backToApp();
+  await ev(`const m=document.getElementById("msg"); m.value="nhiệt độ 22-27"; m.dispatchEvent(new Event("input")); document.getElementById("sendBtn").click(); return 1`);
+  await sleep(5000);
+  const wx2 = await ev(WX), tW = TOP();
+  check("Nhắn “nhiệt độ 22-27” tự cập nhật thời tiết trong file, không mở app AI", wx2 === "Nắng, dải nhiệt độ từ 22 - 27 °C" && tW.includes(PKG), JSON.stringify({ wx2, tW }));
+  shot("8b-nhap-nhiet-do-tay");
   // ô chat nhận nhầm cả lệnh gửi AI (bàn phím gợi ý dán mục vừa chép): app phải lấy lại báo cáo, không báo lỗi kết quả AI
   await backToApp();
   await ev(`const m=document.getElementById("msg"); m.value=buildPrompt(["bc thử dán nhầm lệnh ngày 9/12"]); m.dispatchEvent(new Event("input")); document.getElementById("sendBtn").click(); return 1`);
