@@ -157,7 +157,7 @@ const addPhoto = (btn, color) => `
   check("Nút Mở hết mở mọi nhóm", await ev(`return document.querySelectorAll("#lItems .gh.open").length === document.querySelectorAll("#lItems .gh").length && document.querySelectorAll("#lItems .card").length >= 2`));
   const groups = await ev(`return [...document.querySelectorAll("#lItems .gh b")].map(x=>x.textContent)`);
   check("Danh sách chia theo nhóm", Array.isArray(groups) && groups.includes("Kết cấu") && groups.includes("Điện"), groups);
-  check("Không còn ô vuông bên trái lỗi, thanh xuất ẩn khi chưa chọn", await ev(`return document.querySelectorAll("#lItems .card .cks").length === 0 && document.getElementById("selBar").hidden && !!document.querySelector(".gh .rd2")`));
+  check("Không còn ô vuông bên trái lỗi, thanh xuất ẩn khi chưa chọn", await ev(`return document.querySelectorAll("#lItems .card .cks").length === 0 && document.getElementById("selBar").hidden && !document.querySelector(".gh .rd2")`));
   shot("07b-danh-sach-nhom");
   // nhấn giữ thật trên màn hình (adb) vào lỗi đầu tiên
   const rc = await ev(`const c=document.querySelector("#lItems .card"); const r=c.getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2, iw:innerWidth, ih:innerHeight, dpr:devicePixelRatio}`);
