@@ -291,7 +291,8 @@ const addPhoto = (btn, color) => `
   // 6. Dữ liệu còn sau khi tắt app
   sh(`adb shell am force-stop ${PKG}`); await sleep(1000); await backToApp(); await sleep(4000);
   check("Kết nối lại sau khi mở lại app", await connect());
-  check("Dữ liệu còn sau khi tắt mở app", (await ev(`return document.querySelectorAll("#lItems .card").length`)) === 2);
+  const keep = await ev(`return {n: PL.items.length, pl: PL.plans.length, pin: PL.items.filter(i=>i.pin).length}`);
+  check("Dữ liệu còn sau khi tắt mở app (3 lỗi, 1 mặt bằng, 1 ghim)", keep && keep.n === 3 && keep.pl === 1 && keep.pin === 1, keep);
   // 7. Nút quay lại ở màn đầu đưa app xuống nền
   sh("adb shell input keyevent 4"); await sleep(1500);
   check("Quay lại ở màn đầu: app xuống nền", !TOP().includes(PKG), TOP());
