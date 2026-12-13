@@ -208,7 +208,8 @@ const addPhoto = (btn, color) => `
   check("Chọn cả nhóm Kết cấu", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 1 lỗi", await ev(`return document.getElementById("selN").textContent`));
   check("Thanh chọn có nút Xóa, bấm hỏi lại trước khi xóa", await ev(`document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,400)); const h=document.querySelector(".sheet h3"); const ok=!!h && /^Xóa 1 lỗi đã chọn/.test(h.textContent); const c=[...document.querySelectorAll(".sheet .mi")].find(x=>/Hủy/.test(x.textContent)); if(c) c.click(); await new Promise(r=>setTimeout(r,300)); return ok && document.querySelectorAll("#lItems .card").length >= 2`));
   check("Chọn lỗi hiện thanh Xuất Excel / Xuất PDF", await ev(`return !document.getElementById("selBar").hidden && !!document.getElementById("exXlsx").offsetParent && !!document.getElementById("exPdf").offsetParent`));
-  await ev(`document.querySelector('.card[data-id]:not(.on)').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  check("Đang chọn thì mỗi thẻ có ô tròn để chọn thêm", await ev(`return document.querySelectorAll("#lItems .card .pck").length >= 1`));
+  await ev(`document.querySelector('.card[data-id]:not(.on) .pck').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   check("Chọn thêm từng lỗi", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 2 lỗi");
   shot("07-chon-loi");
   await ev(`document.getElementById("exXlsx").click(); return 1`); await sleep(5000);
@@ -299,6 +300,29 @@ const addPhoto = (btn, color) => `
   check("Danh sách gộp cùng loạt thành một thẻ (3 vị trí)", /3 vị trí/.test(ser), ser);
   const tr = await ev(`SEL.clear(); PL.items.filter(i=>i.grp).forEach(i=>SEL.add(i.id)); GOP=true; const r=tblRows(selItems()); SEL.clear(); renderList(); return {n:r.length, code:r[0].code, vt:r[0].viTri}`);
   check("Biên bản gộp loạt thành 1 dòng", tr && tr.n === 1 && /3 vị trí/.test(tr.code), tr);
+  // 11. Bản 1.17: gộp ghim, lọc, dời ghim bằng chạm thật, tổng hợp, khoanh ảnh
+  await ev(`openPlan("view"); return 1`); await sleep(3500);
+  check("Mặt bằng có thanh lọc, mức phóng và nút Vừa màn hình", await ev(`return !document.getElementById("plFlt").hidden && /%$/.test(document.getElementById("plZ").textContent) && !!document.getElementById("plFit").offsetParent`));
+  const clu = await ev(`const a=PL.items.find(i=>i.pin); const f={...a,id:"tmpx",code:"TMP-1",pin:{...a.pin,x:a.pin.x+3,y:a.pin.y+2}}; ITEMS.push(f); drawPins(); const n=document.querySelectorAll("#plPins .pcl").length; const c=document.querySelector("#plPins .pcl"); let card=""; if(c){clusterTap(c); card=document.getElementById("plCard").innerText;} ITEMS=ITEMS.filter(i=>i.id!=="tmpx"); document.getElementById("plFit").click(); document.getElementById("plCard").hidden=true; return {n, card}`);
+  check("Hai ghim sát nhau gộp thành vòng số, chạm mở danh sách", clu && clu.n >= 1 && /2 lỗi ở khu vực này/.test(clu.card), clu);
+  const flt = await ev(`document.querySelector('[data-pst="nghiemthu"]').click(); await new Promise(r=>setTimeout(r,300)); const n=document.querySelectorAll("#plPins .pin[data-pin]").length; document.querySelector('[data-pst="all"]').click(); await new Promise(r=>setTimeout(r,300)); return {n, all: document.querySelectorAll("#plPins .pin[data-pin]").length}`);
+  check("Lọc ghim theo trạng thái", flt && flt.n < flt.all, flt);
+  const pr = await ev(`const e=document.querySelector("#plPins .pin[data-pin] b"); const r=e.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]`);
+  const dx0 = Math.round(pr[0] * gr.dpr), dy0 = Math.round(pr[1] * gr.dpr + offY);
+  sh(`adb shell input motionevent DOWN ${dx0} ${dy0}`); await sleep(1100);
+  for (let k = 1; k <= 6; k++) { sh(`adb shell input motionevent MOVE ${dx0 + k * 25} ${dy0 + k * 18}`); await sleep(60); }
+  sh(`adb shell input motionevent UP ${dx0 + 150} ${dy0 + 108}`); await sleep(800);
+  const dcard = await ev(`return document.getElementById("plCard").innerText`);
+  shot("11a-doi-ghim");
+  check("Giữ ghim rồi kéo (chạm thật): hỏi Lưu vị trí mới", /Lưu vị trí mới/.test(dcard || ""), dcard);
+  await ev(`const x=document.getElementById("plDx"); if(x) x.click(); return 1`);
+  sh("adb shell input keyevent 4"); await sleep(800);
+  const sm = await ev(`tab(1); await new Promise(r=>setTimeout(r,500)); const t=document.querySelector("#sBody .today"), o=document.querySelector("#sBody .otk"); return {t: t?t.innerText:"", o: o?o.innerText:"", pc: document.querySelectorAll("#sBody td.pc").length}`);
+  shot("11b-tong-hop");
+  check("Tổng hợp có ô Hôm nay, Khắc phục đúng hạn, cột Hoàn thành", sm && /lỗi mới ghi/.test(sm.t) && /đúng hạn/i.test(sm.o) && sm.pc >= 2, sm);
+  const dr = await ev(`tab(0); const it=PL.items.find(i=>i.before&&i.before.length); if(!it) return {skip:1}; const id=it.before[0]; const b0=(await getPhoto(id)).size; drawPhoto(id); await new Promise(r=>setTimeout(r,1500)); const D=window.__drw; D.add({t:"o",x0:D.W*.3,y0:D.H*.3,x1:D.W*.6,y1:D.H*.6}); D.add({t:"a",x0:D.W*.9,y0:D.H*.9,x1:D.W*.62,y1:D.H*.62}); document.getElementById("dwOk").click(); await new Promise(r=>setTimeout(r,1500)); const b1=await getPhoto(id), o=await getPhoto("o_"+id); return {b0, b1: b1&&b1.size, o: o&&o.size}`);
+  shot("11c-khoanh-anh");
+  check("Khoanh lỗi trên ảnh: lưu ảnh mới, giữ ảnh gốc", dr && (dr.skip || (dr.b1 && dr.o === dr.b0 && dr.b1 !== dr.b0)), dr);
   const jsErr = await ev(`return window.__errs`);
   check("Không có lỗi JavaScript trong suốt bài thử", Array.isArray(jsErr) && jsErr.length === 0, jsErr);
   // 6. Dữ liệu còn sau khi tắt app
