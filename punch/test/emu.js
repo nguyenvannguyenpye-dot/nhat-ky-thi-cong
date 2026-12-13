@@ -188,6 +188,15 @@ const addPhoto = (btn, color) => `
   shot("07c2-giu-nhom");
   check("Chạm giữ thật 2 giây trên thanh nhóm: chọn cả nhóm", gres && gres.bar && gres.on && gres.n === "Đã chọn 1 lỗi", gres);
   await ev(`document.getElementById("selX").click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  // chạm THẬT (adb) vào ô tròn đầu thanh nhóm Điện
+  const cr = await ev(`const c=document.querySelector('.gh[data-g="Điện"] .gck'); c.scrollIntoView({block:"center"}); await new Promise(r=>setTimeout(r,400)); const r=c.getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2}`);
+  sh(`adb shell input tap ${Math.round(cr.x * gr.dpr)} ${Math.round(cr.y * gr.dpr + offY)}`); await sleep(900);
+  const cres = await ev(`return {n: document.getElementById("selN").textContent, bar: !document.getElementById("selBar").hidden, on: !!document.querySelector('.gh.on[data-g="Điện"] .gck.on')}`);
+  shot("07c3-cham-o-tron");
+  check("Chạm ô tròn đầu thanh nhóm: chọn cả nhóm", cres && cres.bar && cres.on && cres.n === "Đã chọn 1 lỗi", cres);
+  sh(`adb shell input tap ${Math.round(cr.x * gr.dpr)} ${Math.round(cr.y * gr.dpr + offY)}`); await sleep(900);
+  check("Chạm lại ô tròn: bỏ chọn nhóm", await ev(`return document.getElementById("selBar").hidden && !document.querySelector('.gh.on[data-g="Điện"]')`));
+  await ev(`document.getElementById("selX").click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   await ev(`const g=document.querySelector('.gh[data-g="Kết cấu"]'); const o={bubbles:true,clientX:60,clientY:60,pointerId:2}; g.dispatchEvent(new PointerEvent("pointerdown",o)); await new Promise(r=>setTimeout(r,2300)); g.dispatchEvent(new PointerEvent("pointerup",o)); g.click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   check("Không còn nút tròn trên thanh nhóm", await ev(`return !document.querySelector(".gh .rd2, .gh [data-gs]")`));
   check("Chọn cả nhóm Kết cấu", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 1 lỗi", await ev(`return document.getElementById("selN").textContent`));

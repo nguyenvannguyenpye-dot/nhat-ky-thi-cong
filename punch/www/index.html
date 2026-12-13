@@ -159,7 +159,7 @@ textarea.inp{overflow:hidden}
 .sw.on{background:var(--navy)}.sw.on::after{left:22px}
 .bubdemo{display:flex;align-items:center;gap:8px;padding:0 12px 12px;font-size:12px;color:var(--gray)}.bubdemo i{width:30px;height:30px;border-radius:50%;background:var(--navy) center/cover;box-shadow:0 2px 6px rgba(0,0,0,.3);flex:none;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:11px}
 .gh{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.gh .gok{width:22px;height:22px;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+.gh .gck{position:relative;width:22px;height:22px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--navy);flex:none;background:transparent}.gh .gck::before{content:"";position:absolute;inset:-12px -12px -12px -14px}.gh .gck.on,.gh .gck.part{background:#fff}.gh .gok{width:22px;height:22px;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
 .gh.on{background:#0f3354;box-shadow:inset 4px 0 0 #c9a227}
 .gh::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:0;background:#c9a227}
 .gh.hold::after{width:100%;transition:width 2s linear}
@@ -286,7 +286,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.12 (13/12/2026)";
+const VER = "1.13 (13/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -534,8 +534,8 @@ async function renderList() {
   $("btnFold").textContent = force ? "Đang tìm" : allOpen ? "Thu gọn" : "Mở hết"; $("btnFold").disabled = force;
   $("btnFold").dataset.keys = JSON.stringify(keys);
   box.innerHTML = keys.map(k => {
-    const g = groups[k], late = g.filter(isLate).length, allOn = g.every(i => SEL.has(i.id)), op = force || OPEN.has(k);
-    return '<div class="gw"><div class="gh' + (allOn ? " on" : "") + (op ? " open" : "") + '" data-g="' + esc(k) + '" role="button">' + (allOn ? '<span class="gok">✓</span>' : "") + '<b>' + esc(k) + '</b>' + (late ? '<span class="late">' + late + " quá hạn</span>" : "") + '<span class="cnt">' + g.length + '</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>' + (op ? '<div class="gb">' + g.map(card).join("") + "</div>" : "") + "</div>";
+    const g = groups[k], late = g.filter(isLate).length, allOn = g.every(i => SEL.has(i.id)), someOn = !allOn && g.some(i => SEL.has(i.id)), op = force || OPEN.has(k);
+    return '<div class="gw"><div class="gh' + (allOn ? " on" : "") + (op ? " open" : "") + '" data-g="' + esc(k) + '" role="button"><span class="gck' + (allOn ? " on" : someOn ? " part" : "") + '" data-gck role="checkbox" aria-checked="' + allOn + '" aria-label="Chọn cả nhóm">' + (allOn ? "✓" : someOn ? "–" : "") + '</span><b>' + esc(k) + '</b>' + (late ? '<span class="late">' + late + " quá hạn</span>" : "") + '<span class="cnt">' + g.length + '</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>' + (op ? '<div class="gb">' + g.map(card).join("") + "</div>" : "") + "</div>";
   }).join("");
   updSel();
   box.querySelectorAll(".thumb[data-ph]").forEach(async t => { const id = t.dataset.ph; if (!id) return; const u = await photoURL(id); if (u) { t.style.backgroundImage = "url(" + u + ")"; t.innerHTML = ""; } });
@@ -573,6 +573,7 @@ $("lItems").onclick = e => {
   const g = e.target.closest("[data-g]");
   if (g) {
     const k = g.dataset.g;
+    if (e.target.closest("[data-gck]")) { if (LP.fired && Date.now() - LP.at < 800) { LP.fired = false; return; } selGroup(k); return; }
     if (LP.fired) { LP.fired = false; if (Date.now() - LP.at < 800) return; }
     if (!F.q.trim()) { OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); }
     saveOpen(); renderList(); return;
