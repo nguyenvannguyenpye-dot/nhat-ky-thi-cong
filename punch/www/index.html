@@ -40,7 +40,9 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .card:active{background:#f6f8fb}
 .card .bar{width:4px;flex:none}.card .in{flex:1;padding:9px 10px;display:flex;gap:10px;min-width:0}
 .thumb{width:64px;height:64px;border-radius:6px;overflow:hidden;flex:none;border:1px solid var(--line);background:#e9edf2 center/cover no-repeat;display:grid;place-items:center;color:#9fb0c2}
-.thumb svg{width:26px;height:26px}.seepl{display:block;margin-top:5px;font-size:12.5px;font-weight:700;color:var(--navy);background:#eef3f8;border:1px solid #c9d5e1;border-radius:6px;padding:4px 8px}.thw .sau{position:absolute;left:3px;bottom:3px;background:#0a7a3d;color:#fff;font-size:9px;font-weight:800;padding:1px 4px;border-radius:3px;letter-spacing:.3px}
+.thumb svg{width:26px;height:26px}.ser{background:#fff;border:1.5px solid #c9a227;border-radius:10px;margin-bottom:8px;overflow:hidden}.serh{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#fffaf0;cursor:pointer}.serh .gck{width:24px;height:24px;border-radius:50%;border:2px solid var(--navy);display:grid;place-items:center;font-size:13px;font-weight:800;flex:none;color:var(--navy)}.serh .sck.on,.serh .sck.part{background:var(--navy);color:#fff}.serh .sst{font-size:11.5px}.mrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:6px;font-size:13px;-webkit-user-select:none;user-select:none}.mrow.on{border-color:var(--navy);box-shadow:0 0 0 1.5px var(--navy) inset;background:#f3f7fb}.mrow .mdot{width:9px;height:9px;border-radius:50%;flex:none}.mrow .code{flex:none}.mrow .mv{flex:1;min-width:0;color:#33475b;font-size:12.5px;line-height:1.35}.mrow .tag{flex:none}.mrow .late{flex:none;color:#b42318;font-size:11px;font-weight:700}.mrow .mck{flex:none;width:18px;height:18px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;display:grid;place-items:center}
+.chev2{color:var(--navy);font-size:14px;flex:none}.serb{padding:8px 8px 0;border-top:1px dashed #e1cf98}
+.seepl.gold{background:#fff7e0;border-color:#e8cf86;color:#5a4400}.seepl{display:block;margin-top:5px;font-size:12.5px;font-weight:700;color:var(--navy);background:#eef3f8;border:1px solid #c9d5e1;border-radius:6px;padding:4px 8px}.thw .sau{position:absolute;left:3px;bottom:3px;background:#0a7a3d;color:#fff;font-size:9px;font-weight:800;padding:1px 4px;border-radius:3px;letter-spacing:.3px}
 .flt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0;padding:7px 10px;background:#fff7e0;border:1px solid #e8cf86;border-radius:8px;font-size:12.5px;color:#5a4400}.flt button{margin-left:auto;font-size:12px;font-weight:700;color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 8px}
 .tb td.lk{color:var(--navy);text-decoration:underline;text-decoration-color:#b9c6d4;text-underline-offset:3px;cursor:pointer}.tb td.lk.z{color:#9fb0c2;text-decoration:none}.tb td.lk.rd{color:var(--red)}.leg div[data-f]{cursor:pointer}.leg div[data-f]:active{background:#eef2f6}
 .od{display:flex;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid #edf1f5;cursor:pointer}.od:first-child{border-top:0}.od .c{font-size:11.5px;font-weight:700;color:var(--navy);flex:none;width:62px}.od .m{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.od .l{flex:none;font-size:12px;font-weight:700;color:var(--red)}
@@ -197,7 +199,7 @@ textarea.inp{overflow:hidden}
     <div style="height:70px"></div>
   </div>
   <div class="selbar" id="selBar" hidden>
-    <div class="sbt"><button class="sbx" id="selX" aria-label="Bỏ chọn">×</button><span id="selN">Đã chọn 0 lỗi</span><button class="sbph on" id="selPh"><span class="ck">✓</span>Kèm ảnh</button></div>
+    <div class="sbt"><button class="sbx" id="selX" aria-label="Bỏ chọn">×</button><span id="selN">Đã chọn 0 lỗi</span><button class="sbph on" id="selGop"><span class="ck">✓</span>Gộp vị trí</button><button class="sbph on" id="selPh"><span class="ck">✓</span>Kèm ảnh</button></div>
     <div class="sbb"><button class="btn dl" id="selDel" aria-label="Xóa các lỗi đã chọn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Xóa</button><button class="btn g" id="exXlsx">Xuất Excel</button><button class="btn r2" id="exPdf">Xuất PDF</button></div>
   </div>
   <button class="fab" id="btnNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ghi lỗi mới</button>
@@ -314,7 +316,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.15 (13/12/2026)";
+const VER = "1.16 (13/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -578,14 +580,21 @@ async function renderList() {
   const allOpen = keys.every(k => OPEN.has(k));
   $("btnFold").textContent = force ? "Đang tìm" : allOpen ? "Thu gọn" : "Mở hết"; $("btnFold").disabled = force;
   $("btnFold").dataset.keys = JSON.stringify(keys);
+  const mrow = i => { const d = dueText(i), on = SEL.has(i.id); return '<button class="mrow' + (on ? " on" : "") + '" data-id="' + i.id + '"><span class="mdot" style="background:' + STC[i.status] + '"></span><span class="code">' + esc(i.code) + '</span><span class="mv">' + esc(i.viTri) + '</span><span class="tag ' + i.status + '">' + (i.status === "dasua" ? "Chờ NT" : ST[i.status]) + "</span>" + (d.late ? '<span class="late">' + d.t + "</span>" : "") + (on ? '<span class="mck">✓</span>' : "") + "</button>"; };
+  const serCard = (gid, mem) => {
+    const on = mem.every(i => SEL.has(i.id)), part = !on && mem.some(i => SEL.has(i.id)), op = SOPEN.has(gid) || !!q, c = counts(mem), f = mem[0];
+    const pl = new Set(PLANS.filter(p => mem.some(i => i.pin && i.pin.plan === p.id)).map(p => p.name));
+    return '<div class="ser' + (op ? " open" : "") + '"><div class="serh" data-ser="' + gid + '"><span class="gck sck' + (on ? " on" : part ? " part" : "") + '" data-sck>' + (on ? "✓" : part ? "–" : "") + '</span><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(mem.map(i => i.code).sort((a, b) => a.localeCompare(b, "vi", { numeric: true }))[0]) + " … (" + mem.length + ' vị trí)</span></div><div class="desc">' + esc(f.moTa) + '</div><div class="meta"><span>' + (pl.size ? esc([...pl].join(", ")) : "") + '</span><span class="sst">' + [[c.mo, "mở", STC.mo], [c.dasua, "chờ NT", STC.dasua], [c.nghiemthu, "đã NT", STC.nghiemthu], [c.late, "quá hạn", "#b42318"]].filter(x => x[0]).map(x => '<b style="color:' + x[2] + '">' + x[0] + " " + x[1] + "</b>").join(" · ") + '</span></div></div><span class="chev2">' + (op ? "▴" : "▾") + "</span></div>" + (op ? '<div class="serb">' + mem.slice().sort((a, b) => a.code.localeCompare(b.code, "vi", { numeric: true })).map(mrow).join("") + "</div>" : "") + "</div>";
+  };
+  const withSer = g => { const by = {}; g.forEach(i => { if (i.grp) (by[i.grp] = by[i.grp] || []).push(i); }); const done = new Set(); return g.map(i => { if (i.grp && by[i.grp].length > 1) { if (done.has(i.grp)) return ""; done.add(i.grp); return serCard(i.grp, by[i.grp]); } return card(i); }).join(""); };
   box.innerHTML = keys.map(k => {
     const g = groups[k], late = g.filter(isLate).length, allOn = g.every(i => SEL.has(i.id)), someOn = !allOn && g.some(i => SEL.has(i.id)), op = force || OPEN.has(k);
-    return '<div class="gw"><div class="gh' + (allOn ? " on" : "") + (op ? " open" : "") + '" data-g="' + esc(k) + '" role="button"><span class="gck' + (allOn ? " on" : someOn ? " part" : "") + '" data-gck role="checkbox" aria-checked="' + allOn + '" aria-label="Chọn cả nhóm">' + (allOn ? "✓" : someOn ? "–" : "") + '</span><b>' + esc(k) + '</b>' + (late ? '<span class="late">' + late + " quá hạn</span>" : "") + '<span class="cnt">' + g.length + '</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>' + (op ? '<div class="gb">' + g.map(card).join("") + "</div>" : "") + "</div>";
+    return '<div class="gw"><div class="gh' + (allOn ? " on" : "") + (op ? " open" : "") + '" data-g="' + esc(k) + '" role="button"><span class="gck' + (allOn ? " on" : someOn ? " part" : "") + '" data-gck role="checkbox" aria-checked="' + allOn + '" aria-label="Chọn cả nhóm">' + (allOn ? "✓" : someOn ? "–" : "") + '</span><b>' + esc(k) + '</b>' + (late ? '<span class="late">' + late + " quá hạn</span>" : "") + '<span class="cnt">' + g.length + '</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>' + (op ? '<div class="gb">' + withSer(g) + "</div>" : "") + "</div>";
   }).join("");
   updSel();
   box.querySelectorAll(".thumb[data-ph]").forEach(async t => { const id = t.dataset.ph; if (!id) return; const u = await photoURL(id); if (u) { t.style.backgroundImage = "url(" + u + ")"; t.innerHTML = ""; } });
 }
-let SEL = new Set(), LISTED = [], WITHPH = true;
+let SEL = new Set(), LISTED = [], WITHPH = true, GOP = true, SOPEN = new Set();
 let OPEN; try { OPEN = new Set(JSON.parse(localStorage.getItem("pl-open") || "[]")); } catch (e) { OPEN = new Set(); }
 const saveOpen = () => localStorage.setItem("pl-open", JSON.stringify([...OPEN]));
 function updSel() {
@@ -595,7 +604,8 @@ function updSel() {
   const allSel = LISTED.length && LISTED.every(id => SEL.has(id));
   $("btnSelT").textContent = allSel ? "Bỏ chọn hết" : "Chọn tất cả"; $("btnSel").classList.toggle("on", !!allSel);
   $("selN").textContent = "Đã chọn " + SEL.size + " lỗi";
-  $("selPh").classList.toggle("on", WITHPH);
+  $("selPh").classList.toggle("on", WITHPH); $("selGop").classList.toggle("on", GOP);
+  $("selGop").hidden = !ITEMS.some(i => SEL.has(i.id) && i.grp && ITEMS.some(j => j !== i && j.grp === i.grp && SEL.has(j.id)));
   $("lBody").style.paddingBottom = on ? "130px" : "";
 }
 function clearSel() { SEL.clear(); renderList(); }
@@ -603,6 +613,7 @@ $("btnSel").onclick = () => { const all = LISTED.length && LISTED.every(id => SE
 $("selX").onclick = clearSel;
 $("btnFold").onclick = () => { const keys = JSON.parse($("btnFold").dataset.keys || "[]"); const all = keys.every(k => OPEN.has(k)); keys.forEach(k => all ? OPEN.delete(k) : OPEN.add(k)); saveOpen(); renderList(); };
 $("selPh").onclick = () => { WITHPH = !WITHPH; updSel(); };
+$("selGop").onclick = () => { GOP = !GOP; updSel(); };
 $("exXlsx").onclick = () => doExport("xlsx");
 $("selDel").onclick = async () => {
   const arr = ITEMS.filter(i => SEL.has(i.id)); if (!arr.length) return;
@@ -623,6 +634,12 @@ $("lItems").onclick = e => {
     if (LP.fired) { LP.fired = false; if (Date.now() - LP.at < 800) return; }
     if (!F.q.trim()) { OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); }
     saveOpen(); renderList(); return;
+  }
+  const sh = e.target.closest("[data-ser]");
+  if (sh) {
+    const gid = sh.dataset.ser, mem = ITEMS.filter(i => i.grp === gid && LISTED.includes(i.id));
+    if (e.target.closest("[data-sck]") || SEL.size) { const all = mem.every(i => SEL.has(i.id)); mem.forEach(i => all ? SEL.delete(i.id) : SEL.add(i.id)); renderList(); return; }
+    SOPEN.has(gid) ? SOPEN.delete(gid) : SOPEN.add(gid); renderList(); return;
   }
   const b = e.target.closest("[data-id]"); if (!b) return;
   if (LP.fired) { LP.fired = false; if (Date.now() - LP.at < 800) return; }
@@ -690,7 +707,7 @@ async function renderDetail() {
   const pill = $("dPill"); pill.textContent = "● " + (i.status === "dasua" ? "Chờ NT" : ST[i.status]); pill.style.color = STC[i.status];
   const ph = (arr, kind) => (arr || []).map(id => '<div class="ph" data-view="' + id + '" data-kind="' + kind + '"><span class="lb ' + (kind === "TRƯỚC" ? "b" : "a") + '">' + kind + "</span></div>").join("");
   const canAfter = i.status !== "nghiemthu";
-  const rows = [["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ? ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
+  const rows = [["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ?  ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : "") + (PLANS.length ? ' <button class="seepl gold" id="dMulti">＋ Ghim thêm vị trí cùng lỗi' + (sameSer(i) > 1 ? " (đang có " + sameSer(i) + ")" : "") + "</button>" : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
     ["Yêu cầu xử lý", i.yeuCau || "—"], ["Đơn vị thực hiện", i.dv], ["Hạn xử lý", dmy(i.han) + (d.late ? ' · <span class="late">' + d.t + "</span>" : ""), "", true],
     ["Ngày ghi nhận", dmy(iso(new Date(i.created)))]].concat(stDate(i, "dasua") && i.status !== "mo" ? [["Ngày báo khắc phục", dmy(stDate(i, "dasua"))]] : []).concat(i.status === "nghiemthu" ? [["Ngày nghiệm thu", dmy(stDate(i, "nghiemthu"))]] : []);
   const hist = (i.hist || []).slice();
@@ -706,6 +723,7 @@ async function renderDetail() {
     const u = await photoURL(p.dataset.view); if (u) p.style.backgroundImage = "url(" + u + ")";
     p.onclick = () => viewPhoto(p.dataset.view, i.code + " · Ảnh " + p.dataset.kind);
   });
+  if ($("dMulti")) $("dMulti").onclick = () => openPlan("multi", { plan: i.pin && i.pin.plan, tpl: i.id });
   if ($("dSeePl")) $("dSeePl").onclick = () => openPlan("view", { plan: i.pin.plan, focus: i.id });
   if ($("dAddAfter")) $("dAddAfter").onclick = () => pickPhotos(async ids => { i.after = (i.after || []).concat(ids); await putItem(i); renderDetail(); toast("Đã thêm " + ids.length + " ảnh SAU"); }, "Thêm ảnh SAU khi khắc phục");
   if ($("dAddBefore")) $("dAddBefore").onclick = () => pickPhotos(async ids => { i.before = (i.before || []).concat(ids); await putItem(i); renderDetail(); }, "Thêm ảnh TRƯỚC");
@@ -1047,14 +1065,15 @@ async function buildPdf(arr) {
     columnStyles: { 0: { cellWidth: 31, fillColor: [238, 241, 245] }, 1: { cellWidth: 58 }, 2: { cellWidth: 42, fillColor: [238, 241, 245] }, 3: { cellWidth: "auto" } }
   });
   let y = doc.lastAutoTable.finalY + 6;
-  const body = arr.map((i, k) => { const d = dueText(i); return [k + 1, i.code, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), stLine(i)].map(N); });
+  const TR = tblRows(arr);
+  const body = TR.map((i, k) => [k + 1, i.code, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), i._st || stLine(i)].map(N));
   doc.autoTable({
     startY: y + 2, head: [["TT", "Mã", "Vị trí", "Nội dung tồn tại", "Mức độ", "Yêu cầu khắc phục", "Đơn vị thực hiện", "Hạn xử lý", "Tình trạng"].map(N)], body,
     theme: "grid", margin: { left: M, right: M },
     styles: { font: "LS", fontSize: 9, textColor: 0, lineColor: [85, 85, 85], lineWidth: 0.2, valign: "middle", cellPadding: 1.3 },
     headStyles: { fillColor: [220, 227, 234], textColor: [29, 73, 113], fontStyle: "bold", halign: "center" },
     columnStyles: { 0: { halign: "center", cellWidth: 7 }, 1: { halign: "center", cellWidth: 17 }, 2: { cellWidth: 21 }, 3: { cellWidth: "auto" }, 4: { halign: "center", cellWidth: 15 }, 5: { cellWidth: 38 }, 6: { halign: "center", cellWidth: 17 }, 7: { halign: "center", cellWidth: 18.5 }, 8: { halign: "center", cellWidth: 17 } },
-    didParseCell: h => { if (h.section === "body" && h.column.index === 8) { const it = arr[h.row.index]; h.cell.styles.textColor = it.status === "nghiemthu" ? [10, 122, 61] : (it.status === "mo" || isLate(it)) ? [180, 35, 24] : 0; } }
+    didParseCell: h => { if (h.section === "body" && h.column.index === 8) { const it = TR[h.row.index]; h.cell.styles.textColor = it.status === "nghiemthu" ? [10, 122, 61] : (it.status === "mo" || isLate(it)) ? [180, 35, 24] : 0; } }
   });
   y = doc.lastAutoTable.finalY + 8;
   if (y > 240) { doc.addPage("a4", "portrait"); y = 20; }
@@ -1162,6 +1181,27 @@ $("sBody").onclick = e => {
   ks.forEach(k => OPEN.add(k)); saveOpen();
   tab(0);
 };
+// gộp các lỗi cùng một loạt (ghim hàng loạt) thành một dòng biên bản
+function compactLoc(ms) {
+  const fl = {}, order = [];
+  ms.forEach(x => { const v = String(x.viTri || "—"), k = v.indexOf(" – "), f = k > 0 ? v.slice(0, k) : "", r = k > 0 ? v.slice(k + 3) : v;
+    const short = /^(Trục|Ô sàn|Nút|Ngoài|Dầm)/.test(r) ? r : r.split(", trục")[0];
+    if (!(f in fl)) { fl[f] = []; order.push(f); } if (!fl[f].includes(short)) fl[f].push(short); });
+  return order.map(f => (f ? f + ": " : "") + fl[f].join("; ")).join("\n");
+}
+function tblRows(arr) {
+  if (!GOP) return arr;
+  const by = {}; arr.forEach(i => { if (i.grp) (by[i.grp] = by[i.grp] || []).push(i); });
+  const done = new Set(), out = [];
+  arr.forEach(i => {
+    const m = i.grp && by[i.grp]; if (!m || m.length < 2) { out.push(i); return; }
+    if (done.has(i.grp)) return; done.add(i.grp);
+    const ms = m.slice().sort((a, b) => a.code.localeCompare(b.code, "vi", { numeric: true })), c = counts(ms);
+    const st = (c.mo ? c.mo + " Mở" : "") + (c.dasua ? (c.mo ? "\n" : "") + c.dasua + " Chờ NT" : "") + (c.nghiemthu ? "\n" + c.nghiemthu + " Đã NT" : "") + (c.late ? "\n(" + c.late + " quá hạn)" : "");
+    out.push(Object.assign({}, i, { code: ms[0].code + "\n…\n" + ms[ms.length - 1].code + "\n(" + ms.length + " vị trí)", viTri: compactLoc(ms), han: ms.map(x => x.han).sort()[0], status: c.mo ? "mo" : c.dasua ? "dasua" : "nghiemthu", _st: st.replace(/^\n/, "") }));
+  });
+  return out;
+}
 function selItems() {
   const MR = { "Nghiêm trọng": 0, "Trung bình": 1, "Nhẹ": 2 }, mr = i => i.mucDo in MR ? MR[i.mucDo] : 3;
   return ITEMS.filter(i => SEL.has(i.id)).sort((a, b) => {
@@ -1311,9 +1351,9 @@ async function buildXlsx(arr) {
   const hr = ws.getRow(r); hr.height = 32;
   H.forEach((h, k) => { const c = hr.getCell(k + 1); c.value = h; c.font = { name: TNR, size: 11, bold: true, color: { argb: NAVY } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDCE3EA" } }; c.border = B4; c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; });
   const head = r; r++;
-  arr.forEach((i, k) => {
+  tblRows(arr).forEach((i, k) => {
     const d = dueText(i);
-    const st = stLine(i);
+    const st = i._st || stLine(i);
     const v = [k + 1, i.code, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), st];
     const row = ws.getRow(r);
     v.forEach((x, j) => { const c = row.getCell(j + 1); c.value = x; c.font = { name: TNR, size: 10, color: j === 8 && (i.status === "mo" || d.late) ? { argb: "FFB42318" } : j === 8 && i.status === "nghiemthu" ? { argb: "FF0A7A3D" } : undefined }; c.border = B4; c.alignment = { vertical: "middle", horizontal: [2, 3, 5].includes(j) ? "left" : "center", wrapText: true }; });
@@ -1520,7 +1560,7 @@ function analyzeText(T) {
   T.forEach(t => {
     const s = t.s.replace(/\s+/g, " ");
     if (/M[ẶA]T B[ẰA]NG/i.test(s) && s.length > out.title.length && s.length < 60) { out.title = s; return; }
-    if (s.length < 2 || s.length > 32 || /\d{3,}/.test(s) || /[ØÏÑÆ]/.test(s) || RMSKIP.test(s) || axS.has(s) || BMRE.test(s.replace(/\s+/g, ""))) return;
+    if (s.length < 2 || s.length > 32 || /^[\d\s.,+\-±x×]+$/.test(s) || /[ØÏÑÆ]/.test(s) || RMSKIP.test(s) || axS.has(s) || BMRE.test(s.replace(/\s+/g, ""))) return;
     if (!/^[A-ZÀ-Ỹ][A-ZÀ-Ỹ0-9 .\-–]+$/u.test(s) || !/[A-ZÀ-Ỹ]{2}/u.test(s)) return;
     out.rm.push([s, +t.cx.toFixed(1), +t.cy.toFixed(1)]);
   });
@@ -1571,7 +1611,7 @@ function planLoc(pl, x, y) {
     const sc = perp + along * 0.08; if (sc < bd) { bd = sc; bm = s; }
   });
   let rm = null, rd = 1e9; pl.rm.forEach(r => { const d = Math.hypot(r[1] - x, r[2] - y); if (d < rd) { rd = d; rm = r[0]; } });
-  if (rd > med * 0.9) rm = null;
+  if (rd > med * 1.2) rm = null;
   const L = axes.find(a => a.f === "L"), N = axes.find(a => a.f === "N"), ord = [L, N].filter(Boolean);
   const fmt = a => a.out ? "ngoài trục " + a.t : a.on ? a.t : "(" + a.t + ")";
   const onAny = ord.some(a => a.on);
@@ -1598,8 +1638,8 @@ async function openPlan(mode, opt) {
     return;
   }
   const pl = PLANS.find(p => p.id === opt.plan) || PLANS.find(p => p.id === lastPlanId()) || PLANS[0];
-  PV = { pl: null, mode, pin: opt.pin || null, focus: opt.focus || null };
-  $("plTitle").textContent = mode === "pick" ? "Chạm vào vị trí lỗi" : "Mặt bằng";
+  PV = { pl: null, mode, pin: opt.pin || null, focus: opt.focus || null, tpl: opt.tpl ? ITEMS.find(i => i.id === opt.tpl) : null, made: [] };
+  $("plTitle").textContent = mode === "pick" ? "Chạm vào vị trí lỗi" : mode === "multi" ? "Ghim hàng loạt" : "Mặt bằng";
   $("plCard").hidden = true; show("sPlan");
   await showPlan(pl);
 }
@@ -1610,7 +1650,7 @@ function renderPlChips() {
 async function showPlan(pl) {
   PV.pl = pl; localStorage.setItem("pl-plan", pl.id); renderPlChips();
   const n = ITEMS.filter(i => i.pin && i.pin.plan === pl.id).length;
-  $("plSub").textContent = pl.name + (PV.mode === "pick" ? " · chạm để ghim, hai ngón để phóng to" : " · " + n + " lỗi đã ghim");
+  $("plSub").textContent = pl.name + (PV.mode === "pick" ? " · chạm để ghim, hai ngón để phóng to" : PV.mode === "multi" ? " · chạm từng chỗ có lỗi, đổi tầng ở dãy trên" : " · " + n + " lỗi đã ghim");
   const box = $("plView"), cv = $("plCv"); $("plPins").innerHTML = ""; $("plLoad").hidden = false;
   try {
     const L = await pdfLib(), doc = await L.getDocument({ data: await pl.blob.arrayBuffer() }).promise, pg = await doc.getPage(pl.page || 1);
@@ -1626,7 +1666,8 @@ async function showPlan(pl) {
     const foc = PV.pin || (PV.focus && ITEMS.find(i => i.id === PV.focus) || {}).pin;
     if (foc && foc.plan === pl.id) { const [lx, ly] = toLayer(foc.x, foc.y); PV.s = PV.s0 * 3; PV.tx = bw / 2 - lx * PV.s; PV.ty = bh / 2 - ly * PV.s; }
     applyPV(); drawPins();
-    if (PV.focus) { const it = ITEMS.find(i => i.id === PV.focus); if (it) itemCard(it); }
+    if (PV.mode === "multi") multiCard();
+    else if (PV.focus) { const it = ITEMS.find(i => i.id === PV.focus); if (it) itemCard(it); }
     else if (PV.pin && PV.mode === "pick") locCard(PV.pin.x, PV.pin.y);
     if (!pl.ax.length && !PV.warned) { PV.warned = 1; toast("Bản vẽ này không đọc được tên trục. Vẫn ghim được, ô Vị trí anh tự ghi.", 4500); }
   } catch (e) { toast("Không mở được bản vẽ: " + (e && e.message || e), 5000); }
@@ -1645,7 +1686,8 @@ function applyPV() {
 }
 function drawPins() {
   const pl = PV.pl; let h = "";
-  if (PV.mode === "view") ITEMS.filter(i => i.pin && i.pin.plan === pl.id).forEach(i => { const [lx, ly] = toLayer(i.pin.x, i.pin.y); h += '<div class="pin' + (PV.focus === i.id ? " foc" : "") + '" data-pin="' + i.id + '" style="left:' + lx + "px;top:" + ly + "px;--c:" + PSTC[i.status] + '"><b>' + esc(i.code) + "</b></div>"; });
+  const sg = PV.tpl && (PV.tpl.grp || PV.tpl.id);
+  if (PV.mode !== "pick") ITEMS.filter(i => i.pin && i.pin.plan === pl.id && (PV.mode === "view" || (i.grp || i.id) === sg)).forEach(i => { const [lx, ly] = toLayer(i.pin.x, i.pin.y); h += '<div class="pin' + (PV.focus === i.id || (sg && (i.grp || i.id) === sg && PV.mode === "view") ? " foc" : "") + '" data-pin="' + i.id + '" style="left:' + lx + "px;top:" + ly + "px;--c:" + PSTC[i.status] + '"><b>' + esc(i.code) + "</b></div>"; });
   if (PV.pin && PV.pin.plan === pl.id) { const [lx, ly] = toLayer(PV.pin.x, PV.pin.y); h += '<div class="pin new" style="left:' + lx + "px;top:" + ly + 'px;--c:#c9a227"><b>' + (PV.mode === "pick" ? "Lỗi" : "Mới") + "</b></div>"; }
   $("plPins").innerHTML = h;
 }
@@ -1670,6 +1712,35 @@ function askText(title, sub, val) {
     bg.addEventListener("click", e => { if (e.target === bg) done(""); });
   });
 }
+// ---- ghim hàng loạt: mỗi lần chạm tạo một lỗi riêng cùng nội dung ----
+const sameSer = it => ITEMS.filter(i => (i.grp || i.id) === (it.grp || it.id)).length;
+async function multiAdd(x, y) {
+  const t = PV.tpl; if (!t) return;
+  const pin = { plan: PV.pl.id, x: +x.toFixed(2), y: +y.toFixed(2) }, loc = planLoc(PV.pl, x, y);
+  if (!t.grp) { t.grp = t.id; }
+  let it;
+  if (!t.pin) { it = t; it.pin = pin; it.viTri = loc || it.viTri; }
+  else {
+    it = { id: uid(), created: Date.now(), status: "mo", hist: [{ t: Date.now(), a: "Ghi nhận tồn tại (ghim hàng loạt)", st: "mo", n: CFG.gs ? "Giám sát " + CFG.gs : "" }], dot: t.dot || CFG.dot, before: [], after: [],
+      hm: t.hm, cn: t.cn, moTa: t.moTa, mucDo: t.mucDo, dv: t.dv, han: t.han, yeuCau: t.yeuCau, grp: t.grp, pin, viTri: loc || "—", updated: Date.now() };
+    it.code = nextCodeG(it.cn); ITEMS.push(it);
+  }
+  await putItem(t); if (it !== t) await putItem(it);
+  PV.made.push(it.id); try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+  drawPins(); multiCard(it);
+}
+async function multiDel(it) {
+  if (it === PV.tpl) { toast("Đây là lỗi gốc, xóa ở màn chi tiết nếu cần"); return; }
+  if (!(await confirmBox("Bỏ vị trí " + it.code + "?", it.viTri, "Bỏ vị trí này", "#b42318"))) return;
+  await delItem(it.id); ITEMS = ITEMS.filter(i => i !== it); PV.made = PV.made.filter(x => x !== it.id); drawPins(); multiCard();
+}
+function multiCard(last) {
+  const t = PV.tpl, n = sameSer(t);
+  $("plCard").hidden = false;
+  $("plCard").innerHTML = '<div class="plk">Ghim hàng loạt · ' + n + ' vị trí</div><div class="plt" style="font-size:15px">' + esc(t.moTa) + '</div><div class="pls">' + (last ? "Vừa thêm <b>" + esc(last.code) + "</b>: " + esc(last.viTri) : "Chạm vào từng chỗ có lỗi. Chạm lại một ghim để bỏ.") + '</div><div class="plb"><button class="btn o" id="plUndo"' + (PV.made.length ? "" : " disabled") + '>Hoàn tác</button><button class="btn p" id="plDone">Xong</button></div>';
+  $("plUndo").onclick = async () => { const id = PV.made.pop(); const it = ITEMS.find(i => i.id === id); if (!it) return; if (it === t) { delete t.pin; await putItem(t); } else { await delItem(id); ITEMS = ITEMS.filter(i => i !== it); } drawPins(); multiCard(); };
+  $("plDone").onclick = () => { toast("Đã ghim " + n + " vị trí cho lỗi này"); back(); };
+}
 function newAtPin() { const pin = PV.pin, loc = PV.loc; openForm(null); EPIN = pin; $("fViTri").value = loc || ""; updPinRow(); setTimeout(() => grow($("fViTri")), 50); }
 function itemCard(it) {
   PV.pin = null; PV.focus = it.id; drawPins();
@@ -1686,9 +1757,11 @@ function itemCard(it) {
     if (!PV || !PV.vp) return;
     const pinEl = document.elementFromPoint(cx + box.getBoundingClientRect().left, cy + box.getBoundingClientRect().top);
     const pe = pinEl && pinEl.closest && pinEl.closest("[data-pin]");
-    if (pe && !long) { const it = ITEMS.find(i => i.id === pe.dataset.pin); if (it) { itemCard(it); return; } }
+    if (pe && !long) { const it = ITEMS.find(i => i.id === pe.dataset.pin); if (it) { if (PV.mode === "multi") multiDel(it); else itemCard(it); return; } }
     const lx = (cx - PV.tx) / PV.s, ly = (cy - PV.ty) / PV.s; if (lx < 0 || ly < 0 || lx > PV.W || ly > PV.H) return;
-    const [x, y] = toPdf(lx, ly); PV.focus = null; locCard(x, y);
+    const [x, y] = toPdf(lx, ly);
+    if (PV.mode === "multi") { multiAdd(x, y); return; }
+    PV.focus = null; locCard(x, y);
     if (long && PV.mode === "view") { try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} newAtPin(); }
   };
   const start = (ps, t) => {
