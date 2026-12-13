@@ -40,7 +40,10 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .card:active{background:#f6f8fb}
 .card .bar{width:4px;flex:none}.card .in{flex:1;padding:9px 10px;display:flex;gap:10px;min-width:0}
 .thumb{width:64px;height:64px;border-radius:6px;overflow:hidden;flex:none;border:1px solid var(--line);background:#e9edf2 center/cover no-repeat;display:grid;place-items:center;color:#9fb0c2}
-.thumb svg{width:26px;height:26px}
+.thumb svg{width:26px;height:26px}.thw .sau{position:absolute;left:3px;bottom:3px;background:#0a7a3d;color:#fff;font-size:9px;font-weight:800;padding:1px 4px;border-radius:3px;letter-spacing:.3px}
+.flt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0;padding:7px 10px;background:#fff7e0;border:1px solid #e8cf86;border-radius:8px;font-size:12.5px;color:#5a4400}.flt button{margin-left:auto;font-size:12px;font-weight:700;color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.tb td.lk{color:var(--navy);text-decoration:underline;text-decoration-color:#b9c6d4;text-underline-offset:3px;cursor:pointer}.tb td.lk.z{color:#9fb0c2;text-decoration:none}.tb td.lk.rd{color:var(--red)}.leg div[data-f]{cursor:pointer}.leg div[data-f]:active{background:#eef2f6}
+.od{display:flex;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid #edf1f5;cursor:pointer}.od:first-child{border-top:0}.od .c{font-size:11.5px;font-weight:700;color:var(--navy);flex:none;width:62px}.od .m{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.od .l{flex:none;font-size:12px;font-weight:700;color:var(--red)}
 .c1{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:6px}
 .code{font-size:11.5px;font-weight:700;color:var(--navy);letter-spacing:.3px}
 .tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;white-space:nowrap}
@@ -173,6 +176,7 @@ textarea.inp{overflow:hidden}
   <div class="top hd"><div class="t"><p class="ov" id="lOrg"></p><h1 id="lProj"></h1><p class="sub2" id="lSub"></p></div><div class="dotb"><span>ĐỢT KT</span><b id="lDot"></b></div></div>
   <div class="body" id="lBody">
     <div class="stats" id="lStats"></div>
+    <div class="flt" id="lFlt" hidden></div>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Tìm mã lỗi, vị trí, mô tả…" autocomplete="off"></div>
     <div class="chips" id="lChips"></div>
     <div class="lbar" id="lBar"><span id="lCnt"></span><button id="btnFold"></button><button id="btnSel"><span class="rd3">✓</span><span id="btnSelT">Chọn tất cả</span></button></div>
@@ -286,7 +290,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.13 (13/12/2026)";
+const VER = "1.14 (13/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -386,13 +390,28 @@ const ascii = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").re
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function isLate(it) { return it.status !== "nghiemthu" && it.han && it.han < today(); }
 function dueText(it) {
-  if (it.status === "nghiemthu") return { t: "Xong " + dm(it.ntDate || ""), late: false };
+  if (it.status === "nghiemthu") return { t: "Nghiệm thu " + dm(stDate(it, "nghiemthu")), late: false };
   if (!it.han) return { t: "", late: false };
   const d = dayDiff(today(), it.han);
-  if (d > 0) return { t: "Trễ " + d + " ngày", late: true };
+  if (d > 0) return { t: "Quá hạn " + d + " ngày", late: true };
   if (d === 0) return { t: "Hạn hôm nay", late: true };
   return { t: "Hạn " + dm(it.han), late: false };
 }
+const GAB = { "Kết cấu": "KC", "Kết cấu thép": "KCT", "Nền móng": "NM", "Xây – trát – hoàn thiện": "XT", "Chống thấm": "CT", "Điện": "Đ", "Cấp thoát nước": "CTN", "PCCC": "PCCC", "An toàn lao động": "ATLĐ", "Vệ sinh môi trường": "VSMT", "Khác": "KH" };
+function grpAb(cn) {
+  cn = cn || "Khác"; if (GAB[cn]) return GAB[cn];
+  const w = String(cn).split(/[\s–\-\/,&]+/).filter(x => x && !/^(và|của)$/i.test(x));
+  return (w.length > 1 ? w.map(x => x[0]).join("") : w[0] ? w[0].slice(0, 3) : "KH").toUpperCase().slice(0, 4);
+}
+const codePre = cn => grpAb(cn) + "-";
+function nextCodeG(cn, skip) {
+  const pre = codePre(cn); let mx = 0;
+  ITEMS.forEach(i => { if (i !== skip && i.code.startsWith(pre) && /^\d+$/.test(i.code.slice(pre.length))) mx = Math.max(mx, +i.code.slice(pre.length)); });
+  return pre + String(mx + 1).padStart(3, "0");
+}
+function stDate(i, st) { if (st === "nghiemthu" && i.ntDate) return i.ntDate; if (st === "dasua" && i.fixDate) return i.fixDate; const h = (i.hist || []).filter(x => x.st === st).pop(); return h ? iso(new Date(h.t)) : ""; }
+function stLine(i) { const d = dueText(i); if (i.status === "nghiemthu") return "Đã nghiệm thu\n" + dmy(stDate(i, "nghiemthu")); if (i.status === "dasua") return "Chờ nghiệm thu\n(báo sửa " + dm(stDate(i, "dasua")) + ")" + (d.late ? "\n" + d.t : ""); return "Mở" + (d.late ? "\n(" + d.t + ")" : ""); }
+const gsNote = n => String(n || "").replace(/^TVGS /, "Giám sát ");
 function hmCode(hm) { const m = String(hm).match(/\d+/); return m ? m[0].padStart(2, "0") : String(hm).replace(/\s+/g, "").slice(0, 4).toUpperCase(); }
 function nextCode(hm) {
   const pre = "PL-" + hmCode(hm) + "-";
@@ -494,7 +513,7 @@ $("inCam").onchange = e => onFiles(e.target.files);
 $("inLib").onchange = e => onFiles(e.target.files);
 
 // ---------- list ----------
-let F = { st: "all", hm: "all", q: "" };
+let F = { st: "all", hm: "all", q: "", cn: "", dv: "" };
 function counts(arr) {
   const c = { all: arr.length, mo: 0, dasua: 0, nghiemthu: 0, late: 0 };
   arr.forEach(i => { c[i.status]++; if (isLate(i)) c.late++; }); return c;
@@ -511,10 +530,12 @@ async function renderList() {
     .map(x => '<button class="st ' + x[0] + (F.st === x[1] ? " on" : "") + '" data-st="' + x[1] + '"><b>' + x[2] + "</b><span>" + x[3] + "</span></button>").join("");
   const chips = [["st", "all", "Tất cả"], ["st", "mo", "Mở"], ["st", "dasua", "Chờ nghiệm thu"], ["st", "nghiemthu", "Đã nghiệm thu"], ["st", "late", "Quá hạn (" + c.late + ")"]]
     .concat(CFG.hm.length > 1 ? [["hm", "all", "Mọi hạng mục"]].concat(CFG.hm.map(h => ["hm", h, h])) : []);
+  $("lFlt").hidden = !(F.cn || F.dv);
+  $("lFlt").innerHTML = (F.st !== "all" ? "<b>" + ({ mo: "Mở", dasua: "Chờ nghiệm thu", nghiemthu: "Đã nghiệm thu", late: "Quá hạn" })[F.st] + "</b> · " : "") + (F.cn ? "Nhóm: <b>" + esc(F.cn) + "</b>" : "") + (F.cn && F.dv ? " · " : "") + (F.dv ? "Nhà thầu: <b>" + esc(F.dv) + "</b>" : "") + '<button id="lFltX" aria-label="Bỏ lọc">✕ Bỏ lọc</button>';
   $("lChips").innerHTML = chips.map(x => '<button class="chip' + (F[x[0]] === x[1] ? " on" : "") + '" data-k="' + x[0] + '" data-v="' + esc(x[1]) + '">' + esc(x[2]) + "</button>").join("");
   const q = F.q.trim().toLowerCase();
-  const arr = ITEMS.filter(i => (F.st === "all" || (F.st === "late" ? isLate(i) : i.status === F.st)) && (F.hm === "all" || i.hm === F.hm)
-    && (!q || [i.code, i.viTri, i.moTa, i.cn, i.dv, i.hm].join(" ").toLowerCase().includes(q)))
+  const arr = ITEMS.filter(i => (!F.cn || (i.cn || "Khác") === F.cn) && (!F.dv || i.dv === F.dv) && (F.st === "all" || (F.st === "late" ? isLate(i) : i.status === F.st)) && (F.hm === "all" || i.hm === F.hm)
+    && (!q || [i.code, i.oldCode || "", i.viTri, i.moTa, i.cn, i.dv, i.hm].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => (a.status === "nghiemthu") - (b.status === "nghiemthu") || (isLate(b) - isLate(a)) || (a.han || "9").localeCompare(b.han || "9") || b.created - a.created);
   const box = $("lItems");
   $("lBar").hidden = true;
@@ -522,7 +543,7 @@ async function renderList() {
   if (!arr.length) { box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; return; }
   const card = i => {
     const d = dueText(i), on = SEL.has(i.id);
-    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + "" + '<div class="in"><div class="thw"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div>' + (on ? '<span class="selb">✓</span>' : "") + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span></div></div></div></button>";
+    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + "" + '<div class="in"><div class="thw"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div>' + (i.after && i.after.length && i.status !== "mo" ? '<span class="sau">SAU</span>' : "") + (on ? '<span class="selb">✓</span>' : "") + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span>" + (i.status === "dasua" && stDate(i, "dasua") ? "<span>Báo sửa " + dm(stDate(i, "dasua")) + "</span>" : "") + "</div></div></div></button>";
   };
   const groups = {}; arr.forEach(i => (groups[i.cn || "Khác"] = groups[i.cn || "Khác"] || []).push(i));
   const keys = CFG.cn.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !CFG.cn.includes(k)));
@@ -566,6 +587,7 @@ $("selDel").onclick = async () => {
   const gone = new Set(arr.map(i => i.id)); ITEMS = ITEMS.filter(i => !gone.has(i.id)); SEL.clear(); renderList(); toast("Đã xóa " + arr.length + " lỗi");
 };
 $("exPdf").onclick = () => doExport("pdf");
+$("lFlt").onclick = e => { if (e.target.closest("#lFltX")) { F.cn = ""; F.dv = ""; F.st = "all"; renderList(); } };
 $("lStats").onclick = e => { const b = e.target.closest("[data-st]"); if (b) { F.st = b.dataset.st; renderList(); } };
 $("lChips").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { F[b.dataset.k] = b.dataset.v; renderList(); } };
 $("q").oninput = e => { F.q = e.target.value; renderList(); };
@@ -645,7 +667,8 @@ async function renderDetail() {
   const ph = (arr, kind) => (arr || []).map(id => '<div class="ph" data-view="' + id + '" data-kind="' + kind + '"><span class="lb ' + (kind === "TRƯỚC" ? "b" : "a") + '">' + kind + "</span></div>").join("");
   const canAfter = i.status !== "nghiemthu";
   const rows = [["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", i.viTri], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
-    ["Yêu cầu xử lý", i.yeuCau || "—"], ["Đơn vị thực hiện", i.dv], ["Hạn xử lý", dmy(i.han) + (d.late ? ' · <span class="late">' + d.t + "</span>" : ""), "", true]];
+    ["Yêu cầu xử lý", i.yeuCau || "—"], ["Đơn vị thực hiện", i.dv], ["Hạn xử lý", dmy(i.han) + (d.late ? ' · <span class="late">' + d.t + "</span>" : ""), "", true],
+    ["Ngày ghi nhận", dmy(iso(new Date(i.created)))]].concat(stDate(i, "dasua") && i.status !== "mo" ? [["Ngày báo khắc phục", dmy(stDate(i, "dasua"))]] : []).concat(i.status === "nghiemthu" ? [["Ngày nghiệm thu", dmy(stDate(i, "nghiemthu"))]] : []);
   const hist = (i.hist || []).slice();
   const steps = [["Ghi nhận tồn tại", "mo"], ["Nhà thầu báo đã khắc phục", "dasua"], ["Kiểm tra, nghiệm thu", "nghiemthu"]];
   $("dBody").innerHTML =
@@ -653,7 +676,7 @@ async function renderDetail() {
     (canAfter ? '<button class="ph add" id="dAddAfter"><div>' + IC.cam + (i.after && i.after.length ? "Thêm ảnh SAU" : "Thêm ảnh SAU<br>khi khắc phục") + "</div></button>" : "") +
     (i.status === "mo" ? '<button class="ph add" id="dAddBefore"><div>' + IC.cam + "Thêm ảnh TRƯỚC</div></button>" : "") + "</div></div>" +
     '<div class="sec">Thông tin tồn tại</div><div class="box">' + rows.map(r => '<div class="row"><div class="k">' + r[0] + '</div><div class="v" style="' + (r[2] || "") + '">' + (r[3] ? r[1] : esc(r[1])) + "</div></div>").join("") + "</div>" +
-    '<div class="sec">Quá trình xử lý</div><div class="box tl">' + hist.map(h => '<div class="tli"><span class="dot" style="color:' + (STC[h.st] || "#6b7c90") + '"></span><div><b>' + esc(h.a) + "</b><span>" + hhmm(h.t) + (h.n ? " · " + esc(h.n) : "") + "</span></div></div>").join("") +
+    '<div class="sec">Quá trình xử lý</div><div class="box tl">' + hist.map(h => '<div class="tli"><span class="dot" style="color:' + (STC[h.st] || "#6b7c90") + '"></span><div><b>' + esc(h.a) + "</b><span>" + hhmm(h.t) + (h.n ? " · " + esc(gsNote(h.n)) : "") + "</span></div></div>").join("") +
     steps.filter(s => ["mo", "dasua", "nghiemthu"].indexOf(s[1]) > ["mo", "dasua", "nghiemthu"].indexOf(i.status)).map(s => '<div class="tli"><span class="dot" style="color:#b7c3d0;background:#fff"></span><div><b style="color:#6b7c90">' + s[0] + "</b><span>Chưa thực hiện</span></div></div>").join("") + "</div>";
   $("dBody").querySelectorAll("[data-view]").forEach(async p => {
     const u = await photoURL(p.dataset.view); if (u) p.style.backgroundImage = "url(" + u + ")";
@@ -678,7 +701,8 @@ async function renderDetail() {
   if ($("aRe")) $("aRe").onclick = async () => { if (await confirmBox(i.status === "dasua" ? "Kiểm tra chưa đạt?" : "Mở lại tồn tại?", "Tồn tại sẽ trở về trạng thái Mở.", i.status === "dasua" ? "Chưa đạt – mở lại" : "Mở lại", "#b42318")) { delete i.ntDate; await setStatus(i, "mo", i.status === "dasua" ? "Kiểm tra chưa đạt, mở lại" : "Mở lại tồn tại"); } };
 }
 async function setStatus(i, st, label) {
-  i.status = st; (i.hist = i.hist || []).push({ t: Date.now(), a: label, st, n: CFG.gs ? "TVGS " + CFG.gs : "" });
+  i.status = st; (i.hist = i.hist || []).push({ t: Date.now(), a: label, st, n: CFG.gs ? "Giám sát " + CFG.gs : "" });
+  if (st === "dasua") i.fixDate = today(); if (st === "mo") delete i.fixDate;
   i.updated = Date.now(); await putItem(i); renderDetail(); toast(label);
 }
 $("dMore").onclick = () => sheet(D.code, "", [["edit", "Sửa thông tin", () => openForm(D)], ["trash", "Xóa tồn tại này", async () => {
@@ -705,7 +729,8 @@ function openForm(it) {
   document.querySelectorAll("#sForm .bad").forEach(x => x.classList.remove("bad"));
   show("sForm"); $("sForm").querySelector(".body").scrollTop = 0; growAll();
 }
-function updCode() { $("fSub").textContent = E ? (E.code.slice(3, 5) === hmCode($("fHM").value) ? "Mã giữ nguyên" : "Mã mới: " + nextCode($("fHM").value)) : "Mã tự động: " + nextCode($("fHM").value); }
+function updCode() { const cn = $("fCN").value; $("fSub").textContent = E ? (E.code.startsWith(codePre(cn)) ? "Mã giữ nguyên " + E.code : "Mã mới: " + nextCodeG(cn, E)) : "Mã tự động: " + nextCodeG(cn); }
+$("fCN").addEventListener("change", updCode);
 $("fHM").onchange = updCode;
 function grow(e) { if (!e || e.tagName !== "TEXTAREA") return; e.style.height = "auto"; e.style.height = (e.scrollHeight + 2) + "px"; }
 const growAll = () => document.querySelectorAll("#sForm textarea, #sProjS textarea").forEach(grow);
@@ -725,8 +750,8 @@ async function saveForm(next) {
   let bad = false; need.forEach(([id, v]) => { $(id).classList.toggle("bad", !v); if (!v) bad = true; });
   if (bad) { toast("Điền mô tả và hạn xử lý"); return; }
   const hm = $("fHM").value;
-  const it = E || { id: uid(), created: Date.now(), status: "mo", hist: [{ t: Date.now(), a: "Ghi nhận tồn tại", st: "mo", n: CFG.gs ? "TVGS " + CFG.gs : "" }], dot: CFG.dot, after: [] };
-  if (!E || E.code.slice(3, 5) !== hmCode(hm)) it.code = nextCode(hm);
+  const it = E || { id: uid(), created: Date.now(), status: "mo", hist: [{ t: Date.now(), a: "Ghi nhận tồn tại", st: "mo", n: CFG.gs ? "Giám sát " + CFG.gs : "" }], dot: CFG.dot, after: [] };
+  if (!E || !E.code.startsWith(codePre($("fCN").value))) it.code = nextCodeG($("fCN").value, E);
   const removed = E ? (E.before || []).filter(x => !ephotos.includes(x)) : [];
   Object.assign(it, { hm, cn: $("fCN").value, viTri: $("fViTri").value.trim() || "—", moTa: $("fMoTa").value.trim(), mucDo: emd, dv: $("fDV").value, han: $("fHan").value, yeuCau: $("fYC").value.trim(), before: ephotos.slice(), updated: Date.now() });
   await putItem(it); for (const p of removed) await delPhoto(p);
@@ -831,6 +856,7 @@ function stripCodes(t) {
   return String(t || "").replace(/\(?\s*(theo\s+)?(TCVN|QCVN|TCXDVN|Nghị định|NĐ)\s*[\d][\w\-:/.]*(\s*\/\s*[\w-]+)?[^()]*?\)?(?=[.;,]|$)/gi, "").replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ").replace(/\s+([.,;])/g, "$1").trim();
 }
 function applyAI(o) {
+  setTimeout(updCode, 0);
   const set = (id, v) => { const e = $(id); if (v) { if (e.tagName === "SELECT" && ![...e.options].some(x => x.value === v)) e.insertAdjacentHTML("beforeend", "<option>" + esc(v) + "</option>"); e.value = v; e.classList.add("ai"); grow(e); } };
   const filled = [];
   const hm = pickList(o.hang_muc, CFG.hm); if (hm) { set("fHM", hm); updCode(); filled.push("hạng mục"); }
@@ -995,7 +1021,7 @@ async function buildPdf(arr) {
     columnStyles: { 0: { cellWidth: 31, fillColor: [238, 241, 245] }, 1: { cellWidth: 58 }, 2: { cellWidth: 42, fillColor: [238, 241, 245] }, 3: { cellWidth: "auto" } }
   });
   let y = doc.lastAutoTable.finalY + 6;
-  const body = arr.map((i, k) => { const d = dueText(i); return [k + 1, i.code, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), ST[i.status] + (d.late ? "\n(" + d.t + ")" : "")].map(N); });
+  const body = arr.map((i, k) => { const d = dueText(i); return [k + 1, i.code, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), stLine(i)].map(N); });
   doc.autoTable({
     startY: y + 2, head: [["TT", "Mã", "Vị trí", "Nội dung tồn tại", "Mức độ", "Yêu cầu khắc phục", "Đơn vị thực hiện", "Hạn xử lý", "Tình trạng"].map(N)], body,
     theme: "grid", margin: { left: M, right: M },
@@ -1085,17 +1111,31 @@ function renderSum() {
   const pct = c.all ? Math.round(c.nghiemthu / c.all * 100) : 0;
   const groups = {}; ITEMS.forEach(i => { const k = i.cn || "Khác"; const g = groups[k] = groups[k] || { mo: 0, dasua: 0, nghiemthu: 0, late: 0 }; g[i.status]++; if (isLate(i)) g.late++; });
   const keys = CFG.cn.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !CFG.cn.includes(k)));
-  const byDV = {}; ITEMS.filter(i => i.status !== "nghiemthu").forEach(i => { const g = byDV[i.dv] = byDV[i.dv] || { n: 0, late: 0 }; g.n++; if (isLate(i)) g.late++; });
+  const byDV = {}; ITEMS.forEach(i => { const g = byDV[i.dv] = byDV[i.dv] || { mo: 0, dasua: 0, late: 0 }; if (i.status !== "nghiemthu") g[i.status]++; if (isLate(i)) g.late++; });
+  const dvs = Object.keys(byDV);
+  // ô bấm được: data-f = "st|cn|dv"
+  const lk = (v, st, cn, dv, red) => '<td class="lk' + (v ? (red ? " rd" : "") : " z") + '" data-f="' + esc(st + "|" + (cn || "") + "|" + (dv || "")) + '">' + v + "</td>";
+  const late = ITEMS.filter(isLate).map(i => [i, dayDiff(today(), i.han)]).sort((a, b) => b[1] - a[1]);
   $("sBody").innerHTML =
     '<div class="kpi"><svg class="ring" viewBox="0 0 90 90"><circle cx="45" cy="45" r="' + R + '" fill="none" stroke="#e6ebf0" stroke-width="13"/>' + (c.all ? seg(c.mo, STC.mo) + seg(c.dasua, STC.dasua) + seg(c.nghiemthu, STC.nghiemthu) : "") +
     '<text x="45" y="45" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4971">' + pct + '%</text><text x="45" y="58" text-anchor="middle" font-size="9" fill="#6b7c90">đã NT</text></svg>' +
-    '<div class="leg"><div><i style="background:' + STC.mo + '"></i>Mở<b>' + c.mo + '</b></div><div><i style="background:' + STC.dasua + '"></i>Đã sửa – chờ NT<b>' + c.dasua + '</b></div><div><i style="background:' + STC.nghiemthu + '"></i>Đã nghiệm thu<b>' + c.nghiemthu + '</b></div><div style="color:#b42318;font-weight:600;border-top:1px solid #e7ecf1;margin-top:3px;padding-top:5px">Quá hạn<b>' + c.late + "</b></div></div></div>" +
+    '<div class="leg"><div data-f="mo||"><i style="background:' + STC.mo + '"></i>Mở<b>' + c.mo + '</b></div><div data-f="dasua||"><i style="background:' + STC.dasua + '"></i>Đã sửa – chờ NT<b>' + c.dasua + '</b></div><div data-f="nghiemthu||"><i style="background:' + STC.nghiemthu + '"></i>Đã nghiệm thu<b>' + c.nghiemthu + '</b></div><div data-f="late||" style="color:#b42318;font-weight:600;border-top:1px solid #e7ecf1;margin-top:3px;padding-top:5px">Quá hạn<b>' + c.late + "</b></div></div></div>" +
+    '<p class="hint" style="margin:6px 2px 0;font-size:11.5px;color:#6b7c90">Chạm vào con số để xem danh sách lỗi tương ứng.</p>' +
     '<div class="sec">Theo nhóm</div><div class="box"><table class="tb"><tr><th style="text-align:left">Nhóm</th><th>Mở</th><th>Chờ NT</th><th>Đã NT</th><th>Quá hạn</th></tr>' +
-    (keys.length ? keys.map(k => { const g = groups[k]; return "<tr><td>" + esc(k) + "</td><td>" + g.mo + "</td><td>" + g.dasua + "</td><td>" + g.nghiemthu + '</td><td class="' + (g.late ? "rd" : "") + '">' + g.late + "</td></tr>"; }).join("") : '<tr><td colspan="5" style="text-align:center;color:#6b7c90">Chưa có dữ liệu</td></tr>') +
-    '<tr class="tot"><td>Tổng cộng</td><td>' + c.mo + "</td><td>" + c.dasua + "</td><td>" + c.nghiemthu + '</td><td class="rd">' + c.late + "</td></tr></table></div>" +
-    (Object.keys(byDV).length ? '<div class="sec">Chưa nghiệm thu theo đơn vị</div><div class="box"><table class="tb"><tr><th style="text-align:left">Đơn vị thực hiện</th><th>Còn tồn</th><th>Quá hạn</th></tr>' + Object.keys(byDV).map(k => "<tr><td>" + esc(k) + "</td><td>" + byDV[k].n + '</td><td class="' + (byDV[k].late ? "rd" : "") + '">' + byDV[k].late + "</td></tr>").join("") + "</table></div>" : "") +
-    '';
+    (keys.length ? keys.map(k => { const g = groups[k]; return "<tr><td>" + esc(k) + "</td>" + lk(g.mo, "mo", k) + lk(g.dasua, "dasua", k) + lk(g.nghiemthu, "nghiemthu", k) + lk(g.late, "late", k, "", true) + "</tr>"; }).join("") : '<tr><td colspan="5" style="text-align:center;color:#6b7c90">Chưa có dữ liệu</td></tr>') +
+    '<tr class="tot"><td>Tổng cộng</td>' + lk(c.mo, "mo") + lk(c.dasua, "dasua") + lk(c.nghiemthu, "nghiemthu") + lk(c.late, "late", "", "", true) + "</tr></table></div>" +
+    (dvs.length >= 2 ? '<div class="sec">Theo nhà thầu</div><div class="box"><table class="tb"><tr><th style="text-align:left">Nhà thầu</th><th>Còn tồn</th><th>Chờ NT</th><th>Quá hạn</th></tr>' + dvs.map(k => "<tr><td>" + esc(k) + "</td>" + lk(byDV[k].mo, "mo", "", k) + lk(byDV[k].dasua, "dasua", "", k) + lk(byDV[k].late, "late", "", k, true) + "</tr>").join("") + "</table></div>" : "") +
+    (late.length ? '<div class="sec">Lỗi quá hạn</div><div class="box" style="padding:0">' + late.slice(0, 8).map(([i, n]) => '<div class="od" data-id="' + i.id + '"><span class="c">' + esc(i.code) + '</span><span class="m">' + esc(i.moTa) + '</span><span class="l">Quá hạn ' + n + " ngày</span></div>").join("") + (late.length > 8 ? '<div class="od" data-f="late||"><span class="m" style="color:var(--navy);font-weight:700;text-align:center">Xem tất cả ' + late.length + " lỗi quá hạn ›</span></div>" : "") + "</div>" : "");
 }
+$("sBody").onclick = e => {
+  const o = e.target.closest(".od[data-id]"); if (o) { openDetail(o.dataset.id); return; }
+  const f = e.target.closest("[data-f]"); if (!f || f.classList.contains("z")) return;
+  const [st, cn, dv] = f.dataset.f.split("|");
+  F = { st: st || "all", hm: "all", q: "", cn: cn || "", dv: dv || "" }; $("q").value = "";
+  const ks = new Set(ITEMS.filter(i => (!cn || (i.cn || "Khác") === cn) && (!dv || i.dv === dv) && (st === "late" ? isLate(i) : i.status === st)).map(i => i.cn || "Khác"));
+  ks.forEach(k => OPEN.add(k)); saveOpen();
+  tab(0);
+};
 function selItems() {
   const MR = { "Nghiêm trọng": 0, "Trung bình": 1, "Nhẹ": 2 }, mr = i => i.mucDo in MR ? MR[i.mucDo] : 3;
   return ITEMS.filter(i => SEL.has(i.id)).sort((a, b) => {
@@ -1247,7 +1287,7 @@ async function buildXlsx(arr) {
   const head = r; r++;
   arr.forEach((i, k) => {
     const d = dueText(i);
-    const st = ST[i.status] + (d.late ? "\n(" + d.t + ")" : "");
+    const st = stLine(i);
     const v = [k + 1, i.code, i.viTri, i.moTa, i.mucDo, i.yeuCau || "", i.dv, dmy(i.han), st];
     const row = ws.getRow(r);
     v.forEach((x, j) => { const c = row.getCell(j + 1); c.value = x; c.font = { name: TNR, size: 10, color: j === 8 && (i.status === "mo" || d.late) ? { argb: "FFB42318" } : j === 8 && i.status === "nghiemthu" ? { argb: "FF0A7A3D" } : undefined }; c.border = B4; c.alignment = { vertical: "middle", horizontal: [2, 3, 5].includes(j) ? "left" : "center", wrapText: true }; });
@@ -1398,7 +1438,9 @@ $("inBak").onchange = async e => {
 
 // ---------- start ----------
 (async () => {
-  try { await openDB(); ITEMS = await allItems(); for (const it of ITEMS) if (it.cn === "Kết cấu BTCT") { it.cn = "Kết cấu"; await putItem(it); } } catch (e) { toast("Không mở được bộ nhớ: " + e.message, 6000); }
+  try { await openDB(); ITEMS = await allItems(); for (const it of ITEMS) if (it.cn === "Kết cấu BTCT") { it.cn = "Kết cấu"; await putItem(it); }
+    const old = ITEMS.filter(i => /^PL-/.test(i.code)).sort((a, b) => a.created - b.created);
+    for (const it of old) { it.oldCode = it.code; it.code = nextCodeG(it.cn); await putItem(it); } } catch (e) { toast("Không mở được bộ nhớ: " + e.message, 6000); }
   renderList();
 })();
 bubApply();
