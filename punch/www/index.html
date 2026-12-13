@@ -1682,7 +1682,7 @@ function planLoc(pl, x, y) {
   if (ord.length === 2 && ord.every(a => a.on)) bm = null;
   let s;
   const outA = ord.find(a => a.out);
-  if (outA) { const o = ord.find(a => a !== outA); s = "Ngoài trục " + outA.t + (o ? ", trục " + fmt(o) : ""); }
+  if (outA) { const o = ord.find(a => a !== outA); s = "Ngoài trục " + outA.t + (o ? (o.out ? ", ngoài trục " + o.t : ", trục " + fmt(o)) : ""); }
   else if (bm) s = "Dầm " + bm + (grid ? ", " + grid : "");
   else if (rm) s = sentence(rm) + (grid ? ", " + grid : "");
   else if (pl.bm.length && grid && !onAny) s = "Ô sàn " + ord.map(fmt).join("/");
