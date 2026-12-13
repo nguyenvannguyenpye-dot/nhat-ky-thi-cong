@@ -286,13 +286,26 @@ const addPhoto = (btn, color) => `
   shot("09c-ghim-tren-mat-bang");
   check("Ghim hiện trên mặt bằng", await ev(`return document.querySelectorAll("#plPins .pin[data-pin]").length >= 1`));
   sh("adb shell input keyevent 4"); await sleep(800); sh("adb shell input keyevent 4"); await sleep(800);
+  // 10. Ghim hàng loạt: từ lỗi đã ghim, chạm THẬT thêm 2 vị trí → 2 lỗi mới cùng loạt
+  await ev(`const it=PL.items.find(i=>i.pin); openDetail(it.id); await new Promise(r=>setTimeout(r,500)); document.getElementById("dMulti").click(); return 1`); await sleep(3500);
+  check("Mở chế độ Ghim hàng loạt", await ev(`return PV && PV.mode==="multi" && !document.getElementById("plCard").hidden`));
+  for (const [px, py] of [[220, 595 - 420], [420, 595 - 210]]) { const [mx, my] = await pscr(px, py); sh(`adb shell input tap ${Math.round(mx * gr.dpr)} ${Math.round(my * gr.dpr + offY)}`); await sleep(1000); }
+  const mres = await ev(`const t=PV.tpl; return {n: PL.items.filter(i=>(i.grp||i.id)===(t.grp||t.id)).length, locs: PL.items.filter(i=>i.grp===t.grp).map(i=>i.viTri), codes: PL.items.filter(i=>i.grp===t.grp).map(i=>i.code)}`);
+  shot("10a-ghim-hang-loat");
+  check("Chạm 2 chỗ: tạo thêm 2 lỗi cùng loạt, vị trí tự điền", mres && mres.n === 3 && mres.locs.some(v => /\(A-B\)\/\(2-3\)/.test(v)) && mres.locs.some(v => /\(B-C\)\/\(1-2\)/.test(v)) && new Set(mres.codes).size === 3, mres);
+  await ev(`document.getElementById("plDone").click(); await new Promise(r=>setTimeout(r,600)); tab(0); await new Promise(r=>setTimeout(r,300)); const k=PL.items.find(i=>i.grp).cn||"Khác"; OPEN.add(k); saveOpen(); renderList(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  const ser = await ev(`const h=document.querySelector(".serh"); return h ? h.innerText : ""`);
+  shot("10b-the-gop");
+  check("Danh sách gộp cùng loạt thành một thẻ (3 vị trí)", /3 vị trí/.test(ser), ser);
+  const tr = await ev(`SEL.clear(); PL.items.filter(i=>i.grp).forEach(i=>SEL.add(i.id)); GOP=true; const r=tblRows(selItems()); SEL.clear(); renderList(); return {n:r.length, code:r[0].code, vt:r[0].viTri}`);
+  check("Biên bản gộp loạt thành 1 dòng", tr && tr.n === 1 && /3 vị trí/.test(tr.code), tr);
   const jsErr = await ev(`return window.__errs`);
   check("Không có lỗi JavaScript trong suốt bài thử", Array.isArray(jsErr) && jsErr.length === 0, jsErr);
   // 6. Dữ liệu còn sau khi tắt app
   sh(`adb shell am force-stop ${PKG}`); await sleep(1000); await backToApp(); await sleep(4000);
   check("Kết nối lại sau khi mở lại app", await connect());
   const keep = await ev(`return {n: PL.items.length, pl: PL.plans.length, pin: PL.items.filter(i=>i.pin).length}`);
-  check("Dữ liệu còn sau khi tắt mở app (3 lỗi, 1 mặt bằng, 1 ghim)", keep && keep.n === 3 && keep.pl === 1 && keep.pin === 1, keep);
+  check("Dữ liệu còn sau khi tắt mở app (5 lỗi, 1 mặt bằng, 3 ghim)", keep && keep.n === 5 && keep.pl === 1 && keep.pin === 3, keep);
   // 7. Nút quay lại ở màn đầu đưa app xuống nền
   sh("adb shell input keyevent 4"); await sleep(1500);
   check("Quay lại ở màn đầu: app xuống nền", !TOP().includes(PKG), TOP());
