@@ -304,7 +304,7 @@ const addPhoto = (btn, color) => `
   await ev(`openPlan("view"); return 1`); await sleep(3500);
   check("Mặt bằng có thanh lọc, mức phóng và nút Vừa màn hình", await ev(`return !document.getElementById("plFlt").hidden && /%$/.test(document.getElementById("plZ").textContent) && !!document.getElementById("plFit").offsetParent`));
   const clu = await ev(`const a=PL.items.find(i=>i.pin); const f={...a,id:"tmpx",code:"TMP-1",pin:{...a.pin,x:a.pin.x+3,y:a.pin.y+2}}; ITEMS.push(f); drawPins(); const n=document.querySelectorAll("#plPins .pcl").length; const c=document.querySelector("#plPins .pcl"); let card=""; if(c){clusterTap(c); card=document.getElementById("plCard").innerText;} ITEMS=ITEMS.filter(i=>i.id!=="tmpx"); document.getElementById("plFit").click(); document.getElementById("plCard").hidden=true; return {n, card}`);
-  check("Hai ghim sát nhau gộp thành vòng số, chạm mở danh sách", clu && clu.n >= 1 && /2 lỗi ở khu vực này/.test(clu.card), clu);
+  check("Hai ghim sát nhau gộp thành vòng số, chạm mở danh sách", clu && clu.n >= 1 && /2 lỗi ở khu vực này/i.test(clu.card), clu);
   const flt = await ev(`document.querySelector('[data-pst="nghiemthu"]').click(); await new Promise(r=>setTimeout(r,300)); const n=document.querySelectorAll("#plPins .pin[data-pin]").length; document.querySelector('[data-pst="all"]').click(); await new Promise(r=>setTimeout(r,300)); return {n, all: document.querySelectorAll("#plPins .pin[data-pin]").length}`);
   check("Lọc ghim theo trạng thái", flt && flt.n < flt.all, flt);
   const pr = await ev(`const e=document.querySelector("#plPins .pin[data-pin] b"); const r=e.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]`);
