@@ -613,7 +613,7 @@ const lpCancel = e => { if (e && e.type === "pointermove" && Math.hypot(e.client
 const GH = window.__ghEv = [];
 const ghLog = t => { GH.push(t); if (GH.length > 60) GH.shift(); };
 $("lItems").addEventListener("touchstart", e => {
-  const g = e.target.closest("[data-g]"); ghLog("ts" + (g ? "G" : ""));
+  const g = e.target.closest("[data-g]"); ghLog("ts" + (g ? "G" : ":" + String(e.target.className || e.target.tagName).slice(0, 12)));
   if (!g || e.touches.length !== 1) return;
   const t = e.touches[0]; LP.x = t.clientX; LP.y = t.clientY; LP.fired = false; clearTimeout(LP.t); LP.g = g; LP.touchG = true; g.classList.add("hold");
   LP.t = setTimeout(() => { ghLog("fire"); LP.fired = true; LP.at = Date.now(); LP.touchG = false; g.classList.remove("hold"); LP.g = null; try { navigator.vibrate && navigator.vibrate(30); } catch (x) {} selGroup(g.dataset.g); }, 2000);
@@ -624,7 +624,13 @@ $("lItems").addEventListener("touchmove", e => {
 }, { passive: true });
 ["touchend", "touchcancel"].forEach(n => $("lItems").addEventListener(n, () => { ghLog(n); if (!LP.touchG) return; clearTimeout(LP.t); LP.touchG = false; if (LP.g) { LP.g.classList.remove("hold"); LP.g = null; } }));
 ["pointercancel", "contextmenu"].forEach(n => $("lItems").addEventListener(n, () => ghLog(n)));
-$("lItems").addEventListener("contextmenu", e => e.preventDefault());
+$("lItems").addEventListener("contextmenu", e => {
+  e.preventDefault();
+  // dự phòng: máy không báo touchstart đúng thanh nhóm thì bắt đầu giữ từ sự kiện nhấn giữ của Android
+  const g = e.target.closest("[data-g]"); if (!g || LP.touchG || (LP.fired && Date.now() - LP.at < 2500)) return;
+  ghLog("cm-start"); clearTimeout(LP.t); LP.g = g; LP.touchG = true; LP.fired = false; g.classList.add("hold");
+  LP.t = setTimeout(() => { ghLog("fire"); LP.fired = true; LP.at = Date.now(); LP.touchG = false; g.classList.remove("hold"); LP.g = null; try { navigator.vibrate && navigator.vibrate(30); } catch (x) {} selGroup(g.dataset.g); }, 1500);
+});
 
 // ---------- detail ----------
 let D = null;

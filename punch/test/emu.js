@@ -174,7 +174,15 @@ const addPhoto = (btn, color) => `
   await ev(`document.getElementById("selX").click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   // chạm giữ THẬT 2,6 giây (adb) trên thanh nhóm Điện
   const gr = await ev(`const g=document.querySelector('.gh[data-g="Điện"]'); g.scrollIntoView({block:"center"}); await new Promise(r=>setTimeout(r,400)); const r=g.getBoundingClientRect(); window.__ghEv.length=0; return {x:r.left+r.width*0.4, y:r.top+r.height/2, ih:innerHeight, dpr:devicePixelRatio}`);
-  const gpx = Math.round(gr.x * gr.dpr), gpy = Math.round(gr.y * gr.dpr) + (H - navBot - Math.round(gr.ih * gr.dpr));
+  // hiệu chỉnh tọa độ: chạm thử một điểm, đo clientY trong WebView
+  await ev(`window.__cal=null; document.addEventListener("touchstart", e=>{ if(!window.__cal) window.__cal={x:e.touches[0].clientX,y:e.touches[0].clientY}; }, {capture:true, once:true}); return 1`);
+  const calY = Math.round(H * 0.12); sh(`adb shell input tap 20 ${calY}`); await sleep(800);
+  const cal = await ev(`return window.__cal`);
+  const offY = cal ? calY - cal.y * gr.dpr : (H - navBot - Math.round(gr.ih * gr.dpr));
+  console.log("hiệu chỉnh: " + JSON.stringify({ calY, cal, offY }));
+  await ev(`document.getElementById("selX").click(); await new Promise(r=>setTimeout(r,300)); const g=document.querySelector('.gh[data-g="Điện"]'); g.scrollIntoView({block:"center"}); await new Promise(r=>setTimeout(r,400)); return 1`);
+  const gr2 = await ev(`const r=document.querySelector('.gh[data-g="Điện"]').getBoundingClientRect(); return {x:r.left+r.width*0.4, y:r.top+r.height/2}`);
+  const gpx = Math.round(gr2.x * gr.dpr), gpy = Math.round(gr2.y * gr.dpr + offY);
   sh(`adb shell input swipe ${gpx} ${gpy} ${gpx} ${gpy} 2600`); await sleep(1500);
   const gres = await ev(`return {n: document.getElementById("selN").textContent, bar: !document.getElementById("selBar").hidden, on: !!document.querySelector('.gh.on[data-g="Điện"]'), ev: window.__ghEv.join(",")}`);
   shot("07c2-giu-nhom");
