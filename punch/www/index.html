@@ -115,6 +115,14 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 .viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}
 .viewer img{max-width:100%;max-height:100%}
 .viewer .vx{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
+.today{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px 10px;margin-bottom:10px}.tdh{font-size:11.5px;font-weight:800;color:var(--navy);letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px}.tdr{display:flex;gap:6px}.tdr div{flex:1;background:#f4f7fa;border-radius:8px;padding:6px 4px;text-align:center}.tdr b{display:block;font-size:20px;line-height:1.1}.tdr span{font-size:11px;color:#5b6b7c}
+.otk{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.otk div{flex:1}.otk b{display:block;font-size:14px;color:var(--navy)}.otk span{font-size:11.5px;color:#6b7c90}.otk em{font-style:normal;font-size:24px;font-weight:800}
+.tb td.pc{min-width:74px}.pb{height:7px;background:#e6ebf0;border-radius:4px;overflow:hidden;margin-bottom:2px}.pb i{display:block;height:100%}.tb td.pc span{font-size:11px;font-weight:700;color:#33475b}
+.viewer .vdraw{position:absolute;right:14px;bottom:54px;background:#e01b1b;color:#fff;font-weight:700;font-size:14px;padding:10px 14px;border-radius:22px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.drw{position:fixed;inset:0;background:#111;z-index:70;display:flex;flex-direction:column;color:#fff}.drt{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--sat,0px)) 12px 10px}.drt b{flex:1;text-align:center;font-size:15px}.drt button{color:#fff;font-size:15px;padding:6px 10px}.drt .ok{background:#e01b1b;border-radius:8px;font-weight:700;padding:7px 16px}
+.drc{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}.drc canvas{max-width:100%;max-height:100%;touch-action:none}
+.drb{display:flex;justify-content:center;gap:8px;padding:8px}.drb button{display:flex;flex-direction:column;align-items:center;gap:3px;color:#cfd6de;font-size:11.5px;padding:6px 12px;border-radius:10px}.drb button svg{width:24px;height:24px}.drb button.on{background:#e01b1b;color:#fff}
+.drh{font-size:12px;color:#9aa4b0;text-align:center;padding:0 16px calc(12px + var(--sab,0px))}
 .viewer .vc{position:absolute;left:0;right:0;bottom:0;color:#fff;padding:14px;font-size:13px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
 .aibox{background:#e8eef5;border:1px solid #c9d5e2;border-radius:10px;padding:9px;margin-bottom:12px}
 .airow{display:flex;gap:6px;align-items:stretch}.airow .btn{padding:10px 4px;font-size:13px}
@@ -130,6 +138,7 @@ textarea.inp{overflow:hidden}
 .card.on .ck{background:var(--navy);border-color:var(--navy)}
 .card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.thw{position:relative;flex:none}.selb{position:absolute;left:-6px;top:-6px;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .btn.r2{background:#c62828;color:#fff}
+.pck{flex:none;align-self:center;width:28px;height:28px;border-radius:50%;border:2px solid #9fb0c2;background:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;margin-right:-2px}.pck.on{background:var(--navy);border-color:var(--navy)}.pck.sm{width:22px;height:22px;font-size:12px;margin:0 2px 0 0}
 
 .card.on{border-color:var(--navy);box-shadow:0 0 0 1.5px var(--navy) inset;background:#f4f8fc}
 .selbar{position:absolute;left:0;right:0;bottom:60px;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 16px rgba(20,55,87,.12);padding:8px 10px 10px}
@@ -146,6 +155,11 @@ textarea.inp{overflow:hidden}
 #plPins{position:absolute;inset:0;pointer-events:none}.pin{position:absolute;transform:translate(-50%,-100%) scale(var(--k,1));transform-origin:50% 100%;pointer-events:auto}
 .pin b{display:block;background:var(--c);color:#fff;font-size:11px;font-weight:800;padding:3px 6px;border-radius:6px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:nowrap}
 .pin::after{content:"";display:block;width:10px;height:10px;margin:-4px auto 0;background:var(--c);border:2px solid #fff;border-top:0;border-left:0;transform:rotate(45deg)}
+.plf{display:flex;gap:6px;align-items:center;background:#fff;padding:6px 10px;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}.plf button{font-size:12px;font-weight:600;padding:5px 9px;border-radius:14px;border:1px solid #cfd8e2;color:#33475b;display:flex;align-items:center;gap:4px}.plf button i{width:8px;height:8px;border-radius:50%;display:inline-block}.plf button.on{background:var(--navy);border-color:var(--navy);color:#fff}.plf select{font-size:12px;border:1px solid #cfd8e2;border-radius:14px;padding:5px 6px;background:#fff;color:#33475b;max-width:130px}
+.plz{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;align-items:center;z-index:2}.plz span{background:rgba(29,43,58,.75);color:#fff;font-size:12px;font-weight:700;padding:5px 8px;border-radius:8px}.plz button{background:#fff;color:var(--navy);font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;display:flex;gap:5px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}.plz svg{width:16px;height:16px}
+.pcl{position:absolute;transform:translate(-50%,-50%) scale(var(--k,1));pointer-events:auto;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 35%,transparent),0 2px 8px rgba(0,0,0,.45)}
+.cll{max-height:190px;overflow-y:auto;margin-top:4px}.cll button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 2px;border-top:1px solid #edf1f5;font-size:13px}.cll .code{font-weight:800;color:var(--navy);flex:none}.cll .m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#33475b}.cll .mdot{width:9px;height:9px;border-radius:50%;flex:none}
+.pin.drag{z-index:5}.pin.drag b{outline:3px dashed #ffd54a;transform:scale(1.15)}
 .pin.new b{color:#1d2b3a}.pin.foc b{outline:3px solid #ffd54a}
 .plload{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;background:rgba(40,48,58,.55)}
 .plcard{background:#fff;padding:12px 14px calc(12px + var(--sab,0px));border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.18)}.plcard .plk{font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;display:flex;gap:8px;align-items:center}
@@ -196,7 +210,7 @@ textarea.inp{overflow:hidden}
     <div class="chips" id="lChips"></div>
     <div class="lbar" id="lBar"><span id="lCnt"></span><button id="btnFold"></button><button id="btnSel"><span class="rd3">✓</span><span id="btnSelT">Chọn tất cả</span></button></div>
     <div id="lItems"></div>
-    <div style="height:70px"></div>
+    <div id="lPad" style="height:130px"></div>
   </div>
   <div class="selbar" id="selBar" hidden>
     <div class="sbt"><button class="sbx" id="selX" aria-label="Bỏ chọn">×</button><span id="selN">Đã chọn 0 lỗi</span><button class="sbph on" id="selGop"><span class="ck">✓</span>Gộp vị trí</button><button class="sbph on" id="selPh"><span class="ck">✓</span>Kèm ảnh</button></div>
@@ -251,7 +265,8 @@ textarea.inp{overflow:hidden}
 <section class="scr" id="sPlan" hidden>
   <div class="top"><button class="ib" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="plTitle">Mặt bằng</h1><p id="plSub"></p></div><button class="ib" id="plRot" aria-label="Xoay bản vẽ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
   <div class="chips plch" id="plChips" hidden></div>
-  <div class="plv" id="plView"><div class="pll" id="plLayer"><canvas id="plCv"></canvas><div id="plPins"></div></div><div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div></div>
+  <div class="plf" id="plFlt" hidden></div>
+  <div class="plv" id="plView"><div class="pll" id="plLayer"><canvas id="plCv"></canvas><div id="plPins"></div></div><div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div><div class="plz"><span id="plZ">100%</span><button id="plFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vừa màn hình</button></div></div>
   <div class="plcard" id="plCard" hidden></div>
 </section>
 
@@ -316,7 +331,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.16 (13/12/2026)";
+const VER = "1.17 (13/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -395,7 +410,7 @@ const delItem = id => tx("items", "readwrite", s => s.delete(id));
 const allItems = () => tx("items", "readonly", s => s.getAll());
 const putPhoto = (id, blob) => tx("photos", "readwrite", s => s.put(blob, id));
 const getPhoto = id => tx("photos", "readonly", s => s.get(id));
-const delPhoto = id => tx("photos", "readwrite", s => s.delete(id));
+const delPhoto = id => tx("photos", "readwrite", s => { s.delete("o_" + id); return s.delete(id); });
 let ITEMS = [];
 const urls = {};
 async function photoURL(id) {
@@ -499,12 +514,50 @@ function confirmBox(title, sub, okLabel, okCol) {
     bg.addEventListener("click", e => { if (e.target === bg) res(false); });
   });
 }
-function viewPhoto(id, cap) {
+function viewPhoto(id, cap, onEdit) {
   photoURL(id).then(u => {
     const v = document.createElement("div"); v.className = "viewer";
-    v.innerHTML = '<img src="' + u + '"><button class="vx">×</button><div class="vc">' + esc(cap || "") + "</div>";
-    v.onclick = () => v.remove(); document.body.append(v);
+    v.innerHTML = '<img src="' + u + '"><button class="vx">×</button><div class="vc">' + esc(cap || "") + "</div>" + (onEdit ? '<button class="vdraw" id="vDraw">✎ Khoanh lỗi trên ảnh</button>' : "");
+    v.onclick = e => { if (e.target.closest("#vDraw")) { v.remove(); drawPhoto(id, onEdit); return; } v.remove(); }; document.body.append(v);
   });
+}
+// vẽ khoanh tròn / mũi tên đỏ lên ảnh, ghi thẳng vào ảnh (giữ bản gốc o_<id>)
+async function drawPhoto(id, done) {
+  const blob = await getPhoto(id); if (!blob) return;
+  const hasO = !!(await getPhoto("o_" + id));
+  const bmp = await createImageBitmap(blob), W = bmp.width, H = bmp.height, lw = Math.max(6, Math.round(Math.max(W, H) / 110));
+  const v = document.createElement("div"); v.className = "drw";
+  v.innerHTML = '<div class="drt"><button id="dwX">Hủy</button><b>Khoanh lỗi trên ảnh</b><button id="dwOk" class="ok">Lưu</button></div><div class="drc"><canvas id="dwCv"></canvas></div><div class="drb"><button data-t="o" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg>Khoanh</button><button data-t="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L19 5M10 5h9v9"/></svg>Mũi tên</button><button id="dwU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Hoàn tác</button>' + (hasO ? '<button id="dwO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 15l5-5 5 5 3-3 3 3"/></svg>Ảnh gốc</button>' : "") + '</div><div class="drh">Kéo ngón tay quanh chỗ lỗi để khoanh, hoặc chọn Mũi tên rồi kéo từ ngoài vào chỗ lỗi.</div>';
+  document.body.append(v);
+  const cv = v.querySelector("#dwCv"), ctx = cv.getContext("2d"); cv.width = W; cv.height = H;
+  let base = bmp, tool = "o", shapes = [], cur = null;
+  const shape = (c, sh, col, w) => {
+    c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath();
+    if (sh.t === "o") { const cx = (sh.x0 + sh.x1) / 2, cy = (sh.y0 + sh.y1) / 2; c.ellipse(cx, cy, Math.max(4, Math.abs(sh.x1 - sh.x0) / 2), Math.max(4, Math.abs(sh.y1 - sh.y0) / 2), 0, 0, 2 * Math.PI); c.stroke(); }
+    else { const a = Math.atan2(sh.y1 - sh.y0, sh.x1 - sh.x0), L = lw * 4.2; c.moveTo(sh.x0, sh.y0); c.lineTo(sh.x1, sh.y1); c.moveTo(sh.x1 - L * Math.cos(a - .45), sh.y1 - L * Math.sin(a - .45)); c.lineTo(sh.x1, sh.y1); c.lineTo(sh.x1 - L * Math.cos(a + .45), sh.y1 - L * Math.sin(a + .45)); c.stroke(); }
+  };
+  const paint = () => { ctx.drawImage(base, 0, 0, W, H); shapes.concat(cur ? [cur] : []).forEach(sh => { shape(ctx, sh, "rgba(255,255,255,.9)", lw + Math.max(3, lw * .6)); shape(ctx, sh, "#e01b1b", lw); }); };
+  paint();
+  const P = e => { const r = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] || e.changedTouches[0] : e; return [(t.clientX - r.left) / r.width * W, (t.clientY - r.top) / r.height * H]; };
+  const st = e => { e.preventDefault(); const [x, y] = P(e); cur = { t: tool, x0: x, y0: y, x1: x, y1: y }; };
+  const mv = e => { if (!cur) return; e.preventDefault(); const [x, y] = P(e); cur.x1 = x; cur.y1 = y; paint(); };
+  const en = () => { if (!cur) return; if (Math.hypot(cur.x1 - cur.x0, cur.y1 - cur.y0) > lw * 2) shapes.push(cur); cur = null; paint(); };
+  cv.addEventListener("touchstart", st, { passive: false }); cv.addEventListener("touchmove", mv, { passive: false }); cv.addEventListener("touchend", en);
+  cv.addEventListener("mousedown", st); window.addEventListener("mousemove", mv); window.addEventListener("mouseup", en);
+  v.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tool = b.dataset.t; v.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); });
+  const close = () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", en); v.remove(); };
+  v.querySelector("#dwU").onclick = () => { shapes.pop(); paint(); };
+  if (v.querySelector("#dwO")) v.querySelector("#dwO").onclick = async () => { const o = await getPhoto("o_" + id); if (o) { base = await createImageBitmap(o); shapes = []; PV_RESTORE = o; paint(); toast("Đã về ảnh gốc, bấm Lưu để giữ"); } };
+  let PV_RESTORE = null;
+  v.querySelector("#dwX").onclick = close;
+  v.querySelector("#dwOk").onclick = async () => {
+    if (!shapes.length && !PV_RESTORE) { close(); return; }
+    const nb = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.88));
+    if (!hasO) await putPhoto("o_" + id, blob);
+    await putPhoto(id, nb); if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; }
+    close(); toast(shapes.length ? "Đã lưu nét khoanh vào ảnh" : "Đã khôi phục ảnh gốc"); done && done();
+  };
+  window.__drw = { shapes, add: sh => { shapes.push(sh); paint(); }, W, H };
 }
 
 // ---------- photos ----------
@@ -569,7 +622,7 @@ async function renderList() {
   if (!arr.length) { box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; return; }
   const card = i => {
     const d = dueText(i), on = SEL.has(i.id);
-    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + "" + '<div class="in"><div class="thw"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div>' + (i.after && i.after.length && i.status !== "mo" ? '<span class="sau">SAU</span>' : "") + (on ? '<span class="selb">✓</span>' : "") + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span>" + (i.status === "dasua" && stDate(i, "dasua") ? "<span>Báo sửa " + dm(stDate(i, "dasua")) + "</span>" : "") + "</div></div></div></button>";
+    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + "" + '<div class="in">' + (SEL.size ? '<span class="pck' + (on ? " on" : "") + '" data-pck>' + (on ? "✓" : "") + "</span>" : "") + '<div class="thw"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div>' + (i.after && i.after.length && i.status !== "mo" ? '<span class="sau">SAU</span>' : "") + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span>" + (i.status === "dasua" && stDate(i, "dasua") ? "<span>Báo sửa " + dm(stDate(i, "dasua")) + "</span>" : "") + "</div></div></div></button>";
   };
   const groups = {}; arr.forEach(i => (groups[i.cn || "Khác"] = groups[i.cn || "Khác"] || []).push(i));
   const keys = CFG.cn.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !CFG.cn.includes(k)));
@@ -580,7 +633,7 @@ async function renderList() {
   const allOpen = keys.every(k => OPEN.has(k));
   $("btnFold").textContent = force ? "Đang tìm" : allOpen ? "Thu gọn" : "Mở hết"; $("btnFold").disabled = force;
   $("btnFold").dataset.keys = JSON.stringify(keys);
-  const mrow = i => { const d = dueText(i), on = SEL.has(i.id); return '<button class="mrow' + (on ? " on" : "") + '" data-id="' + i.id + '"><span class="mdot" style="background:' + STC[i.status] + '"></span><span class="code">' + esc(i.code) + '</span><span class="mv">' + esc(i.viTri) + '</span><span class="tag ' + i.status + '">' + (i.status === "dasua" ? "Chờ NT" : ST[i.status]) + "</span>" + (d.late ? '<span class="late">' + d.t + "</span>" : "") + (on ? '<span class="mck">✓</span>' : "") + "</button>"; };
+  const mrow = i => { const d = dueText(i), on = SEL.has(i.id); return '<button class="mrow' + (on ? " on" : "") + '" data-id="' + i.id + '">' + (SEL.size ? '<span class="pck sm' + (on ? " on" : "") + '" data-pck>' + (on ? "✓" : "") + "</span>" : "") + '<span class="mdot" style="background:' + STC[i.status] + '"></span><span class="code">' + esc(i.code) + '</span><span class="mv">' + esc(i.viTri) + '</span><span class="tag ' + i.status + '">' + (i.status === "dasua" ? "Chờ NT" : ST[i.status]) + "</span>" + (d.late ? '<span class="late">' + d.t + "</span>" : "") + "</button>"; };
   const serCard = (gid, mem) => {
     const on = mem.every(i => SEL.has(i.id)), part = !on && mem.some(i => SEL.has(i.id)), op = SOPEN.has(gid) || !!q, c = counts(mem), f = mem[0];
     const pl = new Set(PLANS.filter(p => mem.some(i => i.pin && i.pin.plan === p.id)).map(p => p.name));
@@ -598,6 +651,7 @@ let SEL = new Set(), LISTED = [], WITHPH = true, GOP = true, SOPEN = new Set();
 let OPEN; try { OPEN = new Set(JSON.parse(localStorage.getItem("pl-open") || "[]")); } catch (e) { OPEN = new Set(); }
 const saveOpen = () => localStorage.setItem("pl-open", JSON.stringify([...OPEN]));
 function updSel() {
+  $("lPad").style.height = (SEL.size ? 230 : 130) + "px";
   [...SEL].forEach(id => { if (!ITEMS.some(i => i.id === id)) SEL.delete(id); });
   const on = SEL.size > 0;
   $("selBar").hidden = !on; $("btnNew").hidden = on;
@@ -638,12 +692,12 @@ $("lItems").onclick = e => {
   const sh = e.target.closest("[data-ser]");
   if (sh) {
     const gid = sh.dataset.ser, mem = ITEMS.filter(i => i.grp === gid && LISTED.includes(i.id));
-    if (e.target.closest("[data-sck]") || SEL.size) { const all = mem.every(i => SEL.has(i.id)); mem.forEach(i => all ? SEL.delete(i.id) : SEL.add(i.id)); renderList(); return; }
+    if (e.target.closest("[data-sck]")) { const all = mem.every(i => SEL.has(i.id)); mem.forEach(i => all ? SEL.delete(i.id) : SEL.add(i.id)); renderList(); return; }
     SOPEN.has(gid) ? SOPEN.delete(gid) : SOPEN.add(gid); renderList(); return;
   }
   const b = e.target.closest("[data-id]"); if (!b) return;
   if (LP.fired) { LP.fired = false; if (Date.now() - LP.at < 800) return; }
-  if (SEL.size) { const id = b.dataset.id; SEL.has(id) ? SEL.delete(id) : SEL.add(id); renderList(); return; }
+  if (e.target.closest("[data-pck]")) { const id = b.dataset.id; SEL.has(id) ? SEL.delete(id) : SEL.add(id); renderList(); return; }
   openDetail(b.dataset.id);
 };
 $("btnNew").onclick = () => openForm(null);
@@ -668,7 +722,7 @@ $("lItems").addEventListener("pointerdown", e => {
     LP.fired = true; LP.at = Date.now(); const id = b.dataset.id; const first = !SEL.size;
     SEL.has(id) ? SEL.delete(id) : SEL.add(id);
     try { navigator.vibrate && navigator.vibrate(25); } catch (x) {}
-    renderList(); if (first && SEL.size) toast("Đã chọn. Chạm thêm lỗi khác để chọn tiếp");
+    renderList(); if (first && SEL.size) toast("Đã chọn. Chạm ô tròn ở các lỗi khác để chọn thêm");
   }, 480);
 });
 const lpCancel = e => { if (e && e.type === "pointermove" && Math.hypot(e.clientX - LP.x, e.clientY - LP.y) < 10) return; clearTimeout(LP.t); if (LP.g) { LP.g.classList.remove("hold"); LP.g = null; } };
@@ -721,7 +775,7 @@ async function renderDetail() {
     steps.filter(s => ["mo", "dasua", "nghiemthu"].indexOf(s[1]) > ["mo", "dasua", "nghiemthu"].indexOf(i.status)).map(s => '<div class="tli"><span class="dot" style="color:#b7c3d0;background:#fff"></span><div><b style="color:#6b7c90">' + s[0] + "</b><span>Chưa thực hiện</span></div></div>").join("") + "</div>";
   $("dBody").querySelectorAll("[data-view]").forEach(async p => {
     const u = await photoURL(p.dataset.view); if (u) p.style.backgroundImage = "url(" + u + ")";
-    p.onclick = () => viewPhoto(p.dataset.view, i.code + " · Ảnh " + p.dataset.kind);
+    p.onclick = () => viewPhoto(p.dataset.view, i.code + " · Ảnh " + p.dataset.kind, () => openDetail(i.id));
   });
   if ($("dMulti")) $("dMulti").onclick = () => openPlan("multi", { plan: i.pin && i.pin.plan, tpl: i.id });
   if ($("dSeePl")) $("dSeePl").onclick = () => openPlan("view", { plan: i.pin.plan, focus: i.id });
@@ -784,7 +838,7 @@ async function renderFPhotos() {
   const box = $("fPhotos");
   box.innerHTML = ephotos.map(id => '<div class="ph" data-id="' + id + '" style="width:118px;height:96px"><span class="lb b">TRƯỚC</span><button class="x" data-x="' + id + '">×</button></div>').join("") +
     '<button class="ph add" id="fAdd" style="width:118px;height:96px"><div>' + IC.cam + "Chụp / chọn ảnh</div></button>";
-  box.querySelectorAll("[data-id]").forEach(async p => { const u = await photoURL(p.dataset.id); if (u) p.style.backgroundImage = "url(" + u + ")"; });
+  box.querySelectorAll("[data-id]").forEach(async p => { const u = await photoURL(p.dataset.id); if (u) p.style.backgroundImage = "url(" + u + ")"; p.onclick = e => { if (e.target.closest("[data-x]")) return; viewPhoto(p.dataset.id, "Ảnh hiện trạng", renderFPhotos); }; });
   $("fAdd").onclick = () => pickPhotos(ids => { ephotos = ephotos.concat(ids); renderFPhotos(); }, "Ảnh hiện trạng");
   box.querySelectorAll("[data-x]").forEach(b => b.onclick = e => { e.stopPropagation(); ephotos = ephotos.filter(x => x !== b.dataset.x); renderFPhotos(); });
 }
@@ -1161,15 +1215,24 @@ function renderSum() {
   // ô bấm được: data-f = "st|cn|dv"
   const lk = (v, st, cn, dv, red) => '<td class="lk' + (v ? (red ? " rd" : "") : " z") + '" data-f="' + esc(st + "|" + (cn || "") + "|" + (dv || "")) + '">' + v + "</td>";
   const late = ITEMS.filter(isLate).map(i => [i, dayDiff(today(), i.han)]).sort((a, b) => b[1] - a[1]);
+  // hôm nay
+  const td = today(), nNew = ITEMS.filter(i => iso(new Date(i.created)) === td).length, nFix = ITEMS.filter(i => stDate(i, "dasua") === td).length, nNT = ITEMS.filter(i => stDate(i, "nghiemthu") === td).length;
+  // đúng hạn: lỗi đã báo sửa (hoặc đã NT) có hạn, ngày báo sửa <= hạn
+  const ontime = arr => { const d = arr.filter(i => i.han && i.status !== "mo"), ok = d.filter(i => (stDate(i, "dasua") || stDate(i, "nghiemthu")) <= i.han).length; return { n: d.length, ok, p: d.length ? Math.round(ok / d.length * 100) : null }; };
+  const OT = ontime(ITEMS), pcol = p => p == null ? "#6b7c90" : p >= 90 ? "#0a7a3d" : p >= 70 ? "#b26a00" : "#b42318";
+  const gpct = k => { const g = groups[k], n = g.mo + g.dasua + g.nghiemthu; return n ? Math.round(g.nghiemthu / n * 100) : 0; };
+  const pbar = p => '<td class="pc"><div class="pb"><i style="width:' + p + "%;background:" + (p >= 100 ? "#0a7a3d" : "#2f6fa8") + '"></i></div><span>' + p + "%</span></td>";
   $("sBody").innerHTML =
+    '<div class="today"><div class="tdh">Hôm nay ' + dmy(td).slice(0, 5) + '</div><div class="tdr"><div><b style="color:' + STC.mo + '">' + nNew + '</b><span>lỗi mới ghi</span></div><div><b style="color:' + STC.dasua + '">' + nFix + '</b><span>nhà thầu báo sửa</span></div><div><b style="color:' + STC.nghiemthu + '">' + nNT + '</b><span>đã nghiệm thu</span></div></div></div>' +
     '<div class="kpi"><svg class="ring" viewBox="0 0 90 90"><circle cx="45" cy="45" r="' + R + '" fill="none" stroke="#e6ebf0" stroke-width="13"/>' + (c.all ? seg(c.mo, STC.mo) + seg(c.dasua, STC.dasua) + seg(c.nghiemthu, STC.nghiemthu) : "") +
     '<text x="45" y="45" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4971">' + pct + '%</text><text x="45" y="58" text-anchor="middle" font-size="9" fill="#6b7c90">đã NT</text></svg>' +
     '<div class="leg"><div data-f="mo||"><i style="background:' + STC.mo + '"></i>Mở<b>' + c.mo + '</b></div><div data-f="dasua||"><i style="background:' + STC.dasua + '"></i>Đã sửa – chờ NT<b>' + c.dasua + '</b></div><div data-f="nghiemthu||"><i style="background:' + STC.nghiemthu + '"></i>Đã nghiệm thu<b>' + c.nghiemthu + '</b></div><div data-f="late||" style="color:#b42318;font-weight:600;border-top:1px solid #e7ecf1;margin-top:3px;padding-top:5px">Quá hạn<b>' + c.late + "</b></div></div></div>" +
+    '<div class="otk"><div><b>Khắc phục đúng hạn</b><span>' + (OT.n ? OT.ok + "/" + OT.n + " lỗi đã báo sửa trước hoặc đúng hạn" : "Chưa có lỗi nào báo sửa") + '</span></div><em style="color:' + pcol(OT.p) + '">' + (OT.p == null ? "—" : OT.p + "%") + "</em></div>" +
     '<p class="hint" style="margin:6px 2px 0;font-size:11.5px;color:#6b7c90">Chạm vào con số để xem danh sách lỗi tương ứng.</p>' +
-    '<div class="sec">Theo nhóm</div><div class="box"><table class="tb"><tr><th style="text-align:left">Nhóm</th><th>Mở</th><th>Chờ NT</th><th>Đã NT</th><th>Quá hạn</th></tr>' +
-    (keys.length ? keys.map(k => { const g = groups[k]; return "<tr><td>" + esc(k) + "</td>" + lk(g.mo, "mo", k) + lk(g.dasua, "dasua", k) + lk(g.nghiemthu, "nghiemthu", k) + lk(g.late, "late", k, "", true) + "</tr>"; }).join("") : '<tr><td colspan="5" style="text-align:center;color:#6b7c90">Chưa có dữ liệu</td></tr>') +
-    '<tr class="tot"><td>Tổng cộng</td>' + lk(c.mo, "mo") + lk(c.dasua, "dasua") + lk(c.nghiemthu, "nghiemthu") + lk(c.late, "late", "", "", true) + "</tr></table></div>" +
-    (dvs.length >= 2 ? '<div class="sec">Theo nhà thầu</div><div class="box"><table class="tb"><tr><th style="text-align:left">Nhà thầu</th><th>Còn tồn</th><th>Chờ NT</th><th>Quá hạn</th></tr>' + dvs.map(k => "<tr><td>" + esc(k) + "</td>" + lk(byDV[k].mo, "mo", "", k) + lk(byDV[k].dasua, "dasua", "", k) + lk(byDV[k].late, "late", "", k, true) + "</tr>").join("") + "</table></div>" : "") +
+    '<div class="sec">Theo nhóm</div><div class="box"><table class="tb"><tr><th style="text-align:left">Nhóm</th><th>Mở</th><th>Chờ NT</th><th>Đã NT</th><th>Quá hạn</th><th>Hoàn thành</th></tr>' +
+    (keys.length ? keys.map(k => { const g = groups[k]; return "<tr><td>" + esc(k) + "</td>" + lk(g.mo, "mo", k) + lk(g.dasua, "dasua", k) + lk(g.nghiemthu, "nghiemthu", k) + lk(g.late, "late", k, "", true) + pbar(gpct(k)) + "</tr>"; }).join("") : '<tr><td colspan="6" style="text-align:center;color:#6b7c90">Chưa có dữ liệu</td></tr>') +
+    '<tr class="tot"><td>Tổng cộng</td>' + lk(c.mo, "mo") + lk(c.dasua, "dasua") + lk(c.nghiemthu, "nghiemthu") + lk(c.late, "late", "", "", true) + pbar(pct) + "</tr></table></div>" +
+    (dvs.length >= 2 ? '<div class="sec">Theo nhà thầu</div><div class="box"><table class="tb"><tr><th style="text-align:left">Nhà thầu</th><th>Còn tồn</th><th>Chờ NT</th><th>Quá hạn</th><th>Đúng hạn</th></tr>' + dvs.map(k => { const o = ontime(ITEMS.filter(i => i.dv === k)); return "<tr><td>" + esc(k) + "</td>" + lk(byDV[k].mo, "mo", "", k) + lk(byDV[k].dasua, "dasua", "", k) + lk(byDV[k].late, "late", "", k, true) + '<td style="font-weight:800;color:' + pcol(o.p) + '">' + (o.p == null ? "—" : o.p + "%") + "</td></tr>"; }).join("") + "</table></div>" : "") +
     (late.length ? '<div class="sec">Lỗi quá hạn</div><div class="box" style="padding:0">' + late.slice(0, 8).map(([i, n]) => '<div class="od" data-id="' + i.id + '"><span class="c">' + esc(i.code) + '</span><span class="m">' + esc(i.moTa) + '</span><span class="l">Quá hạn ' + n + " ngày</span></div>").join("") + (late.length > 8 ? '<div class="od" data-f="late||"><span class="m" style="color:var(--navy);font-weight:700;text-align:center">Xem tất cả ' + late.length + " lỗi quá hạn ›</span></div>" : "") + "</div>" : "");
 }
 $("sBody").onclick = e => {
@@ -1665,7 +1728,7 @@ async function showPlan(pl) {
     const bw = box.clientWidth, bh = box.clientHeight; PV.s0 = Math.min(bw / PV.W, bh / PV.H); PV.s = PV.s0; PV.tx = (bw - PV.W * PV.s) / 2; PV.ty = (bh - PV.H * PV.s) / 2;
     const foc = PV.pin || (PV.focus && ITEMS.find(i => i.id === PV.focus) || {}).pin;
     if (foc && foc.plan === pl.id) { const [lx, ly] = toLayer(foc.x, foc.y); PV.s = PV.s0 * 3; PV.tx = bw / 2 - lx * PV.s; PV.ty = bh / 2 - ly * PV.s; }
-    applyPV(); drawPins();
+    renderPlFlt(); applyPV(); drawPins();
     if (PV.mode === "multi") multiCard();
     else if (PV.focus) { const it = ITEMS.find(i => i.id === PV.focus); if (it) itemCard(it); }
     else if (PV.pin && PV.mode === "pick") locCard(PV.pin.x, PV.pin.y);
@@ -1683,11 +1746,56 @@ function applyPV() {
   PV.ty = h < bh ? (bh - h) / 2 : Math.min(bh * 0.3, Math.max(bh * 0.7 - h, PV.ty));
   $("plLayer").style.transform = "translate(" + PV.tx + "px," + PV.ty + "px) scale(" + PV.s + ")";
   $("plPins").style.setProperty("--k", 1 / PV.s);
+  $("plZ").textContent = Math.round(PV.s / PV.s0 * 100) + "%";
+  if (PV.mode === "view" && !PV.gest && PV.ks && Math.abs(PV.s / PV.ks - 1) > 0.12 && !PV.raf) PV.raf = requestAnimationFrame(() => { PV.raf = 0; if (!PV.drag) drawPins(); });
 }
+$("plFit").onclick = e => { e.stopPropagation(); if (!PV || !PV.vp) return; const box = $("plView"); PV.s = PV.s0; PV.tx = (box.clientWidth - PV.W * PV.s) / 2; PV.ty = (box.clientHeight - PV.H * PV.s) / 2; applyPV(); drawPins(); };
+["touchstart", "mousedown"].forEach(n => $("plFit").addEventListener(n, e => e.stopPropagation(), { passive: true }));
+function clusterTap(ce) {
+  const [a, b] = ce.dataset.cl.split(",").map(Number), ids = ce.dataset.ids.split(","), its = ids.map(id => ITEMS.find(i => i.id === id)).filter(Boolean);
+  const pts = its.map(i => toLayer(i.pin.x, i.pin.y)); let need = PV.s * 2;
+  for (let x = 0; x < pts.length; x++) for (let y = x + 1; y < pts.length; y++) { const dx = Math.abs(pts[x][0] - pts[y][0]), dy = Math.abs(pts[x][1] - pts[y][1]); need = Math.max(need, Math.min(dx ? 64 / dx : 1e9, dy ? 36 / dy : 1e9)); }
+  zoomAt(a, b, Math.min(need, PV.s * 4, PV.s0 * 8) / PV.s);
+  PV.focus = null; $("plCard").hidden = false;
+  $("plCard").innerHTML = '<div class="plk">' + its.length + ' lỗi ở khu vực này</div><div class="cll">' + its.map(i => '<button data-cli="' + i.id + '"><span class="mdot" style="background:' + STC[i.status] + '"></span><span class="code">' + esc(i.code) + '</span><span class="m">' + esc(i.moTa) + "</span></button>").join("") + "</div>";
+  $("plCard").querySelectorAll("[data-cli]").forEach(x => x.onclick = () => { const it = ITEMS.find(i => i.id === x.dataset.cli); if (it) itemCard(it); });
+}
+function zoomAt(lx, ly, k) { const box = $("plView"); PV.s = Math.min(PV.s * k, PV.s0 * 40); PV.tx = box.clientWidth / 2 - lx * PV.s; PV.ty = box.clientHeight / 2 - ly * PV.s; applyPV(); drawPins(); }
+// dời ghim: giữ tay trên ghim rồi kéo
+function dragCard(it, x, y) {
+  const t = planLoc(PV.pl, x, y);
+  $("plCard").hidden = false;
+  $("plCard").innerHTML = '<div class="plk">Dời ghim <span class="code">' + esc(it.code) + '</span></div><div class="pls">Vị trí cũ: ' + esc(it.viTri) + '</div><div class="plt">' + esc(t || "(không đọc được trục, giữ nguyên ô Vị trí)") + '</div><div class="plb"><button class="btn o" id="plDx">Hủy</button><button class="btn p" id="plDok">Lưu vị trí mới</button></div>';
+  $("plDx").onclick = () => { PV.drag = null; drawPins(); itemCard(it); };
+  $("plDok").onclick = async () => { it.pin = { plan: PV.pl.id, x: +x.toFixed(2), y: +y.toFixed(2) }; if (t) it.viTri = t; it.updated = Date.now(); (it.hist = it.hist || []).push({ t: Date.now(), a: "Dời ghim vị trí: " + (t || "chỉnh trên mặt bằng"), st: it.status, n: CFG.gs ? "Giám sát " + CFG.gs : "" }); await putItem(it); PV.drag = null; toast("Đã dời ghim " + it.code); itemCard(it); };
+}
+let PF = { st: "all", cn: "" };
+const pfOk = i => (PF.st === "all" || (PF.st === "late" ? isLate(i) : i.status === PF.st)) && (!PF.cn || (i.cn || "Khác") === PF.cn);
+function renderPlFlt() {
+  const on = PV && PV.mode === "view"; $("plFlt").hidden = !on; if (!on) return;
+  const its = ITEMS.filter(i => i.pin && i.pin.plan === PV.pl.id), cns = [...new Set(its.map(i => i.cn || "Khác"))];
+  $("plFlt").innerHTML = [["all", "Tất cả", ""], ["mo", "Mở", STC.mo], ["dasua", "Chờ NT", STC.dasua], ["nghiemthu", "Đã NT", STC.nghiemthu], ["late", "Quá hạn", "#b42318"]].map(x => '<button data-pst="' + x[0] + '"' + (PF.st === x[0] ? ' class="on"' : "") + ">" + (x[2] ? '<i style="background:' + x[2] + '"></i>' : "") + x[1] + "</button>").join("") +
+    '<select id="plCn"><option value="">Mọi nhóm</option>' + cns.map(k => '<option' + (PF.cn === k ? " selected" : "") + ">" + esc(k) + "</option>").join("") + "</select>";
+  $("plCn").onchange = e => { PF.cn = e.target.value; drawPins(); };
+}
+$("plFlt").onclick = e => { const b = e.target.closest("[data-pst]"); if (b) { PF.st = b.dataset.pst; renderPlFlt(); drawPins(); } };
 function drawPins() {
   const pl = PV.pl; let h = "";
   const sg = PV.tpl && (PV.tpl.grp || PV.tpl.id);
-  if (PV.mode !== "pick") ITEMS.filter(i => i.pin && i.pin.plan === pl.id && (PV.mode === "view" || (i.grp || i.id) === sg)).forEach(i => { const [lx, ly] = toLayer(i.pin.x, i.pin.y); h += '<div class="pin' + (PV.focus === i.id || (sg && (i.grp || i.id) === sg && PV.mode === "view") ? " foc" : "") + '" data-pin="' + i.id + '" style="left:' + lx + "px;top:" + ly + "px;--c:" + PSTC[i.status] + '"><b>' + esc(i.code) + "</b></div>"; });
+  PV.ks = PV.s;
+  if (PV.mode !== "pick") {
+    const list = ITEMS.filter(i => i.pin && i.pin.plan === pl.id && (PV.mode === "view" ? pfOk(i) || PV.focus === i.id : (i.grp || i.id) === sg)).map(i => { const [lx, ly] = toLayer(i.pin.x, i.pin.y); return { i, lx, ly }; });
+    // gộp ghim gần nhau (theo khoảng cách trên màn hình) khi thu nhỏ
+    const cl = [];
+    if (PV.mode === "view") list.forEach(p => { if (p.i.id === PV.focus || p.i.id === (PV.drag && PV.drag.id)) { cl.push({ m: [p], lx: p.lx, ly: p.ly }); return; } const c = cl.find(c => c.m.length && c.m[0].i.id !== PV.focus && Math.abs(c.lx - p.lx) * PV.s < 58 && Math.abs(c.ly - p.ly) * PV.s < 30); if (c) { c.m.push(p); c.lx = c.m.reduce((a, q) => a + q.lx, 0) / c.m.length; c.ly = c.m.reduce((a, q) => a + q.ly, 0) / c.m.length; } else cl.push({ m: [p], lx: p.lx, ly: p.ly }); });
+    else list.forEach(p => cl.push({ m: [p], lx: p.lx, ly: p.ly }));
+    const rank = { mo: 0, dasua: 1, nghiemthu: 2 };
+    cl.forEach(c => {
+      if (c.m.length > 1) { const w = c.m.map(q => q.i).sort((a, b) => isLate(b) - isLate(a) || rank[a.status] - rank[b.status])[0]; h += '<div class="pcl" data-cl="' + c.lx + "," + c.ly + '" data-ids="' + c.m.map(q => q.i.id).join(",") + '" style="left:' + c.lx + "px;top:" + c.ly + "px;--c:" + PSTC[w.status] + '">' + c.m.length + "</div>"; return; }
+      const { i, lx, ly } = c.m[0];
+      h += '<div class="pin' + (PV.focus === i.id || (sg && (i.grp || i.id) === sg && PV.mode === "view") ? " foc" : "") + (PV.drag && PV.drag.id === i.id ? " drag" : "") + '" data-pin="' + i.id + '" style="left:' + lx + "px;top:" + ly + "px;--c:" + PSTC[i.status] + '"><b>' + esc(i.code) + "</b></div>";
+    });
+  }
   if (PV.pin && PV.pin.plan === pl.id) { const [lx, ly] = toLayer(PV.pin.x, PV.pin.y); h += '<div class="pin new" style="left:' + lx + "px;top:" + ly + 'px;--c:#c9a227"><b>' + (PV.mode === "pick" ? "Lỗi" : "Mới") + "</b></div>"; }
   $("plPins").innerHTML = h;
 }
@@ -1756,6 +1864,8 @@ function itemCard(it) {
   const tap = (cx, cy, long) => {
     if (!PV || !PV.vp) return;
     const pinEl = document.elementFromPoint(cx + box.getBoundingClientRect().left, cy + box.getBoundingClientRect().top);
+    const ce = pinEl && pinEl.closest && pinEl.closest("[data-cl]");
+    if (ce && !long) { clusterTap(ce); return; }
     const pe = pinEl && pinEl.closest && pinEl.closest("[data-pin]");
     if (pe && !long) { const it = ITEMS.find(i => i.id === pe.dataset.pin); if (it) { if (PV.mode === "multi") multiDel(it); else itemCard(it); return; } }
     const lx = (cx - PV.tx) / PV.s, ly = (cy - PV.ty) / PV.s; if (lx < 0 || ly < 0 || lx > PV.W || ly > PV.H) return;
@@ -1765,21 +1875,32 @@ function itemCard(it) {
     if (long && PV.mode === "view") { try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} newAtPin(); }
   };
   const start = (ps, t) => {
-    clearTimeout(g && g.lt);
-    if (ps.length === 1) { g = { m: "pan", x0: ps[0][0], y0: ps[0][1], tx: PV.tx, ty: PV.ty, t: Date.now(), moved: false }; g.lt = setTimeout(() => { if (g && !g.moved && g.m === "pan") { g.fired = true; tap(g.x0, g.y0, true); } }, 650); }
+    clearTimeout(g && g.lt); PV.gest = true;
+    if (ps.length === 1) {
+      g = { m: "pan", x0: ps[0][0], y0: ps[0][1], tx: PV.tx, ty: PV.ty, t: Date.now(), moved: false };
+      const r = box.getBoundingClientRect(), el = document.elementFromPoint(ps[0][0] + r.left, ps[0][1] + r.top), pe = PV.mode === "view" && el && el.closest && el.closest("[data-pin]");
+      g.lt = setTimeout(() => {
+        if (!g || g.moved || g.m !== "pan") return;
+        if (pe) { const it = ITEMS.find(i => i.id === pe.dataset.pin); if (it) { g.m = "drag"; g.fired = true; PV.drag = { id: it.id }; PV.focus = it.id; try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} pe.classList.add("drag", "foc"); $("plCard").hidden = false; $("plCard").innerHTML = '<div class="plk">Dời ghim <span class="code">' + esc(it.code) + '</span></div><div class="plt" style="font-size:14px">Giữ tay và kéo ghim tới đúng chỗ rồi thả ra.</div>'; return; } }
+        g.fired = true; tap(g.x0, g.y0, true);
+      }, 650);
+    }
     else if (ps.length === 2) { const d = Math.hypot(ps[0][0] - ps[1][0], ps[0][1] - ps[1][1]), mx = (ps[0][0] + ps[1][0]) / 2, my = (ps[0][1] + ps[1][1]) / 2; g = { m: "pz", d0: d || 1, s0: PV.s, lx: (mx - PV.tx) / PV.s, ly: (my - PV.ty) / PV.s, moved: true }; }
   };
   const move = ps => {
     if (!g || !PV) return;
+    if (g.m === "drag" && ps.length === 1) { const lx = (ps[0][0] - PV.tx) / PV.s, ly = (ps[0][1] - PV.ty) / PV.s, el = $("plPins").querySelector('[data-pin="' + PV.drag.id + '"]'); PV.drag.lx = lx; PV.drag.ly = ly; if (el) { el.style.left = lx + "px"; el.style.top = ly + "px"; } return; }
     if (g.m === "pan" && ps.length === 1) { const dx = ps[0][0] - g.x0, dy = ps[0][1] - g.y0; if (Math.hypot(dx, dy) > 9) { g.moved = true; clearTimeout(g.lt); } if (g.moved) { PV.tx = g.tx + dx; PV.ty = g.ty + dy; applyPV(); } }
     else if (g.m === "pz" && ps.length === 2) { const d = Math.hypot(ps[0][0] - ps[1][0], ps[0][1] - ps[1][1]), mx = (ps[0][0] + ps[1][0]) / 2, my = (ps[0][1] + ps[1][1]) / 2; PV.s = g.s0 * d / g.d0; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s, PV.s0 * 40)); PV.tx = mx - g.lx * PV.s; PV.ty = my - g.ly * PV.s; applyPV(); }
   };
-  const end = () => { if (!g) return; clearTimeout(g.lt); if (g.m === "pan" && !g.moved && !g.fired && Date.now() - g.t < 600) tap(g.x0, g.y0, false); g = null; };
+  const end = () => { PV.gest = false; if (!g) return; clearTimeout(g.lt);
+    if (g.m !== "drag" && PV.mode === "view" && PV.ks && Math.abs(PV.s / PV.ks - 1) > 0.12) setTimeout(drawPins, 0);
+    if (g.m === "drag") { const d = PV.drag, it = d && ITEMS.find(i => i.id === d.id); g = null; if (it && d.lx != null) { const [x, y] = toPdf(d.lx, d.ly); dragCard(it, x, y); } else { PV.drag = null; drawPins(); if (it) itemCard(it); } return; } if (g.m === "pan" && !g.moved && !g.fired && Date.now() - g.t < 600) tap(g.x0, g.y0, false); g = null; };
   const tps = e => [...e.touches].map(t => pt(t));
   box.addEventListener("touchstart", e => { e.preventDefault(); if (!PV) return; start(tps(e)); }, { passive: false });
   box.addEventListener("touchmove", e => { e.preventDefault(); move(tps(e)); }, { passive: false });
   box.addEventListener("touchend", e => { e.preventDefault(); if (e.touches.length === 0) end(); else if (e.touches.length === 1 && g && g.m === "pz") { g = { m: "pan", x0: pt(e.touches[0])[0], y0: pt(e.touches[0])[1], tx: PV.tx, ty: PV.ty, t: 0, moved: true }; } }, { passive: false });
-  box.addEventListener("touchcancel", () => { if (g) clearTimeout(g.lt); g = null; });
+  box.addEventListener("touchcancel", () => { PV && (PV.gest = false); if (g) clearTimeout(g.lt); if (g && g.m === "drag") { PV.drag = null; drawPins(); } g = null; });
   box.addEventListener("contextmenu", e => e.preventDefault());
   let md = false;
   box.addEventListener("mousedown", e => { if (!PV) return; md = true; start([pt(e)]); });
