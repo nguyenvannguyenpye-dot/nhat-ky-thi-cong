@@ -56,8 +56,8 @@ const addPhoto = (btn, color) => `
   check("Kết nối WebView", await connect());
   check("Màn danh sách hiện lúc mở", (await vis("sList")) === true);
   // 0. Bong bóng chat nổi (hỏi ngay lần đầu mở app)
-  await sleep(1500);
-  const ask = await ev(`const h=document.querySelector(".sheet h3"); return h ? h.textContent : ""`);
+  let ask = "";
+  for (let k = 0; k < 16 && !/bong bóng/i.test(ask || ""); k++) { await sleep(500); ask = await ev(`const h=document.querySelector(".sheet h3"); return h ? h.textContent : ""`); }
   check("Lần đầu mở app hỏi bật bong bóng chat nổi", /bong bóng/i.test(ask || ""), ask);
   sh(`adb shell appops set ${PKG} SYSTEM_ALERT_WINDOW allow`); await sleep(500);
   await ev(`const b=[...document.querySelectorAll(".sheet .mi")].find(x=>/Bật bong bóng/.test(x.textContent)); if(b) b.click(); await new Promise(r=>setTimeout(r,1500)); return 1`);
