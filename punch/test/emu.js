@@ -252,6 +252,40 @@ const addPhoto = (btn, color) => `
   check("Quay lại từ màn xem trước về danh sách", (await vis("sList")) === true);
   sh("adb shell input keyevent 4"); await sleep(1000);
   check("Nút quay lại bỏ chọn, ẩn thanh xuất", (await ev(`return document.getElementById("selBar").hidden`)) === true);
+  // 9. Mặt bằng: nạp PDF mẫu (vẽ bằng jsPDF, có chữ trục + nhãn dầm), chạm THẬT lên bản vẽ
+  const pimp = await ev(`const d=new window.jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"a4"}); d.setLineWidth(0.6);
+    const X={A:120,B:320,C:520}, Y={"1":120,"2":300,"3":480};
+    Object.entries(X).forEach(([n,x])=>{d.line(x,90,x,510); d.setFontSize(14); d.text(n,x,80,{align:"center"}); d.text(n,x,530,{align:"center"});});
+    Object.entries(Y).forEach(([n,y])=>{d.line(90,y,560,y); d.setFontSize(14); d.text(n,70,y+5,{align:"center"}); d.text(n,580,y+5,{align:"center"});});
+    d.setFontSize(6); d.text("DX2(30x60)",395,297); d.text("DX1(30x60)",195,117);
+    const f=new File([d.output("blob")],"mat-bang-thu.pdf",{type:"application/pdf"}); const m=await importPlanFile(f); m[0].name="Tầng 2"; await putPlan(m[0]);
+    return {ax:m[0].ax.map(a=>a.n+a.k).join(" "), bm:m[0].bm.length, rot:m[0].rot}`);
+  check("Nạp PDF mặt bằng: đọc được trục và nhãn dầm", pimp && pimp.ax && pimp.ax.split(" ").length === 6 && pimp.bm === 2, pimp);
+  await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); document.getElementById("btnPlan").click(); return 1`); await sleep(3500);
+  check("Mở màn Mặt bằng, vẽ được bản vẽ", await ev(`return !document.getElementById("sPlan").hidden && document.getElementById("plCv").width>500 && !!PV.vp`));
+  const pscr = async (px, py) => ev(`const [lx,ly]=PV.vp.convertToViewportPoint(${px},${py}).map(v=>v/PV.q); const r=document.getElementById("plView").getBoundingClientRect(); return [r.left+PV.tx+lx*PV.s, r.top+PV.ty+ly*PV.s]`);
+  // điểm giữa ô (A-B)/(1-2) theo tọa độ PDF (gốc dưới-trái, trang cao 595)
+  let [qx, qy] = await pscr(220, 595 - 210);
+  sh(`adb shell input tap ${Math.round(qx * gr.dpr)} ${Math.round(qy * gr.dpr + offY)}`); await sleep(900);
+  const c1 = await ev(`return document.getElementById("plCard").hidden ? "" : document.querySelector("#plCard .plt").textContent`);
+  shot("09a-mat-bang-o-san");
+  check("Chạm giữa ô: tự điền Ô sàn (A-B)/(1-2)", c1 === "Tầng 2 – Ô sàn (A-B)/(1-2)", c1);
+  // phóng to quanh dầm trục 2 giữa B-C rồi chạm
+  await ev(`const r=document.getElementById("plView"); PV.s=PV.s0*4; const [lx,ly]=PV.vp.convertToViewportPoint(420,595-300).map(v=>v/PV.q); PV.tx=r.clientWidth/2-lx*PV.s; PV.ty=r.clientHeight/2-ly*PV.s; applyPV(); return 1`); await sleep(400);
+  [qx, qy] = await pscr(430, 595 - 300);
+  sh(`adb shell input tap ${Math.round(qx * gr.dpr)} ${Math.round(qy * gr.dpr + offY)}`); await sleep(900);
+  const c2 = await ev(`return document.getElementById("plCard").hidden ? "" : document.querySelector("#plCard .plt").textContent`);
+  shot("09b-mat-bang-dam");
+  check("Chạm lên dầm: tự điền tên dầm + trục", c2 === "Tầng 2 – Dầm DX2(30x60), trục (B-C)/2", c2);
+  await ev(`document.getElementById("plNew").click(); await new Promise(r=>setTimeout(r,500)); return 1`);
+  const pf = await ev(`return {f: !document.getElementById("sForm").hidden, v: document.getElementById("fViTri").value, pin: !document.getElementById("fPinRow").hidden}`);
+  check("Ghi lỗi tại đây: mở form, ô Vị trí đã điền và đã ghim", pf && pf.f && pf.pin && /DX2\(30x60\)/.test(pf.v), pf);
+  await ev(`document.getElementById("fMoTa").value="Dầm nứt chân"; document.getElementById("fSave").click(); await new Promise(r=>setTimeout(r,1200)); return 1`);
+  check("Lưu lỗi có ghim, chi tiết có nút Xem trên mặt bằng", await ev(`return !!(D && D.pin) && !!document.getElementById("dSeePl")`));
+  await ev(`document.getElementById("dSeePl").click(); return 1`); await sleep(3000);
+  shot("09c-ghim-tren-mat-bang");
+  check("Ghim hiện trên mặt bằng", await ev(`return document.querySelectorAll("#plPins .pin[data-pin]").length >= 1`));
+  sh("adb shell input keyevent 4"); await sleep(800); sh("adb shell input keyevent 4"); await sleep(800);
   const jsErr = await ev(`return window.__errs`);
   check("Không có lỗi JavaScript trong suốt bài thử", Array.isArray(jsErr) && jsErr.length === 0, jsErr);
   // 6. Dữ liệu còn sau khi tắt app
