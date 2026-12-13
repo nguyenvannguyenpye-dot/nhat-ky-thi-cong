@@ -5,8 +5,39 @@ const fs = require("fs");
 
 const DEF_DIR = "D:\\THE ANAM\\8. NHẬT KÝ THI CÔNG";
 const CFG_FILE = () => path.join(app.getPath("userData"), "cai-dat.json");
-let cfg = { diaryDir: DEF_DIR, driveDir: "", photoDir: "" };
-function loadCfg() { try { cfg = Object.assign(cfg, JSON.parse(fs.readFileSync(CFG_FILE(), "utf8"))); } catch (e) {} }
+let cfg = { diaryDir: DEF_DIR, driveDir: "", photoDir: "", tdFile: "", reportDir: "" };
+function loadCfg() { try { cfg = Object.assign(cfg, JSON.parse(fs.readFileSync(CFG_FILE(), "utf8"))); } catch (e) {} autoDrive(); }
+
+// Google Drive cho máy tính: ổ ảo (G:\My Drive, G:\Drive của tôi) hoặc thư mục phản chiếu trong hồ sơ người dùng.
+const nfc = x => x.normalize("NFC").toLowerCase();
+function childNamed(dir, name) {
+  try { const hit = fs.readdirSync(dir).find(n => nfc(n) === nfc(name)); return hit ? path.join(dir, hit) : null; } catch (e) { return null; }
+}
+function driveRoots() {
+  const roots = [];
+  const bases = process.platform === "win32" ? "CDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(l => l + ":\\") : [];
+  bases.push(app.getPath("home"));
+  for (const b of bases) for (const n of ["My Drive", "Drive của tôi", "Google Drive"]) {
+    const p = childNamed(b, n); if (p && okDir(p)) roots.push(p);
+    if (p) { const q = childNamed(p, "My Drive") || childNamed(p, "Drive của tôi"); if (q && okDir(q)) roots.push(q); }
+  }
+  return roots;
+}
+function findFile(dir, re, depth) {
+  let ents = []; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return null; }
+  for (const e of ents) if (e.isFile() && re.test(e.name.normalize("NFC"))) return path.join(dir, e.name);
+  if (depth > 0) for (const e of ents) if (e.isDirectory() && !e.name.startsWith(".")) { const f = findFile(path.join(dir, e.name), re, depth - 1); if (f) return f; }
+  return null;
+}
+function autoDrive() {
+  if (!cfg.tdFile || !fs.existsSync(cfg.tdFile)) for (const r of driveRoots()) { const f = findFile(r, /^BAI XEP PROJECT OS.*\.xlsx$/i, 3); if (f) { cfg.tdFile = f; break; } }
+  if (cfg.driveDir && cfg.photoDir) { try { saveCfg(); } catch (e) {} return; }
+  for (const r of driveRoots()) {
+    if (!cfg.driveDir) { const p = childNamed(r, "NHẬT KÝ THI CÔNG"); if (p) cfg.driveDir = p; }
+    if (!cfg.photoDir) { const p = childNamed(r, "ẢNH NHẬT KÝ"); if (p) cfg.photoDir = p; }
+  }
+  try { saveCfg(); } catch (e) {}
+}
 function saveCfg() { fs.mkdirSync(path.dirname(CFG_FILE()), { recursive: true }); fs.writeFileSync(CFG_FILE(), JSON.stringify(cfg, null, 2)); }
 const PENDING = () => path.join(app.getPath("userData"), "cho-luu");
 
@@ -79,13 +110,33 @@ function createWindow() {
   return win;
 }
 
-ipcMain.handle("cfg:get", () => Object.assign({ defDir: DEF_DIR, diaryOk: okDir(cfg.diaryDir), driveOk: !cfg.driveDir || okDir(cfg.driveDir), photoOk: !cfg.photoDir || okDir(cfg.photoDir), version: app.getVersion() }, cfg));
+ipcMain.handle("cfg:auto", () => { autoDrive(); return cfg; });
+ipcMain.handle("cfg:get", () => Object.assign({ defDir: DEF_DIR, diaryOk: okDir(cfg.diaryDir), driveOk: !cfg.driveDir || okDir(cfg.driveDir), photoOk: !cfg.photoDir || okDir(cfg.photoDir), tdOk: !cfg.tdFile || fs.existsSync(cfg.tdFile), version: app.getVersion() }, cfg));
 ipcMain.handle("cfg:set", (e, patch) => { Object.assign(cfg, patch || {}); saveCfg(); return cfg; });
 ipcMain.handle("dir:pick", async (e, key) => {
   const r = await dialog.showOpenDialog({ properties: ["openDirectory", "createDirectory"], defaultPath: cfg[key] || undefined });
   if (r.canceled || !r.filePaths[0]) return null;
   cfg[key] = r.filePaths[0]; saveCfg(); return cfg[key];
 });
+ipcMain.handle("file:pick", async (e, key) => {
+  const r = await dialog.showOpenDialog({ properties: ["openFile"], defaultPath: cfg[key] || undefined, filters: [{ name: "Excel", extensions: ["xlsx"] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  cfg[key] = r.filePaths[0]; saveCfg(); return cfg[key];
+});
+ipcMain.handle("td:read", () => {
+  if (!cfg.tdFile || !fs.existsSync(cfg.tdFile)) autoDrive();
+  if (!cfg.tdFile || !fs.existsSync(cfg.tdFile)) return null;
+  const b = fs.readFileSync(cfg.tdFile), st = fs.statSync(cfg.tdFile);
+  return { name: path.basename(cfg.tdFile), mtime: st.mtimeMs, data: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) };
+});
+ipcMain.handle("report:save", async (e, name, ab) => {
+  const base = okDir(cfg.reportDir) ? cfg.reportDir : okDir(path.dirname(cfg.diaryDir)) ? path.dirname(cfg.diaryDir) : app.getPath("documents");
+  const r = await dialog.showSaveDialog({ defaultPath: path.join(base, path.basename(name)), filters: [{ name: "Excel", extensions: ["xlsx"] }] });
+  if (r.canceled || !r.filePath) return null;
+  try { fs.writeFileSync(r.filePath, Buffer.from(ab)); } catch (x) { throw new Error(errText(x)); }
+  cfg.reportDir = path.dirname(r.filePath); saveCfg(); return r.filePath;
+});
+ipcMain.handle("path:open", async (e, p) => shell.openPath(p));
 ipcMain.handle("diary:save", (e, name, ab) => saveDiary(name, Buffer.from(ab)));
 ipcMain.handle("diary:flush", () => flushPending());
 ipcMain.handle("diary:pending", () => okDir(PENDING()) ? fs.readdirSync(PENDING()) : []);

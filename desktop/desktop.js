@@ -34,21 +34,26 @@
 
   const ROWS = [
     ["diaryDir", "Thư mục lưu nhật ký (ngoại tuyến)", "Mỗi nhật ký tự lưu vào đây với tên Nhat-ky-thi-cong_dd-mm-yyyy.xlsx. Báo cáo tuần đọc nhật ký từ thư mục này."],
-    ["driveDir", "Thư mục Google Drive “NHẬT KÝ THI CÔNG” (trực tuyến)", "Chọn thư mục này trong ổ Google Drive trên máy (Google Drive cho máy tính). Drive tự tải lên khi có mạng. Để trống nếu chưa cài."],
-    ["photoDir", "Thư mục ảnh hiện trường", "App tự lấy ảnh đúng ngày báo cáo (theo giờ chụp trong ảnh). Có thể là thư mục ảnh Drive đồng bộ về máy."]
+    ["driveDir", "Thư mục Google Drive “NHẬT KÝ THI CÔNG” (trực tuyến)", "App tự tìm trong ổ Google Drive trên máy (My Drive\\NHẬT KÝ THI CÔNG). Drive tự tải lên khi có mạng."],
+    ["photoDir", "Thư mục ảnh hiện trường", "Mặc định là thư mục Drive “ẢNH NHẬT KÝ”. App tự lấy ảnh đúng ngày báo cáo theo giờ chụp trong ảnh."],
+    ["tdFile", "File tiến độ (BAI XEP PROJECT OS.xlsx trên Google Drive)", "Báo cáo tuần và tháng tự đọc bản mới nhất của file này mỗi khi file thay đổi. Nếu file nằm trong mục “Được chia sẻ với tôi”, hãy thêm lối tắt vào Drive của tôi rồi bấm “Tự tìm”."]
   ];
   async function drawCfg() {
     const c = await D.getCfg(), pend = await D.pending(), body = $("dkBody"); body.textContent = "";
     for (const [k, title, note] of ROWS) {
       const r = el("div", "dkrow"); r.append(el("b", null, title));
-      const v = c[k], ok = k === "diaryDir" ? c.diaryOk : k === "driveDir" ? c.driveOk : c.photoOk;
+      const v = c[k], ok = k === "diaryDir" ? c.diaryOk : k === "driveDir" ? c.driveOk : k === "tdFile" ? c.tdOk : c.photoOk;
       const code = el("code", v && !ok ? "bad" : null, v ? v + (ok ? "" : "  (chưa thấy thư mục)") : "Chưa chọn"); r.append(code);
-      const pick = el("button", "dkb", "Chọn thư mục…"); pick.type = "button"; pick.onclick = async () => { await D.pickDir(k); drawCfg(); };
+      const pick = el("button", "dkb", k === "tdFile" ? "Chọn file…" : "Chọn thư mục…"); pick.type = "button"; pick.onclick = async () => { await (k === "tdFile" ? D.pickFile(k) : D.pickDir(k)); drawCfg(); };
       r.append(pick);
       if (k === "diaryDir" && v !== c.defDir) { const b = el("button", "dkb", "Về mặc định"); b.type = "button"; b.onclick = async () => { await D.setCfg({ diaryDir: c.defDir }); drawCfg(); }; r.append(b); }
       if (k !== "diaryDir" && v) { const b = el("button", "dkb", "Bỏ"); b.type = "button"; b.onclick = async () => { await D.setCfg({ [k]: "" }); drawCfg(); }; r.append(b); }
       r.append(el("small", null, note)); body.append(r);
     }
+    const fb = el("button", "dkb", "Tự tìm trong Google Drive"); fb.type = "button";
+    fb.onclick = async () => { await D.setCfg({ driveDir: "", photoDir: "", tdFile: "" }); await D.autoCfg(); drawCfg(); };
+    const pj = el("button", "dkb", "Thông tin dự án…"); pj.type = "button"; pj.onclick = () => { sh.classList.remove("on"); setTab("proj"); };
+    body.append(fb, pj);
     if (pend.length) body.append(el("p", null, `Đang chờ lưu vào ổ D: ${pend.join(", ")}. App tự lưu khi thư mục sẵn sàng.`));
     body.append(el("p", null, "Phiên bản " + c.version + ". Không tạo PDF. Thời tiết tra Open-Meteo khi có mạng; mất mạng thì nhắn “nhiệt độ 24-28” để điền tay."));
   }

@@ -40,7 +40,7 @@ rep('''  else { S.waitPhotos = cm.id; save(); render(); toast("Đã nhận kết
 '''  else { S.waitPhotos = cm.id; save(); render();
     const ask = () => toast("Đã nhận kết quả AI ngày " + vnDate(data.ngay) + ". Gửi ảnh hiện trường để xuất file.");
     if (window.nkdPhotos) nkdPhotos(data.ngay).then(n => { if (!n) ask(); }); else ask(); }''')
-desk = open(p.join(A, 'desktop.js'), encoding='utf-8').read()
+desk = open(p.join(A, 'desktop.js'), encoding='utf-8').read() + '\n' + open(p.join(A, 'monthly.js'), encoding='utf-8').read()
 # chèn vào TRONG khối { … } bao toàn bộ app (để dùng được $, S, toast, addPhotos…)
 i = s.rindex('}\n</script>')
 s = s[:i] + desk + s[i:]

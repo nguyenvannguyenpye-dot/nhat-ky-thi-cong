@@ -143,14 +143,19 @@ async function parseProgress(blob, name) {
   ws = wb.getWorksheet("03_GIÁM SÁT HIỆN TRƯỜNG") || wb.worksheets.find(w => /GIÁM SÁT/i.test(w.name));
   if (ws) {
     let hm = null;
+    // dò cột theo tiêu đề dòng 1 (file hay chèn thêm cột); không thấy thì dùng vị trí cũ (C mã, D tên…)
+    const hd = {}; for (let c = 1; c <= Math.min(ws.columnCount || 40, 40); c++) { const t = cs(ws.getCell(1, c)).toLowerCase().replace(/\s+/g, " ").trim(); if (t) hd[t] = c; }
+    const fc = (re, d) => { const k = Object.keys(hd).find(t => re.test(t)); return k ? hd[k] : d; };
+    const cMa = fc(/^mã wbs/, 3), cTen = cMa + 1, cDur = fc(/^tổng thời gian/, 8), cBd = fc(/^bắt đầu/, 9), cKt = fc(/^kết thúc/, 10), cKh = fc(/^% ?kế hoạch/, 11), cTt = fc(/^% ?thực tế/, 12), cSt = fc(/^trạng thái/, 13);
+    const cGhi = [fc(/vướn|vướng/, 7), fc(/^hạn xử lý/, 15), fc(/^kế hoạch ngày mai/, 22)];
     for (let r = 2; r <= ws.rowCount; r++) {
-      const c = cs(ws.getCell(r, 3));
-      const g = /^BX-(HM\d+)$/.exec(c); if (g) { hm = g[1]; rows.push({ ma: hm, ten: cs(ws.getCell(r, 4)), hm, top: true, nhom: true }); continue; }
+      const c = cs(ws.getCell(r, cMa));
+      const g = /^BX-(HM\d+)$/.exec(c); if (g) { hm = g[1]; rows.push({ ma: hm, ten: cs(ws.getCell(r, cTen)), hm, top: true, nhom: true }); continue; }
       if (hm && c.startsWith(hm + "-")) {
-        const M = cs(ws.getCell(r, 13)), dur = cv(ws.getCell(r, 8));
-        rows.push({ ma: c, ten: cs(ws.getCell(r, 4)), hm, top: false, nhom: !M, bd: toISO(cv(ws.getCell(r, 9))), kt: toISO(cv(ws.getCell(r, 10))),
-          w: typeof dur === "number" ? dur : null, kh: pct(cv(ws.getCell(r, 11))), tt: M === "ĐÃ HOÀN THÀNH" ? 1 : pct(cv(ws.getCell(r, 12))),
-          ghi: [cs(ws.getCell(r, 7)), cs(ws.getCell(r, 15)), cs(ws.getCell(r, 22))].filter(Boolean).join("; ") });
+        const M = cs(ws.getCell(r, cSt)), dur = cv(ws.getCell(r, cDur));
+        rows.push({ ma: c, ten: cs(ws.getCell(r, cTen)), hm, top: false, nhom: !M, bd: toISO(cv(ws.getCell(r, cBd))), kt: toISO(cv(ws.getCell(r, cKt))),
+          w: typeof dur === "number" ? dur : null, kh: pct(cv(ws.getCell(r, cKh))), tt: M === "ĐÃ HOÀN THÀNH" ? 1 : (pct(cv(ws.getCell(r, cTt))) || 0),
+          ghi: cGhi.map(k => cs(ws.getCell(r, k))).filter(Boolean).join("; ") });
       } else if (hm && /^BX-/.test(c)) hm = null;
     }
     if (rows.length) return { kind: "BAI XEP PROJECT OS", name, rows };
