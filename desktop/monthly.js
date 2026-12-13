@@ -165,7 +165,7 @@
         if (!hmCodes.includes(r.hm) || r.top) continue;
         if (r.nhom) { grp = r; continue; }
         if (!r.bd || !r.kt) continue;
-        const now = r.tt || 0; if (now >= 0.999) continue;
+        const tA = taskAt(r.ma, m1), now = tA != null ? tA : (r.tt || 0); if (now >= 0.999) continue;
         const inN = r.bd <= n1 && r.kt >= n0, over = r.bd < n0;
         if (!(inN || (over && now < 0.999))) continue;
         const loai = now > 0 ? "Tiếp tục" : over ? "Quá hạn – chưa TK" : "Bắt đầu mới";
