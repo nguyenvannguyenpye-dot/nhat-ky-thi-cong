@@ -40,7 +40,7 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .card:active{background:#f6f8fb}
 .card .bar{width:4px;flex:none}.card .in{flex:1;padding:9px 10px;display:flex;gap:10px;min-width:0}
 .thumb{width:64px;height:64px;border-radius:6px;overflow:hidden;flex:none;border:1px solid var(--line);background:#e9edf2 center/cover no-repeat;display:grid;place-items:center;color:#9fb0c2}
-.thumb svg{width:26px;height:26px}.thw .sau{position:absolute;left:3px;bottom:3px;background:#0a7a3d;color:#fff;font-size:9px;font-weight:800;padding:1px 4px;border-radius:3px;letter-spacing:.3px}
+.thumb svg{width:26px;height:26px}.seepl{display:block;margin-top:5px;font-size:12.5px;font-weight:700;color:var(--navy);background:#eef3f8;border:1px solid #c9d5e1;border-radius:6px;padding:4px 8px}.thw .sau{position:absolute;left:3px;bottom:3px;background:#0a7a3d;color:#fff;font-size:9px;font-weight:800;padding:1px 4px;border-radius:3px;letter-spacing:.3px}
 .flt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0;padding:7px 10px;background:#fff7e0;border:1px solid #e8cf86;border-radius:8px;font-size:12.5px;color:#5a4400}.flt button{margin-left:auto;font-size:12px;font-weight:700;color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 8px}
 .tb td.lk{color:var(--navy);text-decoration:underline;text-decoration-color:#b9c6d4;text-underline-offset:3px;cursor:pointer}.tb td.lk.z{color:#9fb0c2;text-decoration:none}.tb td.lk.rd{color:var(--red)}.leg div[data-f]{cursor:pointer}.leg div[data-f]:active{background:#eef2f6}
 .od{display:flex;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid #edf1f5;cursor:pointer}.od:first-child{border-top:0}.od .c{font-size:11.5px;font-weight:700;color:var(--navy);flex:none;width:62px}.od .m{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.od .l{flex:none;font-size:12px;font-weight:700;color:var(--red)}
@@ -136,6 +136,19 @@ textarea.inp{overflow:hidden}
 .sbph{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gray)}.sbph .ck{width:18px;height:18px}.sbph.on .ck{background:var(--navy);border-color:var(--navy)}
 .sbb{display:flex;gap:7px}.sbb .btn{padding:11px 4px;font-size:13.5px}.sbx{width:28px;height:28px;border-radius:50%;background:#eef1f5;color:var(--gray);font-size:18px;line-height:28px;flex:none}
 .mic{position:absolute;right:7px;bottom:7px;width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.2)}.mic svg{width:20px;height:20px}
+.search .mapb{display:flex;align-items:center;gap:5px;flex:none;font-size:12.5px;font-weight:700;color:#fff;background:var(--navy);border-radius:7px;padding:6px 9px;margin-right:-4px}.search .mapb svg{width:16px;height:16px;color:#fff}
+.vtw{display:flex;gap:6px;align-items:flex-start}.vtw .pinb{min-height:44px}.vtw .inp{flex:1;min-width:0}.pinb{flex:none;display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--navy);background:#fff;border:1.3px solid #b9c6d4;border-radius:8px;padding:0 9px}.pinb svg{width:17px;height:17px}
+.pinrow{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;color:#5a4400;background:#fff7e0;border:1px solid #e8cf86;border-radius:7px;padding:5px 8px}.pinrow span{flex:1}.pinrow button{font-size:12px;font-weight:700;color:var(--navy)}
+#sPlan{background:#525a66}.plch{background:#fff;padding:8px 10px;margin:0;border-bottom:1px solid var(--line)}
+.plv{position:relative;flex:1;overflow:hidden;touch-action:none;background:#7b838e;min-height:0}.pll{position:absolute;left:0;top:0;transform-origin:0 0}.pll canvas{display:block;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+#plPins{position:absolute;inset:0;pointer-events:none}.pin{position:absolute;transform:translate(-50%,-100%) scale(var(--k,1));transform-origin:50% 100%;pointer-events:auto}
+.pin b{display:block;background:var(--c);color:#fff;font-size:11px;font-weight:800;padding:3px 6px;border-radius:6px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:nowrap}
+.pin::after{content:"";display:block;width:10px;height:10px;margin:-4px auto 0;background:var(--c);border:2px solid #fff;border-top:0;border-left:0;transform:rotate(45deg)}
+.pin.new b{color:#1d2b3a}.pin.foc b{outline:3px solid #ffd54a}
+.plload{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;background:rgba(40,48,58,.55)}
+.plcard{background:#fff;padding:12px 14px calc(12px + var(--sab,0px));border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.18)}.plcard .plk{font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;display:flex;gap:8px;align-items:center}
+.plcard .plt{font-size:16px;font-weight:700;color:var(--ink,#1d2b3a);margin:4px 0 4px;line-height:1.35}.plcard .pls{font-size:12.5px;color:var(--mute);margin-bottom:4px}.plcard .plb{display:flex;gap:8px;margin-top:8px}.plcard .plb .btn{flex:1}
+.plrow{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #edf1f5}.plrow .pli{flex:1;min-width:0}.plrow .pli span{display:block;font-size:11.5px;color:var(--mute);margin-top:4px}.ib2{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);color:#b42318;font-size:18px;flex:none;margin-top:4px;background:#fff}.pnote{font-size:12.5px;color:var(--mute)}
 .mic.rec{background:var(--red);animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(180,35,24,.2)}}
 .top.hd{padding:12px 14px 13px;align-items:center;border-bottom:3px solid #c9a227}
 .top.hd .ov{font-size:10.5px;letter-spacing:1.2px;font-weight:700;opacity:.72;text-transform:uppercase;margin:0 0 2px}
@@ -177,7 +190,7 @@ textarea.inp{overflow:hidden}
   <div class="body" id="lBody">
     <div class="stats" id="lStats"></div>
     <div class="flt" id="lFlt" hidden></div>
-    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Tìm mã lỗi, vị trí, mô tả…" autocomplete="off"></div>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Tìm mã lỗi, vị trí, mô tả…" autocomplete="off"><button class="mapb" id="btnPlan" aria-label="Mặt bằng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Mặt bằng</button></div>
     <div class="chips" id="lChips"></div>
     <div class="lbar" id="lBar"><span id="lCnt"></span><button id="btnFold"></button><button id="btnSel"><span class="rd3">✓</span><span id="btnSelT">Chọn tất cả</span></button></div>
     <div id="lItems"></div>
@@ -215,7 +228,7 @@ textarea.inp{overflow:hidden}
       <div class="fld"><label>Hạng mục</label><select class="inp" id="fHM"></select></div>
       <div class="fld"><label>Nhóm</label><select class="inp" id="fCN"></select></div>
     </div>
-    <div class="fld"><label>Vị trí</label><input class="inp" id="fViTri" placeholder="VD: Dầm cao độ +4.300 trục B" list="dlViTri"><datalist id="dlViTri"></datalist></div>
+    <div class="fld"><label>Vị trí</label><div class="vtw"><textarea class="inp" id="fViTri" rows="1" style="min-height:44px" placeholder="VD: Dầm cao độ +4.300 trục B"></textarea><button class="pinb" id="fPin" aria-label="Ghim trên mặt bằng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>Mặt bằng</button></div><datalist id="dlViTri"></datalist><div class="pinrow" id="fPinRow" hidden></div></div>
     <div class="fld"><label>Mức độ</label><div class="seg" id="fMD"><button class="m0" data-v="Nghiêm trọng">Nghiêm trọng</button><button class="m1" data-v="Trung bình">Trung bình</button><button class="m2" data-v="Nhẹ">Nhẹ</button></div></div>
     <div class="fld"><label>Đơn vị thực hiện</label><select class="inp" id="fDV"></select></div>
     <div class="fld"><label>Yêu cầu xử lý</label><textarea class="inp" id="fYC" style="min-height:88px" placeholder="AI điền: biện pháp khắc phục ngắn gọn (trích TCVN/QCVN)"></textarea></div>
@@ -230,6 +243,14 @@ textarea.inp{overflow:hidden}
   <div class="pvf"><div class="ic" id="pvIc"></div><div class="nm"><b id="fsName"></b><span id="fsSt"></span></div></div>
   <div class="body" id="pvBody"></div>
   <div class="act"><button class="btn o" id="fsSave">Lưu vào Documents</button><button class="btn p" id="fsShare">Gửi / chia sẻ</button></div>
+</section>
+
+<!-- Mặt bằng -->
+<section class="scr" id="sPlan" hidden>
+  <div class="top"><button class="ib" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="plTitle">Mặt bằng</h1><p id="plSub"></p></div><button class="ib" id="plRot" aria-label="Xoay bản vẽ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
+  <div class="chips plch" id="plChips" hidden></div>
+  <div class="plv" id="plView"><div class="pll" id="plLayer"><canvas id="plCv"></canvas><div id="plPins"></div></div><div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div></div>
+  <div class="plcard" id="plCard" hidden></div>
 </section>
 
 <!-- 4. Tổng hợp -->
@@ -270,6 +291,8 @@ textarea.inp{overflow:hidden}
     <div class="sec">Bong bóng chat nổi</div>
     <div class="box"><div class="swr"><div class="tx"><b>Hiện trên các ứng dụng khác</b><span id="bubSt">Rời app (sang Claude, Zalo, Excel…) sẽ có bong bóng nổi, chạm để quay lại ngay.</span></div><button class="sw" id="bubSw" aria-label="Bật tắt bong bóng"></button></div>
       <div class="bubdemo"><i style="background-image:url(logo.png);border:2px solid var(--navy);background-color:#fff"></i>Kéo bong bóng để di chuyển, kéo xuống đáy màn hình để ẩn.</div></div>
+    <div class="sec">Mặt bằng (ghim lỗi lên bản vẽ)</div>
+    <div class="box" style="padding:10px"><div id="pPlans"></div><button class="btn o" id="pPlanAdd" style="width:100%;margin-top:8px">+ Nạp file PDF mặt bằng</button></div>
     <div class="sec">Sao lưu dữ liệu</div>
     <div class="box" style="padding:10px">
       <p class="note">Gỡ app sẽ mất toàn bộ danh sách lỗi và ảnh. Nên sao lưu định kỳ (gửi file qua Zalo/Drive), khi cần thì khôi phục lại.</p>
@@ -284,13 +307,14 @@ textarea.inp{overflow:hidden}
 <input type="file" id="inCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="inLib" accept="image/*" multiple hidden>
 <input type="file" id="inBak" hidden>
+<input type="file" id="inPlan" accept="application/pdf,.pdf" hidden>
 
 <script>
 "use strict";
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.14 (13/12/2026)";
+const VER = "1.15 (13/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -357,8 +381,8 @@ const saveCfg = () => localStorage.setItem("pl-cfg", JSON.stringify(CFG));
 let db;
 function openDB() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open("punch-list", 1);
-    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("items", { keyPath: "id" }); d.createObjectStore("photos"); };
+    const r = indexedDB.open("punch-list", 2);
+    r.onupgradeneeded = () => { const d = r.result; ["items", "photos", "plans"].forEach(n => { if (!d.objectStoreNames.contains(n)) n === "photos" ? d.createObjectStore(n) : d.createObjectStore(n, { keyPath: "id" }); }); };
     r.onsuccess = () => { db = r.result; res(); };
     r.onerror = () => rej(r.error);
   });
@@ -666,7 +690,7 @@ async function renderDetail() {
   const pill = $("dPill"); pill.textContent = "● " + (i.status === "dasua" ? "Chờ NT" : ST[i.status]); pill.style.color = STC[i.status];
   const ph = (arr, kind) => (arr || []).map(id => '<div class="ph" data-view="' + id + '" data-kind="' + kind + '"><span class="lb ' + (kind === "TRƯỚC" ? "b" : "a") + '">' + kind + "</span></div>").join("");
   const canAfter = i.status !== "nghiemthu";
-  const rows = [["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", i.viTri], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
+  const rows = [["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ? ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
     ["Yêu cầu xử lý", i.yeuCau || "—"], ["Đơn vị thực hiện", i.dv], ["Hạn xử lý", dmy(i.han) + (d.late ? ' · <span class="late">' + d.t + "</span>" : ""), "", true],
     ["Ngày ghi nhận", dmy(iso(new Date(i.created)))]].concat(stDate(i, "dasua") && i.status !== "mo" ? [["Ngày báo khắc phục", dmy(stDate(i, "dasua"))]] : []).concat(i.status === "nghiemthu" ? [["Ngày nghiệm thu", dmy(stDate(i, "nghiemthu"))]] : []);
   const hist = (i.hist || []).slice();
@@ -682,6 +706,7 @@ async function renderDetail() {
     const u = await photoURL(p.dataset.view); if (u) p.style.backgroundImage = "url(" + u + ")";
     p.onclick = () => viewPhoto(p.dataset.view, i.code + " · Ảnh " + p.dataset.kind);
   });
+  if ($("dSeePl")) $("dSeePl").onclick = () => openPlan("view", { plan: i.pin.plan, focus: i.id });
   if ($("dAddAfter")) $("dAddAfter").onclick = () => pickPhotos(async ids => { i.after = (i.after || []).concat(ids); await putItem(i); renderDetail(); toast("Đã thêm " + ids.length + " ảnh SAU"); }, "Thêm ảnh SAU khi khắc phục");
   if ($("dAddBefore")) $("dAddBefore").onclick = () => pickPhotos(async ids => { i.before = (i.before || []).concat(ids); await putItem(i); renderDetail(); }, "Thêm ảnh TRƯỚC");
   const act = $("dAct");
@@ -715,7 +740,7 @@ $("dMore").onclick = () => sheet(D.code, "", [["edit", "Sửa thông tin", () =>
 let E = null, ephotos = [], emd = "Trung bình";
 function fillSel(sel, arr, v) { sel.innerHTML = arr.map(x => "<option>" + esc(x) + "</option>").join(""); if (v != null) { if (!arr.includes(v)) sel.insertAdjacentHTML("beforeend", "<option>" + esc(v) + "</option>"); sel.value = v; } }
 function openForm(it) {
-  E = it; ephotos = it ? (it.before || []).slice() : []; emd = it ? it.mucDo : "Trung bình";
+  E = it; EPIN = it && it.pin ? Object.assign({}, it.pin) : null; setTimeout(updPinRow, 0); ephotos = it ? (it.before || []).slice() : []; emd = it ? it.mucDo : "Trung bình";
   const last = ITEMS.slice().sort((a, b) => b.created - a.created)[0];
   fillSel($("fHM"), CFG.hm, it ? it.hm : last ? last.hm : CFG.hm[0]);
   fillSel($("fCN"), CFG.cn, it ? it.cn : last ? last.cn : CFG.cn[0]);
@@ -754,6 +779,7 @@ async function saveForm(next) {
   if (!E || !E.code.startsWith(codePre($("fCN").value))) it.code = nextCodeG($("fCN").value, E);
   const removed = E ? (E.before || []).filter(x => !ephotos.includes(x)) : [];
   Object.assign(it, { hm, cn: $("fCN").value, viTri: $("fViTri").value.trim() || "—", moTa: $("fMoTa").value.trim(), mucDo: emd, dv: $("fDV").value, han: $("fHan").value, yeuCau: $("fYC").value.trim(), before: ephotos.slice(), updated: Date.now() });
+  if (EPIN) it.pin = Object.assign({}, EPIN); else delete it.pin;
   await putItem(it); for (const p of removed) await delPhoto(p);
   if (!E) ITEMS.push(it);
   toast("Đã lưu " + it.code);
@@ -860,7 +886,7 @@ function applyAI(o) {
   const set = (id, v) => { const e = $(id); if (v) { if (e.tagName === "SELECT" && ![...e.options].some(x => x.value === v)) e.insertAdjacentHTML("beforeend", "<option>" + esc(v) + "</option>"); e.value = v; e.classList.add("ai"); grow(e); } };
   const filled = [];
   const hm = pickList(o.hang_muc, CFG.hm); if (hm) { set("fHM", hm); updCode(); filled.push("hạng mục"); }
-  if (o.vi_tri && String(o.vi_tri).trim()) { set("fViTri", String(o.vi_tri).trim()); filled.push("vị trí"); }
+  if (o.vi_tri && String(o.vi_tri).trim() && !(EPIN && $("fViTri").value.trim())) { set("fViTri", String(o.vi_tri).trim()); filled.push("vị trí"); }
   const cn = pickList(o.nhom, CFG.cn); if (cn) { set("fCN", cn); filled.push("nhóm"); }
   const md = ["Nghiêm trọng", "Trung bình", "Nhẹ"].find(x => x.toLowerCase() === String(o.muc_do || "").trim().toLowerCase()); if (md) { emd = md; renderMD(); filled.push("mức độ"); }
   const dv = pickList(o.don_vi, CFG.dv); if (dv) { set("fDV", dv); filled.push("đơn vị"); }
@@ -1402,6 +1428,7 @@ function renderProj() {
   bubApply();
   $("pDonVi").value = CFG.donVi; $("pBoPhan").value = CFG.boPhan; $("pCT").value = CFG.ct; $("pDD").value = CFG.dd; $("pDot").value = CFG.dot; $("pGS").value = CFG.gs;
   $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pSo").value = CFG.so; $("pKG").value = CFG.kg; $("pGoi").value = CFG.goi; $("pHD").value = CFG.hd; $("pKV").value = CFG.kv; $("pCC").value = CFG.cc; setTimeout(growAll, 0); $("pKy").value = CFG.ky.join(", ");
+  renderPlansProj();
   $("pVer").textContent = "Punch list " + VER + " · " + ITEMS.length + " tồn tại lưu trên máy";
 }
 const splitL = s => s.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
@@ -1436,11 +1463,295 @@ $("inBak").onchange = async e => {
   } catch (err) { toast("Lỗi: " + (err && err.message || err), 4000); }
 };
 
+// ---------- mặt bằng (ghim lỗi lên bản vẽ PDF) ----------
+let PDFLIB = null;
+async function pdfLib() { if (!PDFLIB) { PDFLIB = await import("./pdf.min.js"); PDFLIB.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.js"; } return PDFLIB; }
+const putPlan = p => tx("plans", "readwrite", s => s.put(p));
+const delPlanDB = id => tx("plans", "readwrite", s => s.delete(id));
+const allPlans = () => tx("plans", "readonly", s => s.getAll());
+let PLANS = [];
+const AXRE = /^(\d{1,2}[a-z]?'?|[A-Z]{1,2}\d?'?|\d{1,2}\/[A-Z]{1,2}|[A-Z]\/\d{1,2}|\d{1,2}\/\d{1,2})$/;
+const BMRE = /^D[A-Za-z]{0,3}[\d.]*\d[a-z]?(\(\s*\d+\s*[xX×]\s*\d+\s*\))?$/;
+const RMSKIP = /^(GHI CHÚ|TỶ LỆ|TỈ LỆ|TL|FFL|XEM|KEY PLAN|SÀN DÀY|CHI TIẾT)/i;
+function txtItems(tc) {
+  return tc.items.filter(i => i.str && i.str.trim()).map(i => {
+    const t = i.transform, n = Math.hypot(t[0], t[1]) || 1, sz = Math.hypot(t[2], t[3]) || n;
+    const ux = t[0] / n, uy = t[1] / n, w = i.width || 0;
+    // tâm chữ: đi nửa chiều dài theo hướng chữ, nâng lên ~0,35 chiều cao
+    return { s: i.str.trim(), x: t[4], y: t[5], ux, uy, w, sz, cx: t[4] + ux * w / 2 - uy * sz * 0.35, cy: t[5] + uy * w / 2 + ux * sz * 0.35 };
+  });
+}
+function analyzeText(T) {
+  const out = { ax: [], bm: [], rm: [], title: "" };
+  // 1. trục: nhãn ngắn, cùng cỡ chữ lớn nhất có nhiều nhãn
+  const cand = T.filter(t => AXRE.test(t.s));
+  const cls = {}; cand.forEach(t => { const k = Math.round(t.sz * 4) / 4; (cls[k] = cls[k] || []).push(t); });
+  let best = null; Object.keys(cls).forEach(k => { const v = cls[k], u = new Set(v.map(t => t.s)).size; if (u >= 3 && (!best || u > best.u || (u === best.u && +k > best.k))) best = { k: +k, u, v }; });
+  if (best) {
+    const lab = {}; best.v.forEach(t => (lab[t.s] = lab[t.s] || []).push(t));
+    const fam = s => /\//.test(s) ? (/[A-Z]/.test(s.split("/")[1]) ? "L" : "N") : (/^[A-Z]/.test(s) ? "L" : "N");
+    const dirOf = {}; // hướng theo cặp nhãn xuất hiện 2 lần (đầu và cuối trục)
+    const vote = { L: { v: 0, h: 0 }, N: { v: 0, h: 0 } };
+    Object.keys(lab).forEach(s => { const o = lab[s]; if (o.length < 2) return; const dx = Math.max(...o.map(t => t.cx)) - Math.min(...o.map(t => t.cx)), dy = Math.max(...o.map(t => t.cy)) - Math.min(...o.map(t => t.cy)); dirOf[s] = dx < dy ? "v" : "h"; vote[fam(s)][dirOf[s]]++; });
+    const fd = f => vote[f].v === vote[f].h ? null : vote[f].v > vote[f].h ? "v" : "h";
+    let dL = fd("L"), dN = fd("N");
+    if (!dL && dN) dL = dN === "v" ? "h" : "v"; if (!dN && dL) dN = dL === "v" ? "h" : "v";
+    if (!dL && !dN) { // không có cặp: nhãn cùng họ xếp thành hàng → trục vuông góc với hàng
+      const spread = f => { const o = best.v.filter(t => fam(t.s) === f); if (o.length < 2) return null; const sx = Math.max(...o.map(t => t.cx)) - Math.min(...o.map(t => t.cx)), sy = Math.max(...o.map(t => t.cy)) - Math.min(...o.map(t => t.cy)); return sx > sy ? "v" : "h"; };
+      dL = spread("L"); dN = spread("N");
+    }
+    Object.keys(lab).forEach(s => {
+      const f = fam(s), k = dirOf[s] || (f === "L" ? dL : dN); if (!k) return;
+      const o = lab[s], pos = o.reduce((a, t) => a + (k === "v" ? t.cx : t.cy), 0) / o.length;
+      out.ax.push({ n: s, k, p: +pos.toFixed(2), f });
+    });
+    // bỏ ký hiệu lẻ loi (ký hiệu mặt cắt…) nằm quá xa dãy trục cùng hướng
+    ["v", "h"].forEach(k => {
+      const a = out.ax.filter(x => x.k === k).sort((p, q) => p.p - q.p); if (a.length < 3) return;
+      const gaps = a.slice(1).map((x, i) => x.p - a[i].p).sort((p, q) => p - q), med = gaps[gaps.length >> 1] || 1;
+      a.forEach((x, i) => { const g = Math.min(i ? x.p - a[i - 1].p : 1e9, i < a.length - 1 ? a[i + 1].p - x.p : 1e9); if (g > med * 4) out.ax = out.ax.filter(y => y !== x); });
+    });
+  }
+  out.axT = best ? best.v : [];
+  const axS = new Set(out.ax.map(a => a.n));
+  // 2. nhãn dầm
+  T.forEach(t => { if (BMRE.test(t.s.replace(/\s+/g, "")) && !axS.has(t.s)) out.bm.push([t.s.replace(/\s+/g, ""), +t.x.toFixed(1), +t.y.toFixed(1), +t.ux.toFixed(3), +t.uy.toFixed(3), +t.w.toFixed(1), +t.sz.toFixed(2)]); });
+  // 3. tên phòng / khu vực và tên bản vẽ
+  T.forEach(t => {
+    const s = t.s.replace(/\s+/g, " ");
+    if (/M[ẶA]T B[ẰA]NG/i.test(s) && s.length > out.title.length && s.length < 60) { out.title = s; return; }
+    if (s.length < 2 || s.length > 32 || /\d{3,}/.test(s) || /[ØÏÑÆ]/.test(s) || RMSKIP.test(s) || axS.has(s) || BMRE.test(s.replace(/\s+/g, ""))) return;
+    if (!/^[A-ZÀ-Ỹ][A-ZÀ-Ỹ0-9 .\-–]+$/u.test(s) || !/[A-ZÀ-Ỹ]{2}/u.test(s)) return;
+    out.rm.push([s, +t.cx.toFixed(1), +t.cy.toFixed(1)]);
+  });
+  return out;
+}
+function autoRot(T, prot) {
+  if (prot) return 0; let up = 0, dn = 0, hz = 0;
+  T.forEach(t => { if (t.uy > 0.9) up++; else if (t.uy < -0.9) dn++; else if (Math.abs(t.ux) > 0.9) hz++; });
+  return up > hz * 1.5 && up > 3 ? 90 : dn > hz * 1.5 && dn > 3 ? 270 : 0;
+}
+const sentence = s => { const t = String(s).toLocaleLowerCase("vi"); return t.charAt(0).toLocaleUpperCase("vi") + t.slice(1); };
+function planName(title, file, page, n) {
+  if (title) { let t = title.replace(/^M[ẶA]T B[ẰA]NG\s*/i, "").replace(/[.:]+$/, "").trim(); t = t.replace(/^(KIẾN TRÚC|DẦM SÀN|DẦM|SÀN|KẾT CẤU)\s+/i, ""); if (t) return sentence(t); }
+  const b = String(file || "Mặt bằng").replace(/\.pdf$/i, "").replace(/[_]+/g, " ").trim();
+  return n > 1 ? b + " – trang " + page : b;
+}
+async function importPlanFile(file) {
+  const buf = await file.arrayBuffer(), head = new TextDecoder().decode(new Uint8Array(buf.slice(0, 5)));
+  if (head !== "%PDF-") throw new Error("File không phải PDF");
+  const L = await pdfLib(), doc = await L.getDocument({ data: buf.slice(0) }).promise, n = Math.min(doc.numPages, 20), made = [];
+  const blob = new Blob([buf], { type: "application/pdf" });
+  for (let pn = 1; pn <= n; pn++) {
+    const pg = await doc.getPage(pn), T = txtItems(await pg.getTextContent()), a = analyzeText(T);
+    const vb = pg.view, base = pg.getViewport({ scale: 1 });
+    const p = { id: uid(), name: planName(a.title, file.name, pn, n), file: file.name, page: pn, blob, rot: autoRot(a.axT.length ? a.axT : T, pg.rotate || 0), nTxt: T.length, ax: a.ax, bm: a.bm, rm: a.rm, title: a.title, view: vb, created: Date.now() };
+    await putPlan(p); PLANS.push(p); made.push(p);
+  }
+  return made;
+}
+// ---- tính vị trí từ điểm chạm (tọa độ PDF) ----
+function planLoc(pl, x, y) {
+  const near = (k, v) => {
+    const a = pl.ax.filter(q => q.k === k).sort((p, q) => p.p - q.p); if (!a.length) return null;
+    const gaps = a.slice(1).map((q, i) => q.p - a[i].p), med = gaps.length ? gaps.slice().sort((p, q) => p - q)[gaps.length >> 1] : 50;
+    const tol = Math.max(1.5, med * 0.05);
+    for (const q of a) if (Math.abs(q.p - v) <= tol) return { on: true, t: q.n, f: q.f, med };
+    for (let i = 0; i < a.length - 1; i++) if (v > a[i].p && v < a[i + 1].p) { const pr = [a[i].n, a[i + 1].n].sort((p, q) => p.localeCompare(q, "vi", { numeric: true })); return { on: false, t: pr.join("-"), f: a[i].f, med }; }
+    return { on: false, out: true, t: v < a[0].p ? a[0].n : a[a.length - 1].n, f: a[0].f, med };
+  };
+  const V = near("v", x), H = near("h", y), axes = [V, H].filter(Boolean);
+  const med = axes.length ? Math.min(...axes.map(a => a.med)) : 60;
+  // dầm: nhãn nằm dọc theo dầm; tìm nhãn có đường tâm gần điểm chạm và cùng nhịp
+  let bm = null, bd = 1e9;
+  pl.bm.forEach(b => {
+    const [s, bx, by, ux, uy, w, sz] = b, nx = -uy, ny = ux, cx = bx + ux * w / 2 + nx * sz * 0.35, cy = by + uy * w / 2 + ny * sz * 0.35;
+    const dx = x - cx, dy = y - cy, along = Math.abs(dx * ux + dy * uy), perp = Math.abs(dx * nx + dy * ny);
+    if (perp > Math.max(sz * 2.4, med * 0.045) || along > med * 0.55) return;
+    const sc = perp + along * 0.08; if (sc < bd) { bd = sc; bm = s; }
+  });
+  let rm = null, rd = 1e9; pl.rm.forEach(r => { const d = Math.hypot(r[1] - x, r[2] - y); if (d < rd) { rd = d; rm = r[0]; } });
+  if (rd > med * 0.9) rm = null;
+  const L = axes.find(a => a.f === "L"), N = axes.find(a => a.f === "N"), ord = [L, N].filter(Boolean);
+  const fmt = a => a.out ? "ngoài trục " + a.t : a.on ? a.t : "(" + a.t + ")";
+  const onAny = ord.some(a => a.on);
+  const grid = ord.length ? (ord.every(a => a.on) ? "nút trục " + ord.map(a => a.t).join("/") : (onAny ? "trục " : bm ? "ô " : "trục ") + ord.map(fmt).join("/")) : "";
+  if (ord.length === 2 && ord.every(a => a.on)) bm = null;
+  let s;
+  const outA = ord.find(a => a.out);
+  if (outA) { const o = ord.find(a => a !== outA); s = "Ngoài trục " + outA.t + (o ? ", trục " + fmt(o) : ""); }
+  else if (bm) s = "Dầm " + bm + (grid ? ", " + grid : "");
+  else if (rm) s = sentence(rm) + (grid ? ", " + grid : "");
+  else if (pl.bm.length && grid && !onAny) s = "Ô sàn " + ord.map(fmt).join("/");
+  else s = grid ? grid.charAt(0).toUpperCase() + grid.slice(1) : "";
+  return (pl.name ? pl.name + (s ? " – " : "") : "") + s;
+}
+// ---- màn xem mặt bằng ----
+let PV = null; // {pl, mode:'pick'|'view', vp, q, s, tx, ty, pin, focus}
+const PSTC = STC;
+async function loadPlans() { try { PLANS = (await allPlans()).sort((a, b) => a.created - b.created); } catch (e) { PLANS = []; } }
+function lastPlanId() { return localStorage.getItem("pl-plan") || ""; }
+async function openPlan(mode, opt) {
+  opt = opt || {};
+  if (!PLANS.length) {
+    sheet("Chưa có mặt bằng", "Nạp file PDF mặt bằng một lần, sau đó chạm lên bản vẽ để ghim lỗi.", [["doc", "Nạp file PDF mặt bằng", () => { $("inPlan").value = ""; PLAN_AFTER = { mode, opt }; $("inPlan").click(); }]]);
+    return;
+  }
+  const pl = PLANS.find(p => p.id === opt.plan) || PLANS.find(p => p.id === lastPlanId()) || PLANS[0];
+  PV = { pl: null, mode, pin: opt.pin || null, focus: opt.focus || null };
+  $("plTitle").textContent = mode === "pick" ? "Chạm vào vị trí lỗi" : "Mặt bằng";
+  $("plCard").hidden = true; show("sPlan");
+  await showPlan(pl);
+}
+function renderPlChips() {
+  $("plChips").hidden = PLANS.length < 2;
+  $("plChips").innerHTML = PLANS.map(p => '<button class="chip' + (PV && PV.pl && PV.pl.id === p.id ? " on" : "") + '" data-pl="' + p.id + '">' + esc(p.name) + "</button>").join("");
+}
+async function showPlan(pl) {
+  PV.pl = pl; localStorage.setItem("pl-plan", pl.id); renderPlChips();
+  const n = ITEMS.filter(i => i.pin && i.pin.plan === pl.id).length;
+  $("plSub").textContent = pl.name + (PV.mode === "pick" ? " · chạm để ghim, hai ngón để phóng to" : " · " + n + " lỗi đã ghim");
+  const box = $("plView"), cv = $("plCv"); $("plPins").innerHTML = ""; $("plLoad").hidden = false;
+  try {
+    const L = await pdfLib(), doc = await L.getDocument({ data: await pl.blob.arrayBuffer() }).promise, pg = await doc.getPage(pl.page || 1);
+    const rot = ((pg.rotate || 0) + (pl.rot || 0)) % 360, v1 = pg.getViewport({ scale: 1, rotation: rot });
+    const R = Math.min(3200 / Math.max(v1.width, v1.height), 6), vp = pg.getViewport({ scale: R, rotation: rot });
+    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+    const q = 2; PV.vp = vp; PV.q = q; PV.W = cv.width / q; PV.H = cv.height / q;
+    cv.style.width = PV.W + "px"; cv.style.height = PV.H + "px";
+    $("plLayer").style.width = PV.W + "px"; $("plLayer").style.height = PV.H + "px";
+    const bw = box.clientWidth, bh = box.clientHeight; PV.s0 = Math.min(bw / PV.W, bh / PV.H); PV.s = PV.s0; PV.tx = (bw - PV.W * PV.s) / 2; PV.ty = (bh - PV.H * PV.s) / 2;
+    const foc = PV.pin || (PV.focus && ITEMS.find(i => i.id === PV.focus) || {}).pin;
+    if (foc && foc.plan === pl.id) { const [lx, ly] = toLayer(foc.x, foc.y); PV.s = PV.s0 * 3; PV.tx = bw / 2 - lx * PV.s; PV.ty = bh / 2 - ly * PV.s; }
+    applyPV(); drawPins();
+    if (PV.focus) { const it = ITEMS.find(i => i.id === PV.focus); if (it) itemCard(it); }
+    else if (PV.pin && PV.mode === "pick") locCard(PV.pin.x, PV.pin.y);
+    if (!pl.ax.length && !PV.warned) { PV.warned = 1; toast("Bản vẽ này không đọc được tên trục. Vẫn ghim được, ô Vị trí anh tự ghi.", 4500); }
+  } catch (e) { toast("Không mở được bản vẽ: " + (e && e.message || e), 5000); }
+  $("plLoad").hidden = true;
+}
+const toLayer = (x, y) => { const [px, py] = PV.vp.convertToViewportPoint(x, y); return [px / PV.q, py / PV.q]; };
+const toPdf = (lx, ly) => PV.vp.convertToPdfPoint(lx * PV.q, ly * PV.q);
+function applyPV() {
+  const box = $("plView"), bw = box.clientWidth, bh = box.clientHeight;
+  PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s, PV.s0 * 40));
+  const w = PV.W * PV.s, h = PV.H * PV.s;
+  PV.tx = w < bw ? (bw - w) / 2 : Math.min(bw * 0.3, Math.max(bw * 0.7 - w, PV.tx));
+  PV.ty = h < bh ? (bh - h) / 2 : Math.min(bh * 0.3, Math.max(bh * 0.7 - h, PV.ty));
+  $("plLayer").style.transform = "translate(" + PV.tx + "px," + PV.ty + "px) scale(" + PV.s + ")";
+  $("plPins").style.setProperty("--k", 1 / PV.s);
+}
+function drawPins() {
+  const pl = PV.pl; let h = "";
+  if (PV.mode === "view") ITEMS.filter(i => i.pin && i.pin.plan === pl.id).forEach(i => { const [lx, ly] = toLayer(i.pin.x, i.pin.y); h += '<div class="pin' + (PV.focus === i.id ? " foc" : "") + '" data-pin="' + i.id + '" style="left:' + lx + "px;top:" + ly + "px;--c:" + PSTC[i.status] + '"><b>' + esc(i.code) + "</b></div>"; });
+  if (PV.pin && PV.pin.plan === pl.id) { const [lx, ly] = toLayer(PV.pin.x, PV.pin.y); h += '<div class="pin new" style="left:' + lx + "px;top:" + ly + 'px;--c:#c9a227"><b>' + (PV.mode === "pick" ? "Lỗi" : "Mới") + "</b></div>"; }
+  $("plPins").innerHTML = h;
+}
+function locCard(x, y) {
+  const t = planLoc(PV.pl, x, y);
+  PV.pin = { plan: PV.pl.id, x: +x.toFixed(2), y: +y.toFixed(2) }; drawPins();
+  $("plCard").hidden = false;
+  $("plCard").innerHTML = '<div class="plk">Vị trí tự điền</div><div class="plt">' + esc(t || "(bản vẽ không có tên trục, anh tự ghi)") + '</div><div class="plb">' +
+    (PV.mode === "pick" ? '<button class="btn p" id="plUse">Dùng vị trí này</button>' : '<button class="btn o" id="plX">Đóng</button><button class="btn p" id="plNew">Ghi lỗi tại đây</button>') + "</div>";
+  PV.loc = t;
+  if ($("plUse")) $("plUse").onclick = () => { EPIN = PV.pin; $("fViTri").value = PV.loc; $("fViTri").classList.add("ai"); setTimeout(() => grow($("fViTri")), 50); updPinRow(); back(); toast("Đã ghim vị trí trên " + PV.pl.name); };
+  if ($("plNew")) $("plNew").onclick = () => newAtPin();
+  if ($("plX")) $("plX").onclick = () => { PV.pin = null; drawPins(); $("plCard").hidden = true; };
+}
+function askText(title, sub, val) {
+  return new Promise(res => {
+    const bg = sheet(title, sub, []), sh = bg.querySelector(".sheet");
+    sh.insertAdjacentHTML("beforeend", '<input class="inp" id="askIn" style="margin:6px 0 10px" placeholder="VD: Tầng 3"><div style="display:flex;gap:8px"><button class="btn o" id="askNo" style="flex:1">Bỏ qua</button><button class="btn p" id="askOk" style="flex:1">Lưu tên</button></div>');
+    const i = $("askIn"); i.value = val || ""; setTimeout(() => i.focus(), 100);
+    const done = v => { bg.remove(); res(v); };
+    $("askOk").onclick = () => done(i.value.trim()); $("askNo").onclick = () => done(""); i.onkeydown = e => { if (e.key === "Enter") done(i.value.trim()); };
+    bg.addEventListener("click", e => { if (e.target === bg) done(""); });
+  });
+}
+function newAtPin() { const pin = PV.pin, loc = PV.loc; openForm(null); EPIN = pin; $("fViTri").value = loc || ""; updPinRow(); setTimeout(() => grow($("fViTri")), 50); }
+function itemCard(it) {
+  PV.pin = null; PV.focus = it.id; drawPins();
+  $("plCard").hidden = false;
+  $("plCard").innerHTML = '<div class="plk"><span class="code">' + esc(it.code) + '</span> <span class="tag ' + it.status + '">' + ST[it.status] + '</span></div><div class="plt">' + esc(it.moTa) + '</div><div class="pls">' + esc(it.viTri) + " · " + dueText(it).t + '</div><div class="plb"><button class="btn o" id="plX">Đóng</button><button class="btn p" id="plOpen">Mở chi tiết</button></div>';
+  $("plX").onclick = () => { PV.focus = null; drawPins(); $("plCard").hidden = true; };
+  $("plOpen").onclick = () => openDetail(it.id);
+}
+// cử chỉ: kéo, chụm hai ngón, chạm, giữ tay
+(function () {
+  const box = $("plView"); let g = null;
+  const pt = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const tap = (cx, cy, long) => {
+    if (!PV || !PV.vp) return;
+    const pinEl = document.elementFromPoint(cx + box.getBoundingClientRect().left, cy + box.getBoundingClientRect().top);
+    const pe = pinEl && pinEl.closest && pinEl.closest("[data-pin]");
+    if (pe && !long) { const it = ITEMS.find(i => i.id === pe.dataset.pin); if (it) { itemCard(it); return; } }
+    const lx = (cx - PV.tx) / PV.s, ly = (cy - PV.ty) / PV.s; if (lx < 0 || ly < 0 || lx > PV.W || ly > PV.H) return;
+    const [x, y] = toPdf(lx, ly); PV.focus = null; locCard(x, y);
+    if (long && PV.mode === "view") { try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} newAtPin(); }
+  };
+  const start = (ps, t) => {
+    clearTimeout(g && g.lt);
+    if (ps.length === 1) { g = { m: "pan", x0: ps[0][0], y0: ps[0][1], tx: PV.tx, ty: PV.ty, t: Date.now(), moved: false }; g.lt = setTimeout(() => { if (g && !g.moved && g.m === "pan") { g.fired = true; tap(g.x0, g.y0, true); } }, 650); }
+    else if (ps.length === 2) { const d = Math.hypot(ps[0][0] - ps[1][0], ps[0][1] - ps[1][1]), mx = (ps[0][0] + ps[1][0]) / 2, my = (ps[0][1] + ps[1][1]) / 2; g = { m: "pz", d0: d || 1, s0: PV.s, lx: (mx - PV.tx) / PV.s, ly: (my - PV.ty) / PV.s, moved: true }; }
+  };
+  const move = ps => {
+    if (!g || !PV) return;
+    if (g.m === "pan" && ps.length === 1) { const dx = ps[0][0] - g.x0, dy = ps[0][1] - g.y0; if (Math.hypot(dx, dy) > 9) { g.moved = true; clearTimeout(g.lt); } if (g.moved) { PV.tx = g.tx + dx; PV.ty = g.ty + dy; applyPV(); } }
+    else if (g.m === "pz" && ps.length === 2) { const d = Math.hypot(ps[0][0] - ps[1][0], ps[0][1] - ps[1][1]), mx = (ps[0][0] + ps[1][0]) / 2, my = (ps[0][1] + ps[1][1]) / 2; PV.s = g.s0 * d / g.d0; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s, PV.s0 * 40)); PV.tx = mx - g.lx * PV.s; PV.ty = my - g.ly * PV.s; applyPV(); }
+  };
+  const end = () => { if (!g) return; clearTimeout(g.lt); if (g.m === "pan" && !g.moved && !g.fired && Date.now() - g.t < 600) tap(g.x0, g.y0, false); g = null; };
+  const tps = e => [...e.touches].map(t => pt(t));
+  box.addEventListener("touchstart", e => { e.preventDefault(); if (!PV) return; start(tps(e)); }, { passive: false });
+  box.addEventListener("touchmove", e => { e.preventDefault(); move(tps(e)); }, { passive: false });
+  box.addEventListener("touchend", e => { e.preventDefault(); if (e.touches.length === 0) end(); else if (e.touches.length === 1 && g && g.m === "pz") { g = { m: "pan", x0: pt(e.touches[0])[0], y0: pt(e.touches[0])[1], tx: PV.tx, ty: PV.ty, t: 0, moved: true }; } }, { passive: false });
+  box.addEventListener("touchcancel", () => { if (g) clearTimeout(g.lt); g = null; });
+  box.addEventListener("contextmenu", e => e.preventDefault());
+  let md = false;
+  box.addEventListener("mousedown", e => { if (!PV) return; md = true; start([pt(e)]); });
+  window.addEventListener("mousemove", e => { if (md) move([pt(e)]); });
+  window.addEventListener("mouseup", () => { if (md) { md = false; end(); } });
+  box.addEventListener("wheel", e => { e.preventDefault(); if (!PV) return; const [mx, my] = pt(e), lx = (mx - PV.tx) / PV.s, ly = (my - PV.ty) / PV.s; PV.s *= e.deltaY < 0 ? 1.25 : 0.8; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s, PV.s0 * 40)); PV.tx = mx - lx * PV.s; PV.ty = my - ly * PV.s; applyPV(); }, { passive: false });
+})();
+$("plChips").onclick = e => { const b = e.target.closest("[data-pl]"); if (b && PV) { PV.pin = PV.mode === "pick" ? null : PV.pin; PV.focus = null; $("plCard").hidden = true; showPlan(PLANS.find(p => p.id === b.dataset.pl)); } };
+$("plRot").onclick = async () => { if (!PV || !PV.pl) return; PV.pl.rot = ((PV.pl.rot || 0) + 90) % 360; await putPlan(PV.pl); showPlan(PV.pl); };
+$("btnPlan").onclick = () => openPlan("view");
+// form: nút ghim
+let EPIN = null, PLAN_AFTER = null;
+function updPinRow() {
+  const pl = EPIN && PLANS.find(p => p.id === EPIN.plan);
+  $("fPinRow").hidden = !pl;
+  if (pl) $("fPinRow").innerHTML = '<span>📍 Đã ghim trên <b>' + esc(pl.name) + '</b></span><button id="fPinSee">Xem</button><button id="fPinDel">Bỏ ghim</button>';
+  if ($("fPinSee")) $("fPinSee").onclick = () => openPlan("pick", { plan: EPIN.plan, pin: EPIN });
+  if ($("fPinDel")) $("fPinDel").onclick = () => { EPIN = null; updPinRow(); };
+}
+$("fPin").onclick = () => openPlan("pick", EPIN ? { plan: EPIN.plan, pin: EPIN } : {});
+// tab Dự án: danh sách mặt bằng
+function renderPlansProj() {
+  $("pPlans").innerHTML = PLANS.length ? PLANS.map(p => '<div class="plrow" data-id="' + p.id + '"><div class="pli"><input class="inp" data-pn value="' + esc(p.name) + '"><span>' + (p.ax.length ? "Đọc được " + p.ax.length + " trục" + (p.bm.length ? ", " + p.bm.length + " nhãn dầm" : "") + (p.rm.length ? ", " + p.rm.length + " tên phòng" : "") : '<b style="color:#b42318">Không đọc được chữ trong file</b> (chữ đã thành nét vẽ): ghim được, vị trí tự ghi') + " · " + esc(p.file || "") + (p.page > 1 ? " tr." + p.page : "") + '</span></div><button class="ib2" data-pdel aria-label="Xóa">×</button></div>').join("") : '<div class="pnote">Chưa có bản vẽ. Nạp file PDF mặt bằng (xuất từ AutoCAD bằng Microsoft Print to PDF để giữ chữ).</div>';
+}
+$("pPlans").addEventListener("change", async e => { const i = e.target.closest("[data-pn]"); if (!i) return; const p = PLANS.find(x => x.id === i.closest("[data-id]").dataset.id); p.name = i.value.trim() || p.name; await putPlan(p); toast("Đã đổi tên mặt bằng"); });
+$("pPlans").addEventListener("click", async e => { const b = e.target.closest("[data-pdel]"); if (!b) return; const id = b.closest("[data-id]").dataset.id, p = PLANS.find(x => x.id === id); if (!(await confirmBox("Xóa mặt bằng " + p.name + "?", "Các lỗi đã ghim vẫn giữ nguyên, chỉ mất ghim trên bản vẽ này.", "Xóa", "#b42318"))) return; await delPlanDB(id); PLANS = PLANS.filter(x => x.id !== id); renderPlansProj(); });
+$("pPlanAdd").onclick = () => { PLAN_AFTER = null; $("inPlan").value = ""; $("inPlan").click(); };
+$("inPlan").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  toast("Đang đọc bản vẽ…", 8000);
+  try {
+    const made = await importPlanFile(f), p = made[0];
+    toast(made.length > 1 ? "Đã nạp " + made.length + " trang mặt bằng" : p.ax.length ? "Đã nạp " + p.name + ": " + p.ax.length + " trục" + (p.bm.length ? ", " + p.bm.length + " nhãn dầm" : "") : "Đã nạp " + p.name + " (không đọc được chữ, vị trí anh tự ghi)", 4500);
+    if (made.length === 1) { const nm = await askText("Đặt tên mặt bằng", "Tên này đứng đầu ô Vị trí, ví dụ: Tầng 3, Mái, HM08 – Tầng 2.", p.title ? p.name : ""); if (nm) { p.name = nm; await putPlan(p); } }
+    if (cur === "sProjS") renderPlansProj();
+    if (PLAN_AFTER) { const a = PLAN_AFTER; PLAN_AFTER = null; openPlan(a.mode, Object.assign({}, a.opt, { plan: p.id })); }
+  } catch (err) { toast("Không nạp được: " + (err && err.message || err), 5000); }
+};
+
 // ---------- start ----------
 (async () => {
   try { await openDB(); ITEMS = await allItems(); for (const it of ITEMS) if (it.cn === "Kết cấu BTCT") { it.cn = "Kết cấu"; await putItem(it); }
     const old = ITEMS.filter(i => /^PL-/.test(i.code)).sort((a, b) => a.created - b.created);
     for (const it of old) { it.oldCode = it.code; it.code = nextCodeG(it.cn); await putItem(it); } } catch (e) { toast("Không mở được bộ nhớ: " + e.message, 6000); }
+  await loadPlans();
   renderList();
 })();
 bubApply();
@@ -1448,6 +1759,6 @@ if (CFG.bub === undefined && Bubble) setTimeout(async () => {
   CFG.bub = false; saveCfg();
   if (await confirmBox("Bật bong bóng chat nổi?", "Giống Zalo, Messenger: thoát app sẽ có bong bóng tròn nổi trên màn hình, chạm vào là quay lại Punch list ngay. Bật/tắt lại ở tab Dự án.", "Bật bong bóng", "#1d4971")) bubOn();
 }, 1200);
-window.PL = { voiceFix,  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
+window.PL = { voiceFix, planLoc, analyzeText, get plans() { return PLANS; },  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
 </script>
 </body></html>
