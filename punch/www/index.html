@@ -106,7 +106,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 .xl .ic{width:40px;height:46px;border-radius:6px;background:#107c41;color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;flex:none}
 .xl .nm{flex:1;min-width:0}.xl b{font-size:13px;display:block;word-break:break-all}.xl span{font-size:11.5px;color:var(--mute)}
 .rb{width:38px;height:38px;border-radius:50%;border:1.3px solid #b9c6d4;display:grid;place-items:center;color:var(--navy);flex:none}.rb svg{width:19px;height:19px}
-.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 14px;border-radius:10px;font-size:13.5px;z-index:99;max-width:92%;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .25s;text-align:center}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 14px;border-radius:10px;font-size:13.5px;z-index:99;max-width:92%;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .25s;text-align:center;pointer-events:none}
 .sheetbg{position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:50;display:flex;align-items:flex-end}
 .sheet{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px 18px;max-height:88%;overflow-y:auto}
 .sheet h3{font-size:16px;color:var(--navy);margin-bottom:4px}.sheet .sub{font-size:13px;color:var(--mute);margin-bottom:12px;line-height:1.4}
@@ -159,6 +159,9 @@ textarea.inp{overflow:hidden}
 .plz{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;align-items:center;z-index:2}.plz span{background:rgba(29,43,58,.75);color:#fff;font-size:12px;font-weight:700;padding:5px 8px;border-radius:8px}.plz button{background:#fff;color:var(--navy);font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;display:flex;gap:5px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}.plz svg{width:16px;height:16px}
 .pcl{position:absolute;transform:translate(-50%,-50%) scale(var(--k,1));pointer-events:auto;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 35%,transparent),0 2px 8px rgba(0,0,0,.45)}
 .cll{max-height:190px;overflow-y:auto;margin-top:4px}.cll button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 2px;border-top:1px solid #edf1f5;font-size:13px}.cll .code{font-weight:800;color:var(--navy);flex:none}.cll .m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#33475b}.cll .mdot{width:9px;height:9px;border-radius:50%;flex:none}
+.plcb{position:absolute;left:10px;bottom:10px;z-index:2;background:#fff;color:#b42318;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;display:flex;gap:5px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}.plcb svg{width:18px;height:18px}.plcb.on{background:#b42318;color:#fff}
+.cld,.cldtmp{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}.cldtmp{width:1px;height:1px}.cld path,.cldtmp path{fill:color-mix(in srgb,var(--c,#e01b1b) 10%,transparent);stroke:var(--c,#e01b1b);stroke-width:2.5px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.plf .fn{font-size:11.5px;color:#5b6b7c;font-weight:600;padding-left:2px}
 .pin.drag{z-index:5}.pin.drag b{outline:3px dashed #ffd54a;transform:scale(1.15)}
 .pin.new b{color:#1d2b3a}.pin.foc b{outline:3px solid #ffd54a}
 .plload{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;background:rgba(40,48,58,.55)}
@@ -266,7 +269,7 @@ textarea.inp{overflow:hidden}
   <div class="top"><button class="ib" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="plTitle">Mặt bằng</h1><p id="plSub"></p></div><button class="ib" id="plRot" aria-label="Xoay bản vẽ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
   <div class="chips plch" id="plChips" hidden></div>
   <div class="plf" id="plFlt" hidden></div>
-  <div class="plv" id="plView"><div class="pll" id="plLayer"><canvas id="plCv"></canvas><div id="plPins"></div></div><div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div><div class="plz"><span id="plZ">100%</span><button id="plFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vừa màn hình</button></div></div>
+  <div class="plv" id="plView"><div class="pll" id="plLayer"><canvas id="plCv"></canvas><svg id="plTmp" class="cldtmp"></svg><div id="plPins"></div></div><div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div><button class="plcb" id="plCloudB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 01-.5-8 5.5 5.5 0 0110.6-1.5A4 4 0 0117 18z"/></svg>Khoanh vùng lỗi</button><div class="plz"><span id="plZ">100%</span><button id="plFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vừa màn hình</button></div></div>
   <div class="plcard" id="plCard" hidden></div>
 </section>
 
@@ -331,7 +334,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.17 (13/12/2026)";
+const VER = "1.18 (14/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -1703,7 +1706,7 @@ async function openPlan(mode, opt) {
   const pl = PLANS.find(p => p.id === opt.plan) || PLANS.find(p => p.id === lastPlanId()) || PLANS[0];
   PV = { pl: null, mode, pin: opt.pin || null, focus: opt.focus || null, tpl: opt.tpl ? ITEMS.find(i => i.id === opt.tpl) : null, made: [] };
   $("plTitle").textContent = mode === "pick" ? "Chạm vào vị trí lỗi" : mode === "multi" ? "Ghim hàng loạt" : "Mặt bằng";
-  $("plCard").hidden = true; show("sPlan");
+  $("plCard").hidden = true; show("sPlan"); $("plCloudB").hidden = mode === "multi"; if (PV) { PV.cloud = null; $("plCloudB").classList.remove("on"); $("plCloudB").lastChild.textContent = "Khoanh vùng lỗi"; $("plTmp").innerHTML = ""; }
   await showPlan(pl);
 }
 function renderPlChips() {
@@ -1749,8 +1752,9 @@ function applyPV() {
   $("plZ").textContent = Math.round(PV.s / PV.s0 * 100) + "%";
   if (PV.mode === "view" && !PV.gest && PV.ks && Math.abs(PV.s / PV.ks - 1) > 0.12 && !PV.raf) PV.raf = requestAnimationFrame(() => { PV.raf = 0; if (!PV.drag) drawPins(); });
 }
+["touchstart", "touchmove", "touchend", "mousedown"].forEach(n => $("plCloudB").addEventListener(n, e => e.stopPropagation(), { passive: true }));
 $("plFit").onclick = e => { e.stopPropagation(); if (!PV || !PV.vp) return; const box = $("plView"); PV.s = PV.s0; PV.tx = (box.clientWidth - PV.W * PV.s) / 2; PV.ty = (box.clientHeight - PV.H * PV.s) / 2; applyPV(); drawPins(); };
-["touchstart", "mousedown"].forEach(n => $("plFit").addEventListener(n, e => e.stopPropagation(), { passive: true }));
+document.querySelectorAll("#sPlan .plz").forEach(z => ["touchstart", "touchmove", "touchend", "mousedown"].forEach(n => z.addEventListener(n, e => e.stopPropagation(), { passive: true })));
 function clusterTap(ce) {
   const [a, b] = ce.dataset.cl.split(",").map(Number), ids = ce.dataset.ids.split(","), its = ids.map(id => ITEMS.find(i => i.id === id)).filter(Boolean);
   const pts = its.map(i => toLayer(i.pin.x, i.pin.y)); let need = PV.s * 2;
@@ -1760,6 +1764,23 @@ function clusterTap(ce) {
   $("plCard").innerHTML = '<div class="plk">' + its.length + ' lỗi ở khu vực này</div><div class="cll">' + its.map(i => '<button data-cli="' + i.id + '"><span class="mdot" style="background:' + STC[i.status] + '"></span><span class="code">' + esc(i.code) + '</span><span class="m">' + esc(i.moTa) + "</span></button>").join("") + "</div>";
   $("plCard").querySelectorAll("[data-cli]").forEach(x => x.onclick = () => { const it = ITEMS.find(i => i.id === x.dataset.cli); if (it) itemCard(it); });
 }
+function cloudOn(forId) {
+  PV.cloud = { for: forId || null }; $("plCloudB").classList.add("on"); $("plCloudB").lastChild.textContent = "Hủy khoanh";
+  $("plCard").hidden = false; $("plCard").innerHTML = '<div class="plk">Khoanh vùng lỗi' + (forId ? ' · <span class="code">' + esc(ITEMS.find(i => i.id === forId).code) + "</span>" : "") + '</div><div class="plt" style="font-size:14px">Kéo một ngón tay chéo qua vùng có lỗi để vẽ đám mây. Hai ngón vẫn phóng to, kéo bản vẽ được.</div>';
+}
+function cloudOff() { PV.cloud = null; $("plCloudB").classList.remove("on"); $("plCloudB").lastChild.textContent = "Khoanh vùng lỗi"; $("plTmp").innerHTML = ""; }
+$("plCloudB").onclick = e => { e.stopPropagation(); if (!PV || !PV.vp) return; if (PV.cloud) { cloudOff(); $("plCard").hidden = true; drawPins(); } else cloudOn(PV.focus && PV.mode === "view" ? PV.focus : null); };
+function cloudDone(c) {
+  const fr = PV.cloud && PV.cloud.for, it = fr && ITEMS.find(i => i.id === fr); cloudOff();
+  const cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2;
+  if (it) {
+    $("plTmp").innerHTML = ""; const old = it.pin; it.pin = Object.assign({}, it.pin || { plan: PV.pl.id, x: +cx.toFixed(2), y: +cy.toFixed(2) }, { cloud: c });
+    if (!old || old.plan !== PV.pl.id) { it.pin.plan = PV.pl.id; it.pin.x = +cx.toFixed(2); it.pin.y = +cy.toFixed(2); }
+    it.updated = Date.now(); (it.hist = it.hist || []).push({ t: Date.now(), a: "Khoanh vùng lỗi trên mặt bằng", st: it.status, n: CFG.gs ? "Giám sát " + CFG.gs : "" }); putItem(it); toast("Đã khoanh vùng cho " + it.code); itemCard(it); return;
+  }
+  if (PV.mode === "pick") { PV.pin = { plan: PV.pl.id, x: +cx.toFixed(2), y: +cy.toFixed(2), cloud: c }; locCard(cx, cy, c); return; }
+  PV.focus = null; locCard(cx, cy, c);
+}
 function zoomAt(lx, ly, k) { const box = $("plView"); PV.s = Math.min(PV.s * k, PV.s0 * 40); PV.tx = box.clientWidth / 2 - lx * PV.s; PV.ty = box.clientHeight / 2 - ly * PV.s; applyPV(); drawPins(); }
 // dời ghim: giữ tay trên ghim rồi kéo
 function dragCard(it, x, y) {
@@ -1767,18 +1788,28 @@ function dragCard(it, x, y) {
   $("plCard").hidden = false;
   $("plCard").innerHTML = '<div class="plk">Dời ghim <span class="code">' + esc(it.code) + '</span></div><div class="pls">Vị trí cũ: ' + esc(it.viTri) + '</div><div class="plt">' + esc(t || "(không đọc được trục, giữ nguyên ô Vị trí)") + '</div><div class="plb"><button class="btn o" id="plDx">Hủy</button><button class="btn p" id="plDok">Lưu vị trí mới</button></div>';
   $("plDx").onclick = () => { PV.drag = null; drawPins(); itemCard(it); };
-  $("plDok").onclick = async () => { it.pin = { plan: PV.pl.id, x: +x.toFixed(2), y: +y.toFixed(2) }; if (t) it.viTri = t; it.updated = Date.now(); (it.hist = it.hist || []).push({ t: Date.now(), a: "Dời ghim vị trí: " + (t || "chỉnh trên mặt bằng"), st: it.status, n: CFG.gs ? "Giám sát " + CFG.gs : "" }); await putItem(it); PV.drag = null; toast("Đã dời ghim " + it.code); itemCard(it); };
+  $("plDok").onclick = async () => { const oc = it.pin && it.pin.cloud, ddx = x - (it.pin ? it.pin.x : x), ddy = y - (it.pin ? it.pin.y : y); it.pin = { plan: PV.pl.id, x: +x.toFixed(2), y: +y.toFixed(2) }; if (oc) it.pin.cloud = { x0: +(oc.x0 + ddx).toFixed(2), y0: +(oc.y0 + ddy).toFixed(2), x1: +(oc.x1 + ddx).toFixed(2), y1: +(oc.y1 + ddy).toFixed(2) }; if (t) it.viTri = t; it.updated = Date.now(); (it.hist = it.hist || []).push({ t: Date.now(), a: "Dời ghim vị trí: " + (t || "chỉnh trên mặt bằng"), st: it.status, n: CFG.gs ? "Giám sát " + CFG.gs : "" }); await putItem(it); PV.drag = null; toast("Đã dời ghim " + it.code); itemCard(it); };
 }
+function cloudPath(x0, y0, x1, y1) {
+  const a = Math.min(x0, x1), b = Math.min(y0, y1), c = Math.max(x0, x1), d = Math.max(y0, y1), w = c - a, h = d - b;
+  const L = Math.max(Math.min(w, h) / 3.2, Math.max(w, h) / 14, 2), pts = [];
+  const side = (xa, ya, xb, yb) => { const len = Math.hypot(xb - xa, yb - ya), n = Math.max(1, Math.round(len / L)); for (let k = 1; k <= n; k++) pts.push([xa + (xb - xa) * k / n, ya + (yb - ya) * k / n]); };
+  side(a, b, c, b); side(c, b, c, d); side(c, d, a, d); side(a, d, a, b);
+  let dd = "M" + a + " " + b; let px = a, py = b;
+  pts.forEach(([x, y]) => { const r = Math.hypot(x - px, y - py) / 2 * 1.05; dd += " A" + r + " " + r + " 0 0 1 " + x + " " + y; px = x; py = y; });
+  return dd + "Z";
+}
+const cloudSvg = (cl, col, cls) => { const [ax, ay] = toLayer(cl.x0, cl.y0), [bx, by] = toLayer(cl.x1, cl.y1); return '<svg class="' + (cls || "cld") + '" style="--c:' + col + '"><path d="' + cloudPath(ax, ay, bx, by) + '"/></svg>'; };
 let PF = { st: "all", cn: "" };
 const pfOk = i => (PF.st === "all" || (PF.st === "late" ? isLate(i) : i.status === PF.st)) && (!PF.cn || (i.cn || "Khác") === PF.cn);
 function renderPlFlt() {
   const on = PV && PV.mode === "view"; $("plFlt").hidden = !on; if (!on) return;
   const its = ITEMS.filter(i => i.pin && i.pin.plan === PV.pl.id), cns = [...new Set(its.map(i => i.cn || "Khác"))];
   $("plFlt").innerHTML = [["all", "Tất cả", ""], ["mo", "Mở", STC.mo], ["dasua", "Chờ NT", STC.dasua], ["nghiemthu", "Đã NT", STC.nghiemthu], ["late", "Quá hạn", "#b42318"]].map(x => '<button data-pst="' + x[0] + '"' + (PF.st === x[0] ? ' class="on"' : "") + ">" + (x[2] ? '<i style="background:' + x[2] + '"></i>' : "") + x[1] + "</button>").join("") +
-    '<select id="plCn"><option value="">Mọi nhóm</option>' + cns.map(k => '<option' + (PF.cn === k ? " selected" : "") + ">" + esc(k) + "</option>").join("") + "</select>";
-  $("plCn").onchange = e => { PF.cn = e.target.value; drawPins(); };
+    '<select id="plCn"><option value="">Mọi nhóm</option>' + cns.map(k => '<option' + (PF.cn === k ? " selected" : "") + ">" + esc(k) + "</option>").join("") + "</select>" + '<span class="fn">' + its.filter(pfOk).length + "/" + its.length + " lỗi</span>";
+  $("plCn").onchange = e => { PF.cn = e.target.value; renderPlFlt(); drawPins(); };
 }
-$("plFlt").onclick = e => { const b = e.target.closest("[data-pst]"); if (b) { PF.st = b.dataset.pst; renderPlFlt(); drawPins(); } };
+$("plFlt").onclick = e => { const b = e.target.closest("[data-pst]"); if (b) { PF.st = b.dataset.pst; PV.focus = null; $("plCard").hidden = true; renderPlFlt(); drawPins(); const n = ITEMS.filter(i => i.pin && i.pin.plan === PV.pl.id && pfOk(i)).length; if (!n) toast("Mặt bằng này không có lỗi " + b.textContent.trim()); } };
 function drawPins() {
   const pl = PV.pl; let h = "";
   const sg = PV.tpl && (PV.tpl.grp || PV.tpl.id);
@@ -1790,21 +1821,24 @@ function drawPins() {
     if (PV.mode === "view") list.forEach(p => { if (p.i.id === PV.focus || p.i.id === (PV.drag && PV.drag.id)) { cl.push({ m: [p], lx: p.lx, ly: p.ly }); return; } const c = cl.find(c => c.m.length && c.m[0].i.id !== PV.focus && Math.abs(c.lx - p.lx) * PV.s < 58 && Math.abs(c.ly - p.ly) * PV.s < 30); if (c) { c.m.push(p); c.lx = c.m.reduce((a, q) => a + q.lx, 0) / c.m.length; c.ly = c.m.reduce((a, q) => a + q.ly, 0) / c.m.length; } else cl.push({ m: [p], lx: p.lx, ly: p.ly }); });
     else list.forEach(p => cl.push({ m: [p], lx: p.lx, ly: p.ly }));
     const rank = { mo: 0, dasua: 1, nghiemthu: 2 };
+    list.forEach(p => { if (p.i.pin.cloud) h += cloudSvg(p.i.pin.cloud, PSTC[p.i.status]); });
     cl.forEach(c => {
       if (c.m.length > 1) { const w = c.m.map(q => q.i).sort((a, b) => isLate(b) - isLate(a) || rank[a.status] - rank[b.status])[0]; h += '<div class="pcl" data-cl="' + c.lx + "," + c.ly + '" data-ids="' + c.m.map(q => q.i.id).join(",") + '" style="left:' + c.lx + "px;top:" + c.ly + "px;--c:" + PSTC[w.status] + '">' + c.m.length + "</div>"; return; }
       const { i, lx, ly } = c.m[0];
       h += '<div class="pin' + (PV.focus === i.id || (sg && (i.grp || i.id) === sg && PV.mode === "view") ? " foc" : "") + (PV.drag && PV.drag.id === i.id ? " drag" : "") + '" data-pin="' + i.id + '" style="left:' + lx + "px;top:" + ly + "px;--c:" + PSTC[i.status] + '"><b>' + esc(i.code) + "</b></div>";
     });
   }
+  if (PV.pin && PV.pin.plan === pl.id && PV.pin.cloud) h += cloudSvg(PV.pin.cloud, "#e01b1b");
   if (PV.pin && PV.pin.plan === pl.id) { const [lx, ly] = toLayer(PV.pin.x, PV.pin.y); h += '<div class="pin new" style="left:' + lx + "px;top:" + ly + 'px;--c:#c9a227"><b>' + (PV.mode === "pick" ? "Lỗi" : "Mới") + "</b></div>"; }
   $("plPins").innerHTML = h;
 }
-function locCard(x, y) {
+function locCard(x, y, cloud) {
   const t = planLoc(PV.pl, x, y);
-  PV.pin = { plan: PV.pl.id, x: +x.toFixed(2), y: +y.toFixed(2) }; drawPins();
+  PV.pin = { plan: PV.pl.id, x: +x.toFixed(2), y: +y.toFixed(2) }; if (cloud) PV.pin.cloud = cloud; drawPins();
   $("plCard").hidden = false;
   $("plCard").innerHTML = '<div class="plk">Vị trí tự điền</div><div class="plt">' + esc(t || "(bản vẽ không có tên trục, anh tự ghi)") + '</div><div class="plb">' +
-    (PV.mode === "pick" ? '<button class="btn p" id="plUse">Dùng vị trí này</button>' : '<button class="btn o" id="plX">Đóng</button><button class="btn p" id="plNew">Ghi lỗi tại đây</button>') + "</div>";
+    (PV.mode === "pick" ? (cloud ? '<button class="btn o" id="plRe">Vẽ lại</button>' : "") + '<button class="btn p" id="plUse">Dùng vị trí này</button>' : '<button class="btn o" id="plX">' + (cloud ? "Bỏ" : "Đóng") + '</button><button class="btn p" id="plNew">' + (cloud ? "Ghi lỗi cho vùng này" : "Ghi lỗi tại đây") + "</button>") + "</div>";
+  if ($("plRe")) $("plRe").onclick = () => { PV.pin = null; drawPins(); cloudOn(null); };
   PV.loc = t;
   if ($("plUse")) $("plUse").onclick = () => { EPIN = PV.pin; $("fViTri").value = PV.loc; $("fViTri").classList.add("ai"); setTimeout(() => grow($("fViTri")), 50); updPinRow(); back(); toast("Đã ghim vị trí trên " + PV.pl.name); };
   if ($("plNew")) $("plNew").onclick = () => newAtPin();
@@ -1853,9 +1887,10 @@ function newAtPin() { const pin = PV.pin, loc = PV.loc; openForm(null); EPIN = p
 function itemCard(it) {
   PV.pin = null; PV.focus = it.id; drawPins();
   $("plCard").hidden = false;
-  $("plCard").innerHTML = '<div class="plk"><span class="code">' + esc(it.code) + '</span> <span class="tag ' + it.status + '">' + ST[it.status] + '</span></div><div class="plt">' + esc(it.moTa) + '</div><div class="pls">' + esc(it.viTri) + " · " + dueText(it).t + '</div><div class="plb"><button class="btn o" id="plX">Đóng</button><button class="btn p" id="plOpen">Mở chi tiết</button></div>';
+  $("plCard").innerHTML = '<div class="plk"><span class="code">' + esc(it.code) + '</span> <span class="tag ' + it.status + '">' + ST[it.status] + '</span></div><div class="plt">' + esc(it.moTa) + '</div><div class="pls">' + esc(it.viTri) + " · " + dueText(it).t + '</div><div class="plb"><button class="btn o" id="plX">Đóng</button><button class="btn o" id="plCl" style="color:#b42318">☁ ' + (it.pin && it.pin.cloud ? "Vẽ lại vùng" : "Khoanh vùng") + '</button><button class="btn p" id="plOpen">Mở chi tiết</button></div>';
   $("plX").onclick = () => { PV.focus = null; drawPins(); $("plCard").hidden = true; };
   $("plOpen").onclick = () => openDetail(it.id);
+  $("plCl").onclick = () => cloudOn(it.id);
 }
 // cử chỉ: kéo, chụm hai ngón, chạm, giữ tay
 (function () {
@@ -1876,6 +1911,7 @@ function itemCard(it) {
   };
   const start = (ps, t) => {
     clearTimeout(g && g.lt); PV.gest = true;
+    if (ps.length === 1 && PV.cloud) { const lx = (ps[0][0] - PV.tx) / PV.s, ly = (ps[0][1] - PV.ty) / PV.s; g = { m: "cloud", lx0: lx, ly0: ly, lx1: lx, ly1: ly, moved: true }; return; }
     if (ps.length === 1) {
       g = { m: "pan", x0: ps[0][0], y0: ps[0][1], tx: PV.tx, ty: PV.ty, t: Date.now(), moved: false };
       const r = box.getBoundingClientRect(), el = document.elementFromPoint(ps[0][0] + r.left, ps[0][1] + r.top), pe = PV.mode === "view" && el && el.closest && el.closest("[data-pin]");
@@ -1889,12 +1925,14 @@ function itemCard(it) {
   };
   const move = ps => {
     if (!g || !PV) return;
+    if (g.m === "cloud" && ps.length === 1) { g.lx1 = (ps[0][0] - PV.tx) / PV.s; g.ly1 = (ps[0][1] - PV.ty) / PV.s; $("plTmp").innerHTML = '<path d="' + cloudPath(g.lx0, g.ly0, g.lx1, g.ly1) + '"/>'; return; }
     if (g.m === "drag" && ps.length === 1) { const lx = (ps[0][0] - PV.tx) / PV.s, ly = (ps[0][1] - PV.ty) / PV.s, el = $("plPins").querySelector('[data-pin="' + PV.drag.id + '"]'); PV.drag.lx = lx; PV.drag.ly = ly; if (el) { el.style.left = lx + "px"; el.style.top = ly + "px"; } return; }
     if (g.m === "pan" && ps.length === 1) { const dx = ps[0][0] - g.x0, dy = ps[0][1] - g.y0; if (Math.hypot(dx, dy) > 9) { g.moved = true; clearTimeout(g.lt); } if (g.moved) { PV.tx = g.tx + dx; PV.ty = g.ty + dy; applyPV(); } }
     else if (g.m === "pz" && ps.length === 2) { const d = Math.hypot(ps[0][0] - ps[1][0], ps[0][1] - ps[1][1]), mx = (ps[0][0] + ps[1][0]) / 2, my = (ps[0][1] + ps[1][1]) / 2; PV.s = g.s0 * d / g.d0; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s, PV.s0 * 40)); PV.tx = mx - g.lx * PV.s; PV.ty = my - g.ly * PV.s; applyPV(); }
   };
   const end = () => { PV.gest = false; if (!g) return; clearTimeout(g.lt);
     if (g.m !== "drag" && PV.mode === "view" && PV.ks && Math.abs(PV.s / PV.ks - 1) > 0.12) setTimeout(drawPins, 0);
+    if (g.m === "cloud") { const c = g; g = null; if (Math.abs(c.lx1 - c.lx0) * PV.s < 16 || Math.abs(c.ly1 - c.ly0) * PV.s < 16) { $("plTmp").innerHTML = ""; toast("Vùng khoanh quá nhỏ, kéo rộng hơn"); return; } const [x0, y0] = toPdf(c.lx0, c.ly0), [x1, y1] = toPdf(c.lx1, c.ly1); setTimeout(() => cloudDone({ x0: +x0.toFixed(2), y0: +y0.toFixed(2), x1: +x1.toFixed(2), y1: +y1.toFixed(2) }), 0); return; }
     if (g.m === "drag") { const d = PV.drag, it = d && ITEMS.find(i => i.id === d.id); g = null; if (it && d.lx != null) { const [x, y] = toPdf(d.lx, d.ly); dragCard(it, x, y); } else { PV.drag = null; drawPins(); if (it) itemCard(it); } return; } if (g.m === "pan" && !g.moved && !g.fired && Date.now() - g.t < 600) tap(g.x0, g.y0, false); g = null; };
   const tps = e => [...e.touches].map(t => pt(t));
   box.addEventListener("touchstart", e => { e.preventDefault(); if (!PV) return; start(tps(e)); }, { passive: false });
