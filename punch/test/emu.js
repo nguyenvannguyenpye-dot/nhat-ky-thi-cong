@@ -78,7 +78,7 @@ const addPhoto = (btn, color) => `
   // 1. Ghi lỗi mới
   await ev(`document.getElementById("btnNew").click(); return 1`); await sleep(800);
   check("Mở màn Ghi lỗi mới", (await vis("sForm")) === true);
-  check("Có mã tự động PL-08-001", (await ev(`return document.getElementById("fSub").textContent`)) === "Mã tự động: PL-08-001", await ev(`return document.getElementById("fSub").textContent`));
+  check("Mã tự động theo nhóm (KC-001)", /^Mã tự động: [A-ZĐ]{1,4}-001$/.test(await ev(`return document.getElementById("fSub").textContent`)), await ev(`return document.getElementById("fSub").textContent`));
   await ev(addPhoto("#fAdd", "#a9a49a"));
   check("Thêm ảnh TRƯỚC vào form", (await ev(`return document.querySelectorAll("#fPhotos .ph[data-id]").length`)) === 1);
   await ev(`const s=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event("input"));};
@@ -100,9 +100,9 @@ const addPhoto = (btn, color) => `
   shot("02b-ai-da-dien");
   shot("02-ghi-loi-moi");
   await ev(`document.getElementById("fSave").click(); return 1`); await sleep(1500);
-  check("Lưu xong mở màn chi tiết", (await vis("sDetail")) === true && (await ev(`return document.getElementById("dCode").textContent`)) === "PL-08-001");
+  check("Lưu xong mở màn chi tiết", (await vis("sDetail")) === true && /^[A-ZĐ]{1,4}-001$/.test(await ev(`return document.getElementById("dCode").textContent`)));
   check("Ảnh hiện trong chi tiết", await ev(`return [...document.querySelectorAll("#dBody .ph[data-view]")].some(p=>p.style.backgroundImage.includes("blob:"))`));
-  check("Hiện trễ hạn", await ev(`return /Trễ \\d+ ngày/.test(document.getElementById("dBody").innerText)`));
+  check("Hiện Quá hạn N ngày", await ev(`return /Quá hạn \\d+ ngày/.test(document.getElementById("dBody").innerText)`));
   shot("03-chi-tiet");
   // 2. Nút quay lại của Android
   sh("adb shell input keyevent 4"); await sleep(1500);
@@ -126,7 +126,7 @@ const addPhoto = (btn, color) => `
   await ev(`document.getElementById("btnNew").click(); await new Promise(r=>setTimeout(r,500)); const s=(i,v)=>{document.getElementById(i).value=v;};
     document.getElementById("fHM").value="HM09"; document.getElementById("fHM").dispatchEvent(new Event("change"));
     s("fViTri","Tầng 3 · Phòng kỹ thuật"); s("fMoTa","Tủ điện thiếu nhãn"); s("fCN","Điện"); document.getElementById("fSave").click(); await new Promise(r=>setTimeout(r,1200)); return 1`);
-  check("Mã theo hạng mục HM09", (await ev(`return document.getElementById("dCode").textContent`)) === "PL-09-001");
+  check("Mã theo nhóm Điện: Đ-001", (await ev(`return document.getElementById("dCode").textContent`)) === "Đ-001", await ev(`return document.getElementById("dCode").textContent`));
   sh("adb shell input keyevent 4"); await sleep(1200);
   // 4. Máy ảnh
   await ev(`document.getElementById("btnNew").click(); await new Promise(r=>setTimeout(r,500)); document.getElementById("fAdd").click(); await new Promise(r=>setTimeout(r,300)); document.querySelector(".sheet .mi").click(); return 1`);
@@ -151,6 +151,12 @@ const addPhoto = (btn, color) => `
   const sum = await ev(`return {ring: !!document.querySelector("#sBody .kpi svg"), rows: document.querySelectorAll("#sBody table.tb tr").length, txt: document.getElementById("sBody").innerText.slice(0,200)}`);
   check("Tab Tổng hợp hiện biểu đồ và bảng theo nhóm", sum && sum.ring && sum.rows >= 3, sum);
   shot("07a-tong-hop");
+  const sk = await ev(`const td=document.querySelector('#sBody td.lk[data-f^="mo|Điện"]'); if(!td) return {err:"no td"}; td.click(); await new Promise(r=>setTimeout(r,800)); return {list: !document.getElementById("sList").hidden, flt: !document.getElementById("lFlt").hidden && document.getElementById("lFlt").textContent, codes:[...document.querySelectorAll("#lItems .card .code")].map(x=>x.textContent)}`);
+  check("Bấm số ở Tổng hợp mở danh sách đã lọc", sk && sk.list && sk.flt && /Điện/.test(sk.flt) && sk.codes.length === 1 && sk.codes[0] === "Đ-001", sk);
+  shot("07a2-bam-so-loc");
+  await ev(`document.getElementById("lFltX").click(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  check("Bỏ lọc trả lại đủ danh sách", await ev(`return document.getElementById("lFlt").hidden && F.st==="all"`));
+  await ev(`document.querySelectorAll("#sList .nav button")[1].click(); return 1`); await sleep(600);
   await ev(`document.querySelectorAll("#sSum .nav button")[0].click(); return 1`); await sleep(800);
   // 5. Danh sách chia nhóm + chọn lỗi + xuất Excel/PDF
   await ev(`const b=document.getElementById("btnFold"); if (b.textContent==="Mở hết") b.click(); await new Promise(r=>setTimeout(r,300)); return 1`);
