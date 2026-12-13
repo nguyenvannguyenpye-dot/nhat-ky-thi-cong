@@ -1,0 +1,35 @@
+{
+  "name": "nhat-ky-thi-cong-desktop",
+  "productName": "Nhat ky thi cong",
+  "version": "1.0.0",
+  "description": "Nhật ký thi công - Ban QLDA Bãi Xép (bản máy tính)",
+  "main": "main.js",
+  "author": "Ban QLDA Bai Xep",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build": "python3 make-desktop.py && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "vn.baixep.nhatky.desktop",
+    "productName": "Nhật ký thi công",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "app/**"],
+    "win": {
+      "icon": "icon.png",
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Nhật ký thi công",
+      "artifactName": "NhatKyThiCong-CaiDat.exe"
+    },
+    "portable": { "artifactName": "NhatKyThiCong-ChayNgay.exe" }
+  }
+}

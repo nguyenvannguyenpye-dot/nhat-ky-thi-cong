@@ -1,0 +1,34 @@
+name: Build Windows app
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", "apk/www/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python make-desktop.py
+      - run: npm ci
+      - run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - run: dir dist
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-latest
+          name: App Nhật ký thi công (Windows)
+          body: "NhatKyThiCong-CaiDat.exe: cài vào máy (có biểu tượng ngoài màn hình). NhatKyThiCong-ChayNgay.exe: chạy luôn, không cần cài."
+          files: desktop/dist/*.exe
+          make_latest: false
