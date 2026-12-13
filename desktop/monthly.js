@@ -206,7 +206,7 @@
     }
     const section = (ws, r, last, t) => { box(ws, `A${r}:${last}${r}`, t, { f: font(10.5, true, NAVY), fill: BAR, al: AL("left"), border: false }); H(ws, r, 20); };
     const sub = (ws, r, last, t) => { ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, t, { f: font(9, true, NAVY), al: AL("left"), border: false }); H(ws, r, 17); };
-    const note = (ws, r, last, t) => { ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, t, { f: font(7.5, false, "5B6470", true), al: AL("left", "top"), border: false }); H(ws, r, Math.max(14, 11 * lines(t, 150))); };
+    const note = (ws, r, last, t) => { ws.mergeCells(`A${r}:${last}${r}`); cell(ws, `A${r}`, t, { f: font(7.5, false, "5B6470", true), al: AL("left", "top"), border: false }); H(ws, r, Math.max(14, 11 * lines(t, 120) + 2)); };
     const kpi = (ws, r, groups) => {
       for (const [rng, lb, v, s, c] of groups) {
         const [a, b] = rng.split(":");
@@ -277,11 +277,11 @@
     ws.pageSetup.printArea = `A1:${last}${r}`; ws.pageSetup.fitToHeight = 1;
 
     // ===== 2. Nhân lực và thời tiết
-    const hc = M.hmCodes, wid2 = [10.5, 8.5, 17, 7, 7.5, ...hc.map(() => 7.5), 16];
+    const hc = M.hmCodes, wid2 = [10, 8.5, 17, 10, 6.5, 7.5, ...hc.map(() => 7.5), 13];
     [ws, last, n] = setup("2. Nhân lực & Thời tiết", wid2, "NHÂN LỰC VÀ THỜI TIẾT");
     r = 5; section(ws, r, last, "II.  THỐNG KÊ NHÂN SỰ VÀ BỐ TRÍ LAO ĐỘNG TRONG KỲ"); r += 2;
     const nD = M.days.length, ss = M.req != null && M.cnBQ != null ? M.cnBQ - M.req : null;
-    const gc = n === 8 ? ["A:B", "C:C", "D:E", "F:G", "H:H"] : ["A:A", "B:B", "C:C", `D:${col(n - 2)}`, `${col(n - 1)}:${col(n)}`];
+    const gc = n === 9 ? ["A:B", "C:C", "D:E", "F:G", "H:I"] : ["A:A", "B:B", "C:C", `D:${col(n - 2)}`, `${col(n - 1)}:${col(n)}`];
     kpi(ws, r, [[gc[0], "Ngày có thi công", `${M.co.length}/${nD}`, "ngày trong tháng"], [gc[1], "CN bình quân", num1(M.cnBQ) === "" ? "–" : num1(M.cnBQ), "người / ngày thi công"],
       [gc[2], "So với yêu cầu", ss == null ? "chờ nhập" : (ss >= 0 ? "+" : "") + num1(ss), M.req ? `yêu cầu ${num1(M.req)} người/ngày` : "nhập nhân lực yêu cầu", ss != null && ss < 0 ? RED : NAVY],
       [gc[3], "Tổng ngày công CN", M.tongCong || "–", "công trong tháng"], [gc[4], "Cán bộ BCH bình quân", num1(M.bchBQ) === "" ? "–" : num1(M.bchBQ), "người / ngày"]]);
@@ -290,21 +290,22 @@
     const CC = ["#1D4971", "#9DB2CC", "#C9A227", "#5B8C5A"];
     img(ws, nlPNG(M.days.map(x => x.iso.slice(8)), hc.map((h, i) => ({ n: h, c: CC[i % 4], v: M.days.map(x => x.per[h] || 0) })), M.req, M.cnBQ), r, 0.1, 640, 210);
     for (let i = 0; i < 11; i++) H(ws, r + i, 15.5); r += 11;
-    const hd2 = ["Ngày", "Thứ", "Thời tiết", "BCH\n(người)", "Tổng CN\n(người)", ...hc.map(h => h + "\n(người)"), "Ghi chú"];
+    const hd2 = ["Ngày", "Thứ", "Thời tiết", "Nhiệt độ\n(°C)", "BCH\n(người)", "Tổng CN\n(người)", ...hc.map(h => h + "\n(người)"), "Ghi chú"];
     hd2.forEach((t, i) => cell(ws, `${col(i + 1)}${r}`, t, { f: font(8.5, true, NAVY), fill: HEAD })); H(ws, r, 26); r++;
     const r2a = r;
     for (const x of M.days) {
       const dow = utc(x.iso).getUTCDay(), bg = dow === 0 ? GRAYBG : undefined;
-      const wxT = x.fut ? "" : !x.co ? "Chưa có nhật ký" : !x.tong && x.mua ? x.tt + " – nghỉ thi công" : x.mua ? x.tt : !x.tong ? "Nghỉ thi công" : "";
-      const vals = [vnDate(x.iso), DAYNAME[dow], wxT, x.co && x.tong ? x.bch : null, x.co && x.tong ? x.tong : null, ...hc.map(h => x.co && x.tong ? (x.per[h] || 0) : null), ""];
-      vals.forEach((v, i) => cell(ws, `${col(i + 1)}${r}`, v == null ? "" : v, { f: font(8.5, i === 4, i === 4 && M.req && x.tong && x.tong < M.req ? RED : i === 2 && !x.co ? "9CA3AF" : "1F2937", i === 2 && !x.co), fill: i === 2 && x.mua ? "E8F0FB" : bg }));
+      const wxT = x.fut ? "" : !x.co ? "Chưa có nhật ký" : !x.tong ? (x.tt ? x.tt + " – nghỉ thi công" : "Nghỉ thi công") : (x.tt || "");
+      const ndT = x.co && x.nd ? x.nd.replace(/\s*°C$/, "").replace(/\s*–\s*/, " – ") : "";
+      const vals = [vnDate(x.iso), DAYNAME[dow], wxT, ndT, x.co && x.tong ? x.bch : null, x.co && x.tong ? x.tong : null, ...hc.map(h => x.co && x.tong ? (x.per[h] || 0) : null), ""];
+      vals.forEach((v, i) => cell(ws, `${col(i + 1)}${r}`, v == null ? "" : v, { f: font(8.5, i === 5, i === 5 && M.req && x.tong && x.tong < M.req ? RED : i === 2 && !x.co ? "9CA3AF" : "1F2937", i === 2 && !x.co), fill: i === 2 && x.mua ? "E8F0FB" : bg }));
       H(ws, r, 15); r++;
     }
     const avg = k => { const a = M.co.map(k).filter(v => v != null); return a.length ? num1(a.reduce((s, v) => s + v, 0) / a.length) : ""; };
-    box(ws, `A${r}:C${r}`, "Bình quân", { f: font(8.5, true, NAVY), fill: HEAD });
-    [avg(x => x.bch), avg(x => x.tong), ...hc.map(h => avg(x => x.per[h] || 0))].forEach((v, i) => cell(ws, `${col(4 + i)}${r}`, v, { f: font(8.5, true, NAVY), fill: HEAD }));
+    box(ws, `A${r}:D${r}`, "Bình quân", { f: font(8.5, true, NAVY), fill: HEAD });
+    [avg(x => x.bch), avg(x => x.tong), ...hc.map(h => avg(x => x.per[h] || 0))].forEach((v, i) => cell(ws, `${col(5 + i)}${r}`, v, { f: font(8.5, true, NAVY), fill: HEAD }));
     cell(ws, `${last}${r}`, `${M.co.length}/${nD} ngày`, { f: font(8.5, true, NAVY), fill: HEAD }); H(ws, r, 16); r++;
-    note(ws, r, last, `Tổng CN = ${hc.join(" + ")} theo nhật ký từng ngày. Bình quân tính trên các ngày có thi công. Chữ đỏ ở cột Tổng CN: thấp hơn nhân lực yêu cầu. Dòng nền xám: Chủ nhật. Thời tiết chỉ ghi ngày mưa, nghỉ hoặc chưa có nhật ký.`); r++;
+    note(ws, r, last, `Tổng CN = ${hc.join(" + ")} theo nhật ký từng ngày. Bình quân tính trên các ngày có thi công. Chữ đỏ ở cột Tổng CN: thấp hơn nhân lực yêu cầu. Dòng nền xám: Chủ nhật. Thời tiết và nhiệt độ theo nhật ký từng ngày (nhiệt độ app tự tra Open-Meteo khi lập nhật ký); ô nền xanh nhạt: ngày có mưa.`); r++;
     ws.pageSetup.printArea = `A1:${last}${r}`; ws.pageSetup.fitToHeight = 1;
 
     // ===== 3. Công tác thi công
