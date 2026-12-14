@@ -127,6 +127,9 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 .aibox{background:#e8eef5;border:1px solid #c9d5e2;border-radius:10px;padding:9px;margin-bottom:12px}
 .airow{display:flex;gap:6px;align-items:stretch}.airow .btn{padding:10px 4px;font-size:13px}
 .aisel{flex:none;border:1.5px solid var(--navy);border-radius:9px;padding:0 9px;font-size:13px;font-weight:700;color:var(--navy);background:#fff}
+.aisug{margin-top:8px;border:1.5px solid var(--navy);border-radius:10px;background:#fff;padding:10px}
+.aisug b{display:block;font-size:12px;color:var(--navy);margin-bottom:4px}.aisug p{font-size:14.5px;line-height:1.45;margin:0 0 9px}
+.aisug .warn{font-size:12px;color:var(--red);font-weight:600;margin:0 0 9px}
 .aist{font-size:12px;color:var(--gray);margin-top:7px;line-height:1.4}.aist.ok{color:var(--grn);font-weight:600}.aist.bad{color:var(--red);font-weight:600}
 textarea.inp{overflow:hidden}
 .inp.ai{background:#f2fbf5;border-color:#8fcca6}
@@ -257,7 +260,7 @@ textarea.inp{overflow:hidden}
   <div class="body">
     <div class="gban" id="fGoi" hidden></div>
     <div class="fld"><label>Ảnh hiện trạng (TRƯỚC)</label><div class="phs" id="fPhotos" style="padding:0"></div></div>
-    <div class="fld"><label>Mô tả tồn tại <i>*</i> <span style="font-weight:400;color:#6b7c90">(bấm micro để nói)</span></label><div style="position:relative"><textarea class="inp" id="fMoTa" style="padding-right:52px;min-height:76px" placeholder="Ghi cả vị trí. VD: Dầm cao độ +4.300 trục B, thép không đủ lớp bê tông bảo vệ"></textarea><button class="mic" id="fMic" aria-label="Nói"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div>
+    <div class="fld"><label>Mô tả tồn tại <i>*</i> <span style="font-weight:400;color:#6b7c90">(bấm micro để nói)</span></label><div style="position:relative"><textarea class="inp" id="fMoTa" style="padding-right:52px;min-height:76px" placeholder="Ghi cả vị trí. VD: Dầm cao độ +4.300 trục B, thép không đủ lớp bê tông bảo vệ"></textarea><button class="mic" id="fMic" aria-label="Nói"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div><div class="aisug" id="aiSug" hidden></div></div>
     <div class="fld"><label>Hạn xử lý <i>*</i></label><input class="inp" id="fHan" type="date"></div>
     <div class="aibox">
       <div class="airow"><button class="aisel" id="aiSel"></button><button class="btn p" id="aiGo">Phân tích bằng AI</button><button class="btn o" id="aiPaste">Dán kết quả</button></div>
@@ -385,7 +388,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.25 (14/12/2026)";
+const VER = "1.26 (14/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -1065,12 +1068,15 @@ QUY TẮC
  - Ví dụ: mô tả "Lỗ mở sàn trục 3 thiếu 1 thanh thép tăng cường". ĐÚNG: "Bổ sung thanh thép tăng cường còn thiếu tại lỗ mở theo bản vẽ thiết kế, báo giám sát kiểm tra lại." SAI: "Dừng đổ bê tông, tháo và lắp lại thép, buộc chặt, kê con kê đủ lớp bảo vệ…" (thêm việc mô tả không nói).
 7. trich_dan: số hiệu văn bản làm căn cứ, CHỈ lấy trong DANH MỤC bên dưới và CHỈ khi chắc chắn văn bản đó có quy định trực tiếp về nội dung tồn tại này. Chỉ ghi số hiệu (VD "TCVN 4453:1995"); KHÔNG ghi số điều, khoản, bảng; KHÔNG bịa trị số. Không chắc chắn thì để [].
 
+8. mo_ta: viết lại câu TỒN TẠI cho rõ, đúng chính tả, văn phong biên bản kiểm tra công trường (1 câu). GIỮ NGUYÊN mọi vị trí, trục, cao độ, kích thước, số liệu, ký hiệu. KHÔNG thêm ý, nguyên nhân, hậu quả, tiêu chuẩn hay chi tiết mà câu gốc không có.
+ - Ví dụ: "dầm trục B thép ko đủ da bảo vệ" viết thành "Cốt thép dầm trục B không đảm bảo chiều dày lớp bê tông bảo vệ."
+
 DANH MỤC ĐƯỢC PHÉP TRÍCH:
 ${tcList().map(x => "- " + x).join("\n")}
 
 NHẮC LẠI: chỉ trả về đúng một khối mã JSON như mẫu dưới (bắt đầu bằng \`\`\`json), giữ nguyên tên các khóa tiếng Anh không dấu, không tạo file, không giải thích.
 TRẢ VỀ ĐÚNG MẪU (một khối JSON):
-{"punch":1,"hang_muc":"","vi_tri":"","nhom":"","muc_do":"","don_vi":"","yeu_cau":"","trich_dan":[]}`;
+{"punch":1,"mo_ta":"","hang_muc":"","vi_tri":"","nhom":"","muc_do":"","don_vi":"","yeu_cau":"","trich_dan":[]}`;
 }
 function relaxParse(x) {
   try { return JSON.parse(x); } catch (e) {}
@@ -1079,7 +1085,7 @@ function relaxParse(x) {
   x = x.replace(/([{,]\s*)([a-z_]+)\s*:/gi, '$1"$2":').replace(/:\s*'([^']*)'/g, ': "$1"');
   return JSON.parse(x);
 }
-const LOOSE = [["hang_muc", /^(hang[ _]?muc|hạng mục)$/], ["vi_tri", /^(vi[ _]?tri|vị trí)$/], ["nhom", /^(nhom|nhóm|nhóm tồn tại|chuyên ngành)$/], ["muc_do", /^(muc[ _]?do|mức độ)$/], ["don_vi", /^(don[ _]?vi|đơn vị|đơn vị thực hiện)$/], ["yeu_cau", /^(yeu[ _]?cau|yêu cầu|yêu cầu xử lý|biện pháp khắc phục|yêu cầu khắc phục)$/], ["trich_dan", /^(trich[ _]?dan|trích dẫn|căn cứ|tiêu chuẩn)$/]];
+const LOOSE = [["mo_ta", /^(mo[ _]?ta|mô tả|mô tả tồn tại)$/], ["hang_muc", /^(hang[ _]?muc|hạng mục)$/], ["vi_tri", /^(vi[ _]?tri|vị trí)$/], ["nhom", /^(nhom|nhóm|nhóm tồn tại|chuyên ngành)$/], ["muc_do", /^(muc[ _]?do|mức độ)$/], ["don_vi", /^(don[ _]?vi|đơn vị|đơn vị thực hiện)$/], ["yeu_cau", /^(yeu[ _]?cau|yêu cầu|yêu cầu xử lý|biện pháp khắc phục|yêu cầu khắc phục)$/], ["trich_dan", /^(trich[ _]?dan|trích dẫn|căn cứ|tiêu chuẩn)$/]];
 function parseLoose(t) {
   // dự phòng khi AI (hay gặp ở ChatGPT) trả dạng "Mức độ: …" hoặc bảng thay vì JSON
   const o = {};
@@ -1143,12 +1149,31 @@ function applyAI(o) {
   if (yc) { yc = yc.replace(/[.;\s]+$/, "") + (cites.length ? " (" + cites.join("; ") + ")." : "."); set("fYC", yc); filled.push("yêu cầu xử lý"); }
   const nRaw = new Set(raw.map(x => normCode(String(x).replace(/\s*[,;]?\s*(điều|mục|khoản|bảng|phụ lục)\s+[\w.]+.*$/i, ""))).filter(Boolean)).size;
   const dropped = nRaw > cites.length ? " Đã bỏ " + (nRaw - cites.length) + " trích dẫn không có trong danh mục." : "";
-  aiState(filled.length ? "✓ AI đã điền: " + filled.join(", ") + "." + dropped + " Kiểm tra lại trước khi lưu." : "AI không trả đủ thông tin, anh điền tay giúp.", filled.length ? "ok" : "bad");
+  const coCau = aiSuggest(o.mo_ta);
+  aiState((filled.length ? "✓ AI đã điền: " + filled.join(", ") + "." + dropped + " Kiểm tra lại trước khi lưu." : "AI không trả đủ thông tin, anh điền tay giúp.") + (coCau ? AI_NHAC : ""), filled.length ? "ok" : "bad");
   AIP = null; return filled.length;
 }
+// câu mô tả AI viết lại: chỉ đề xuất, người dùng bấm mới thay
+const soTrong = t => (String(t).match(/\d+(?:[.,]\d+)?/g) || []).map(x => x.replace(",", "."));
+const AI_NHAC = " Có câu mô tả viết lại ở trên, anh chọn.";
+function aiSugHide() { const b = $("aiSug"), st = $("aiSt"); b.hidden = true; b.innerHTML = ""; if (st.textContent.includes(AI_NHAC)) st.textContent = st.textContent.replace(AI_NHAC, ""); }
+function aiSuggest(v) {
+  aiSugHide();
+  const cu = $("fMoTa").value.trim(), moi = String(v || "").replace(/\s+/g, " ").trim();
+  if (!moi || moi === cu) return false;
+  const a = soTrong(cu), b = soTrong(moi), mat = a.filter(x => !b.includes(x)), them = b.filter(x => !a.includes(x));
+  const canhBao = [mat.length ? "thiếu số " + mat.join(", ") : "", them.length ? "có thêm số " + them.join(", ") : ""].filter(Boolean).join("; ");
+  const box = $("aiSug"); box.hidden = false;
+  box.innerHTML = "<b>AI viết lại mô tả</b><p>" + esc(moi) + "</p>" + (canhBao ? '<div class="warn">⚠ Câu mới ' + esc(canhBao) + " so với câu anh ghi.</div>" : "") + '<div class="airow"><button class="btn o" id="aiKeep">Giữ câu cũ</button><button class="btn p" id="aiUse">Dùng câu này</button></div>';
+  $("aiUse").onclick = () => { const e = $("fMoTa"); e.value = moi; e.classList.add("ai"); e.classList.remove("bad"); grow(e); aiSugHide(); };
+  $("aiKeep").onclick = aiSugHide;
+  setTimeout(() => box.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
+  return true;
+}
+$("fMoTa").addEventListener("input", () => aiSugHide());
 let AIP = null; // đang chờ kết quả AI
 function aiState(t, cls) { const e = $("aiSt"); e.textContent = t; e.className = "aist" + (cls ? " " + cls : ""); }
-function aiReset() { AIP = null; $("aiSel").textContent = AIS[CFG.ai || "claude"][0] + " ▾"; aiState("Nhập mô tả rồi bấm Phân tích bằng AI: app mở " + AIS[CFG.ai || "claude"][0] + ", anh gửi, sao chép câu trả lời rồi quay lại app."); document.querySelectorAll("#sForm .inp.ai").forEach(e => e.classList.remove("ai")); }
+function aiReset() { AIP = null; aiSugHide(); $("aiSel").textContent = AIS[CFG.ai || "claude"][0] + " ▾"; aiState("Nhập mô tả rồi bấm Phân tích bằng AI: app mở " + AIS[CFG.ai || "claude"][0] + ", anh gửi, sao chép câu trả lời rồi quay lại app."); document.querySelectorAll("#sForm .inp.ai").forEach(e => e.classList.remove("ai")); }
 async function clipWrite(t) { if (Ai) return Ai.writeClip({ text: t }); return navigator.clipboard.writeText(t); }
 async function clipRead() { if (Ai) return (await Ai.readClip()).value || ""; return navigator.clipboard.readText(); }
 $("aiSel").onclick = () => sheet("Chọn AI phân tích", "App mở app AI trên máy; chưa cài thì mở bản web.", Object.keys(AIS).map(k => ["", AIS[k][0] + (k === CFG.ai ? "  ✓" : ""), () => { CFG.ai = k; saveCfg(); $("aiSel").textContent = AIS[k][0] + " ▾"; }]));
@@ -1241,7 +1266,7 @@ function voiceFix(t) {
 }
 $("fMic").onclick = async () => {
   const m = $("fMic"), ta = $("fMoTa");
-  const add = t => { t = String(t || "").trim(); if (!t) return; t = t.charAt(0).toUpperCase() + t.slice(1); ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + t; ta.classList.remove("bad"); grow(ta); };
+  const add = t => { t = String(t || "").trim(); if (!t) return; aiSugHide(); t = t.charAt(0).toUpperCase() + t.slice(1); ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + t; ta.classList.remove("bad"); grow(ta); };
   if (Ai) {
     m.classList.add("rec");
     try {

@@ -92,9 +92,9 @@ const addPhoto = (btn, color) => `
   const tAI = TOP(); check("Phân tích bằng AI: mở Claude (máy giả lập: bản web)", !tAI.includes(PKG), tAI);
   shot("02a-mo-ai");
   await backToApp();
-  check("Lời nhắc đã chép vào bộ nhớ tạm", await ev(`const r=await (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")).readClip(); return r.value.startsWith("Bạn là kỹ sư tư vấn giám sát") && r.value.includes("TCVN 4453:1995") && r.value.includes("Dầm cao độ +4.300")`));
+  check("Lời nhắc đã chép vào bộ nhớ tạm", await ev(`const r=await (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")).readClip(); return r.value.startsWith("Bạn là kỹ sư tư vấn giám sát") && r.value.includes("TCVN 4453:1995") && r.value.includes("Dầm cao độ +4.300") && r.value.includes('"mo_ta":""')`));
   // giả lập: người dùng sao chép câu trả lời của AI rồi quay lại app
-  const ANS = JSON.stringify('Kết quả:\n```json\n{"punch":1,"hang_muc":"HM08","vi_tri":"Dầm cao độ +4.300, trục B","nhom":"Kết cấu BTCT","muc_do":"Nghiêm trọng","don_vi":"Nhà thầu thi công","yeu_cau":"Kê con kê đủ chiều dày lớp bê tông bảo vệ, nghiệm thu lại cốt thép trước khi đổ bê tông (theo TCVN 4453:1995).","trich_dan":["TCVN 4453:1995 điều 4.5","TCVN 9999:2020"]}\n```');
+  const ANS = JSON.stringify('Kết quả:\n```json\n{"punch":1,"mo_ta":"Cốt thép dầm trục B tại cao độ +4.300 không đảm bảo chiều dày lớp bê tông bảo vệ.","hang_muc":"HM08","vi_tri":"Dầm cao độ +4.300, trục B","nhom":"Kết cấu BTCT","muc_do":"Nghiêm trọng","don_vi":"Nhà thầu thi công","yeu_cau":"Kê con kê đủ chiều dày lớp bê tông bảo vệ, nghiệm thu lại cốt thép trước khi đổ bê tông (theo TCVN 4453:1995).","trich_dan":["TCVN 4453:1995 điều 4.5","TCVN 9999:2020"]}\n```');
   await ev(`await (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")).writeClip({text:${ANS}}); return 1`);
   sh("adb shell input keyevent 3"); await sleep(2000); await backToApp(); await sleep(2000);
   const got = await ev(`return {hm:fHM.value,vt:fViTri.value,cn:fCN.value,dv:fDV.value,yc:fYC.value,md:document.querySelector("#fMD .on").dataset.v}`);
@@ -102,6 +102,11 @@ const addPhoto = (btn, color) => `
   check("Chỉ giữ trích dẫn trong danh mục, bỏ số điều", got && /\(TCVN 4453:1995\)\.$/.test(got.yc) && !/9999|điều/.test(got.yc), got && got.yc);
   check("Ô yêu cầu xử lý hiện đủ chữ, không bị cắt", await ev(`const e=document.getElementById("fYC"); return e.scrollHeight <= e.clientHeight + 3`));
   shot("02b-ai-da-dien");
+  const aiDx = await ev(`const b=document.getElementById("aiSug"); return {hien:!b.hidden, chu:b.innerText, mo:fMoTa.value}`);
+  check("AI viết lại mô tả: chỉ đề xuất, chưa tự thay câu đã ghi", aiDx && aiDx.hien && aiDx.chu.includes("không đảm bảo chiều dày") && !aiDx.chu.includes("⚠") && aiDx.mo === "Dầm cao độ +4.300 trục B, thép không đủ lớp bê tông bảo vệ", aiDx);
+  await ev(`document.getElementById("aiSug").scrollIntoView({block:"center"}); return 1`); await sleep(500); shot("02c-ai-viet-lai");
+  const aiDung = await ev(`document.getElementById("aiUse").click(); const r={mo:fMoTa.value, an:document.getElementById("aiSug").hidden, st:document.getElementById("aiSt").textContent}; fMoTa.value="Dầm cao độ +4.300 trục B, thép không đủ lớp bê tông bảo vệ"; return r`);
+  check("Bấm Dùng câu này: thay vào ô mô tả, ẩn khung", aiDung && aiDung.mo.startsWith("Cốt thép dầm trục B") && aiDung.an && !aiDung.st.includes("viết lại"), aiDung);
   shot("02-ghi-loi-moi");
   await ev(`document.getElementById("fSave").click(); return 1`); await sleep(1500);
   check("Lưu xong mở màn chi tiết", (await vis("sDetail")) === true && /^[A-ZĐ]{1,4}-001$/.test(await ev(`return document.getElementById("dCode").textContent`)));
