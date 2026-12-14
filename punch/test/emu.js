@@ -92,7 +92,7 @@ const addPhoto = (btn, color) => `
   const tAI = TOP(); check("Phân tích bằng AI: mở Claude (máy giả lập: bản web)", !tAI.includes(PKG), tAI);
   shot("02a-mo-ai");
   await backToApp();
-  check("Lời nhắc đã chép vào bộ nhớ tạm", await ev(`const r=await (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")).readClip(); return r.value.startsWith("Bạn là kỹ sư tư vấn giám sát") && r.value.includes("TCVN 4453:1995") && r.value.includes("Dầm cao độ +4.300") && r.value.includes('"mo_ta":""')`));
+  check("Lời nhắc đã chép vào bộ nhớ tạm", await ev(`const r=await (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")).readClip(); return r.value.startsWith("Bạn là kỹ sư tư vấn giám sát") && r.value.includes("TCVN 4453:1995") && r.value.includes("Dầm cao độ +4.300") && r.value.includes('"mo_ta":""') && r.value.includes("nghe nhầm thành chữ gần âm")`));
   // giả lập: người dùng sao chép câu trả lời của AI rồi quay lại app
   const ANS = JSON.stringify('Kết quả:\n```json\n{"punch":1,"mo_ta":"Cốt thép dầm trục B tại cao độ +4.300 không đảm bảo chiều dày lớp bê tông bảo vệ.","hang_muc":"HM08","vi_tri":"Dầm cao độ +4.300, trục B","nhom":"Kết cấu BTCT","muc_do":"Nghiêm trọng","don_vi":"Nhà thầu thi công","yeu_cau":"Kê con kê đủ chiều dày lớp bê tông bảo vệ, nghiệm thu lại cốt thép trước khi đổ bê tông (theo TCVN 4453:1995).","trich_dan":["TCVN 4453:1995 điều 4.5","TCVN 9999:2020"]}\n```');
   await ev(`await (Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai")).writeClip({text:${ANS}}); return 1`);
