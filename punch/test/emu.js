@@ -301,7 +301,7 @@ const addPhoto = (btn, color) => `
   check("Danh sách gộp cùng loạt thành một thẻ (3 vị trí)", /3 vị trí/.test(ser), ser);
   // 1.20: đầu trang một dòng phụ, thẻ gộp nền trắng có số lỗi theo trạng thái
   const ui = await ev(`return {sub: document.getElementById("lSub").textContent, tag: (document.querySelector(".serh .stags")||{}).textContent||"", bg: getComputedStyle(document.querySelector(".serh")).backgroundColor}`);
-  check("Đầu trang ghi đợt kiểm tra và hạng mục", /^Đợt kiểm tra .+ · /.test(ui.sub), ui);
+  check("Đầu trang ghi gói thầu, nhà thầu và đợt", /^Gói 1 · .+▾Đợt /.test(ui.sub), ui);
   check("Thẻ gộp nền trắng, có số lỗi mở ở góc", /3 mở/.test(ui.tag) && ui.bg === "rgba(0, 0, 0, 0)", ui);
   const tr = await ev(`SEL.clear(); PL.items.filter(i=>i.grp).forEach(i=>SEL.add(i.id)); GOP=true; const r=tblRows(selItems()); SEL.clear(); renderList(); return {n:r.length, code:r[0].code, vt:r[0].viTri}`);
   check("Biên bản gộp loạt thành 1 dòng", tr && tr.n === 1 && /3 vị trí/.test(tr.code), tr);
@@ -356,13 +356,24 @@ const addPhoto = (btn, color) => `
   const dr = await ev(`tab(0); const it=PL.items.find(i=>i.before&&i.before.length); if(!it) return {skip:1}; const id=it.before[0]; const b0=(await getPhoto(id)).size; drawPhoto(id); await new Promise(r=>setTimeout(r,1500)); const D=window.__drw; D.add({t:"o",x0:D.W*.3,y0:D.H*.3,x1:D.W*.6,y1:D.H*.6}); D.add({t:"a",x0:D.W*.9,y0:D.H*.9,x1:D.W*.62,y1:D.H*.62}); document.getElementById("dwOk").click(); await new Promise(r=>setTimeout(r,1500)); const b1=await getPhoto(id), o=await getPhoto("o_"+id); return {b0, b1: b1&&b1.size, o: o&&o.size}`);
   shot("11c-khoanh-anh");
   check("Khoanh lỗi trên ảnh: lưu ảnh mới, giữ ảnh gốc", dr && (dr.skip || (dr.b1 && dr.o === dr.b0 && dr.b1 !== dr.b0)), dr);
+  // 1.21: quản lý theo gói thầu — thêm gói và ghi lỗi qua giao diện, dữ liệu tách riêng
+  const g2 = await ev(`tab(0); await new Promise(r=>setTimeout(r,500)); const before=ITEMS.length; document.querySelector("#lSub [data-gpick]").click(); await new Promise(r=>setTimeout(r,600)); document.getElementById("gAdd").click(); await new Promise(r=>setTimeout(r,300)); document.getElementById("gTen").value="Gói 2"; document.getElementById("gNT").value="Nhà thầu B"; document.getElementById("gHM").value="HM10, HM11"; document.getElementById("gOk").click(); await new Promise(r=>setTimeout(r,1500)); return {before, n: ITEMS.length, pl: PLANS.length, next: nextCodeG("Kết cấu"), hm: document.getElementById("lHm").textContent, sub: document.getElementById("lSub").textContent}`);
+  shot("12a-goi-moi");
+  check("Thêm gói thầu: gói mới trống, không thấy lỗi và mặt bằng gói khác, mã từ 001", g2 && g2.before === 5 && g2.n === 0 && g2.pl === 0 && g2.next === "KC-001" && /HM10.*HM11/.test(g2.hm) && /Gói 2 · Nhà thầu B/.test(g2.sub), g2);
+  const g2i = await ev(`document.getElementById("btnNew").click(); await new Promise(r=>setTimeout(r,500)); const ban=document.getElementById("fGoi").textContent; document.getElementById("fHM").value="HM11"; document.getElementById("fMoTa").value="Lỗi thử của gói 2"; document.getElementById("fSave").click(); await new Promise(r=>setTimeout(r,1200)); const it=ITEMS[ITEMS.length-1]; back(); await new Promise(r=>setTimeout(r,500)); return {ban, n: ITEMS.length, hm: it && it.hm, goi: it && it.goi === CFG.cur && CFG.cur !== "g1"}`);
+  check("Ghi lỗi trong gói 2: báo đang ghi vào gói nào, lỗi thuộc đúng gói", g2i && /Gói 2 · Nhà thầu B/.test(g2i.ban) && g2i.n === 1 && g2i.hm === "HM11" && g2i.goi, g2i);
+  const gt = await ev(`tab(1); await new Promise(r=>setTimeout(r,1200)); return {rows: [...document.querySelectorAll("#sAll tr")].map(r=>r.innerText.replace(/\\s+/g," ")), hm: /theo hạng mục/i.test(document.getElementById("sBody").innerText)}`);
+  shot("12b-tong-hop-goi");
+  check("Tổng hợp: bảng tất cả gói thầu và bảng theo hạng mục", gt && gt.rows.length === 4 && /Tổng dự án/.test(gt.rows[3]) && gt.hm, gt);
+  const g1 = await ev(`document.querySelector('#sAll [data-goi="g1"]').click(); await new Promise(r=>setTimeout(r,1500)); tab(0); await new Promise(r=>setTimeout(r,500)); return {n: ITEMS.length, pl: PLANS.length, all: (await rawItems()).length, sub: document.getElementById("lSub").textContent}`);
+  check("Chạm dòng Gói 1: trở lại đủ 5 lỗi và mặt bằng của gói", g1 && g1.n === 5 && g1.pl === 1 && g1.all === 6 && /Gói 1 · /.test(g1.sub), g1);
   const jsErr = await ev(`return window.__errs`);
   check("Không có lỗi JavaScript trong suốt bài thử", Array.isArray(jsErr) && jsErr.length === 0, jsErr);
   // 6. Dữ liệu còn sau khi tắt app
   sh(`adb shell am force-stop ${PKG}`); await sleep(1000); await backToApp(); await sleep(4000);
   check("Kết nối lại sau khi mở lại app", await connect());
-  const keep = await ev(`return {n: PL.items.length, pl: PL.plans.length, pin: PL.items.filter(i=>i.pin).length}`);
-  check("Dữ liệu còn sau khi tắt mở app (5 lỗi, 1 mặt bằng, 3 ghim)", keep && keep.n === 5 && keep.pl === 1 && keep.pin === 3, keep);
+  const keep = await ev(`return {n: PL.items.length, pl: PL.plans.length, pin: PL.items.filter(i=>i.pin).length, goi: CFG.goiList.length, all: (await rawItems()).length}`);
+  check("Dữ liệu còn sau khi tắt mở app (gói 1: 5 lỗi, 1 mặt bằng, 3 ghim; 2 gói, 6 lỗi)", keep && keep.n === 5 && keep.pl === 1 && keep.pin === 3 && keep.goi === 2 && keep.all === 6, keep);
   // 7. Nút quay lại ở màn đầu đưa app xuống nền
   sh("adb shell input keyevent 4"); await sleep(1500);
   check("Quay lại ở màn đầu: app xuống nền", !TOP().includes(PKG), TOP());
