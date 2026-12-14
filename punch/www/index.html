@@ -198,6 +198,7 @@ textarea.inp{overflow:hidden}
 .gh::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:0;background:#c9a227}
 .gh.hold::after{width:100%;transition:width 2s linear}
 .sbb .dl{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.5px solid #c62828;color:#c62828;background:#fff;font-size:11.5px;padding:5px 2px}.sbb .dl svg{width:18px;height:18px}
+.prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 10px;border-bottom:1px solid #edf1f5}.prow:last-child{border-bottom:0}.prow:active{background:#f1f5f9}.prow>svg{width:22px;height:22px;flex:none;color:var(--navy)}.prow div{flex:1;min-width:0}.prow b{display:block;font-size:14px}.prow span{display:block;font-size:12px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prow i{font-style:normal;font-size:20px;color:var(--mute);flex:none}
 .note{font-size:12px;color:var(--mute);line-height:1.45;padding:2px 2px 10px}
 /* màn danh sách: bớt viền, thẻ trắng nổi nhẹ trên nền */
 #sList .st:not(.on),#sList .search,#sList .chip:not(.on){border-color:transparent}
@@ -297,11 +298,12 @@ textarea.inp{overflow:hidden}
   <nav class="nav" data-tab="1"></nav>
 </section>
 
-<!-- 5. Dự án -->
+<!-- 5. Dự án: danh mục các mục, chạm vào mục nào thì mở riêng mục đó -->
 <section class="scr" id="sProjS" hidden>
-  <div class="top hd"><div class="t"><h1>Gói thầu &amp; dự án</h1><p class="sub2" id="pSub"></p></div></div>
-  <div class="body">
-    <div class="sec" style="border-radius:6px;margin-bottom:10px">Gói thầu đang chọn</div>
+  <div class="top hd"><button class="ib" id="pBack" data-back aria-label="Quay lại" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="pTitle">Dự án</h1><p class="sub2" id="pSub"></p></div></div>
+  <div class="body" id="pBody">
+    <div id="pMenu"></div>
+    <div class="psec" data-sec="goi" hidden>
     <div class="g2">
     <div class="fld"><label>Tên gói (ngắn)</label><input class="inp" id="pTen"></div>
     <div class="fld"><label>Nhà thầu</label><input class="inp" id="pNT"></div>
@@ -309,18 +311,22 @@ textarea.inp{overflow:hidden}
     <div class="fld"><label>Các hạng mục (cách nhau dấu phẩy)</label><textarea class="inp" id="pHM"></textarea></div>
     <div class="fld"><label>Tên đầy đủ gói thầu (in trên biên bản)</label><textarea class="inp" id="pGoi"></textarea></div>
     <div class="fld"><label>Hợp đồng / Contract</label><input class="inp" id="pHD"></div>
+    <div class="fld"><label>Đơn vị thực hiện (cách nhau dấu phẩy)</label><textarea class="inp" id="pDV"></textarea></div>
+    <button class="btn o" id="pDelG" style="width:100%;margin:2px 0 14px;color:var(--red)">Xóa gói này</button>
+        </div>
+    <div class="psec" data-sec="bb" hidden>
     <div class="fld"><label>Kính gửi</label><input class="inp" id="pKG"></div>
     <div class="g2">
     <div class="fld"><label>Ký hiệu số văn bản</label><input class="inp" id="pSo"></div>
     <div class="fld"><label>Đợt kiểm tra</label><input class="inp" id="pDot"></div>
     </div>
     <div class="fld"><label>Khu vực / Area (để trống = theo hạng mục)</label><input class="inp" id="pKV"></div>
-    <div class="fld"><label>Đơn vị thực hiện (cách nhau dấu phẩy)</label><textarea class="inp" id="pDV"></textarea></div>
     <div class="fld"><label>Căn cứ / References</label><textarea class="inp" id="pCC"></textarea></div>
-    <div class="sec">Mặt bằng của gói này</div>
+    </div>
+    <div class="psec" data-sec="mb" hidden>
     <div class="box" style="padding:10px"><div id="pPlans"></div><button class="btn o" id="pPlanAdd" style="width:100%;margin-top:8px">+ Nạp file PDF mặt bằng</button></div>
-    <button class="btn o" id="pDelG" style="width:100%;margin:2px 0 14px;color:var(--red)">Xóa gói này</button>
-    <div class="sec" style="border-radius:6px;margin-bottom:10px">Dùng chung cho mọi gói</div>
+        </div>
+    <div class="psec" data-sec="chung" hidden>
     <div class="fld"><label>Dự án / Project</label><input class="inp" id="pCT"></div>
     <div class="fld"><label>Đơn vị lập biên bản</label><input class="inp" id="pDonVi"></div>
     <div class="g2">
@@ -328,12 +334,21 @@ textarea.inp{overflow:hidden}
     <div class="fld"><label>Người kiểm tra</label><input class="inp" id="pGS"></div>
     </div>
     <div class="fld"><label>Tên người kiểm tra ghi dưới chữ ký của</label><select class="inp" id="pGsKy"></select></div>
-    <input type="hidden" id="pBoPhan">
-    <div class="fld"><label>Nhóm tồn tại (cách nhau dấu phẩy)</label><textarea class="inp" id="pCN"></textarea></div>
     <div class="fld"><label>Chữ ký (3 bên, cách nhau dấu phẩy)</label><input class="inp" id="pKy"></div>
-    <div class="sec">Bong bóng chat nổi</div>
-    <div class="box"><div class="swr"><div class="tx"><b>Hiện trên các ứng dụng khác</b><span id="bubSt">Rời app (sang Claude, Zalo, Excel…) sẽ có bong bóng nổi, chạm để quay lại ngay.</span></div><button class="sw" id="bubSw" aria-label="Bật tắt bong bóng"></button></div>
-      <div class="bubdemo"><i style="background-image:url(logo.png);border:2px solid var(--navy);background-color:#fff"></i>Kéo bong bóng để di chuyển, kéo xuống đáy màn hình để ẩn.</div></div>
+    <input type="hidden" id="pBoPhan">
+    </div>
+    <div class="psec" data-sec="nhom" hidden>
+    <div class="fld"><label>Nhóm tồn tại (cách nhau dấu phẩy)</label><textarea class="inp" id="pCN"></textarea></div>
+    </div>
+  </div>
+  <div class="act" id="pAct" hidden><button class="btn p" id="pSave">Lưu thông tin</button></div>
+  <nav class="nav" data-tab="2"></nav>
+</section>
+
+<!-- 6. Cài đặt -->
+<section class="scr" id="sSetS" hidden>
+  <div class="top hd"><div class="t"><h1>Cài đặt</h1><p class="sub2">Sao lưu và bong bóng nổi trên máy này</p></div></div>
+  <div class="body">
     <div class="sec">Sao lưu dữ liệu</div>
     <div class="box" style="padding:10px">
       <p class="note">Gỡ app sẽ mất lỗi và ảnh trong app. Bản tự động nằm ở thư mục Documents/PunchList của máy; mất máy là mất cả, nên thỉnh thoảng bấm Sao lưu để gửi qua Zalo/Drive.</p>
@@ -341,10 +356,12 @@ textarea.inp{overflow:hidden}
       <p class="note" id="bakSend" style="margin-bottom:8px"></p>
       <div class="g2"><button class="btn o" id="pBackup">Sao lưu</button><button class="btn o" id="pRestore">Khôi phục</button></div>
     </div>
+    <div class="sec">Bong bóng chat nổi</div>
+    <div class="box"><div class="swr"><div class="tx"><b>Hiện trên các ứng dụng khác</b><span id="bubSt">Rời app (sang Claude, Zalo, Excel…) sẽ có bong bóng nổi, chạm để quay lại ngay.</span></div><button class="sw" id="bubSw" aria-label="Bật tắt bong bóng"></button></div>
+      <div class="bubdemo"><i style="background-image:url(logo.png);border:2px solid var(--navy);background-color:#fff"></i>Kéo bong bóng để di chuyển, kéo xuống đáy màn hình để ẩn.</div></div>
     <p class="note" id="pVer"></p>
   </div>
-  <div class="act"><button class="btn p" id="pSave">Lưu thông tin</button></div>
-  <nav class="nav" data-tab="2"></nav>
+  <nav class="nav" data-tab="3"></nav>
 </section>
 
 <input type="file" id="inCam" accept="image/*" capture="environment" hidden>
@@ -357,12 +374,15 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.23 (14/12/2026)";
+const VER = "1.24 (14/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
+  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5A1.5 1.5 0 014.5 5h5l2 2.5h8A1.5 1.5 0 0121 9v9.5a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18.5z"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3h.1a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8v.1a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>',
   cog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>',
   doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>',
@@ -517,6 +537,7 @@ function show(id, push) {
 }
 function back() {
   const ov = document.querySelector(".sheetbg,.viewer"); if (ov) { ov.remove(); return true; }
+  if (cur === "sProjS" && PSEC) { leaveSec(() => openSec("")); return true; }
   if (cur === "sList" && SEL.size) { clearSel(); return true; }
   if (!stack.length) return false;
   const p = stack.pop(); show(p, false);
@@ -527,13 +548,13 @@ window.nkBack = back;
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = back);
 function tab(i) {
   stack.length = 0;
-  [() => { show("sList", false); renderList(); }, () => { show("sSum", false); renderSum(); }, () => { show("sProjS", false); renderProj(); }][i]();
+  [() => { show("sList", false); renderList(); }, () => { show("sSum", false); renderSum(); }, () => { PSEC = ""; show("sProjS", false); renderProj(); }, () => { show("sSetS", false); renderSet(); }][i]();
 }
 document.querySelectorAll(".nav").forEach(n => {
   const on = +n.dataset.tab;
-  [["list", "Danh sách"], ["chart", "Tổng hợp"], ["cog", "Dự án"]].forEach((x, i) => {
+  [["list", "Danh sách"], ["chart", "Tổng hợp"], ["folder", "Dự án"], ["gear", "Cài đặt"]].forEach((x, i) => {
     const b = document.createElement("button"); if (i === on) b.className = "on";
-    b.innerHTML = IC[x[0]] + x[1]; b.onclick = () => { if (i !== on) tab(i); }; n.append(b);
+    b.innerHTML = IC[x[0]] + x[1]; b.onclick = () => { if (on === 2 && PSEC) leaveSec(() => i === 2 ? openSec("") : tab(i)); else if (i !== on) tab(i); }; n.append(b);
   });
 });
 
@@ -862,7 +883,7 @@ $("dMore").onclick = () => sheet(D.code, "", [["edit", "Sửa thông tin", () =>
 }, "#b42318"]]));
 
 // ---------- gói thầu: chọn, thêm, chuyển lỗi ----------
-const tabNow = () => cur === "sSum" ? 1 : cur === "sProjS" ? 2 : 0;
+const tabNow = () => cur === "sSum" ? 1 : cur === "sProjS" ? 2 : cur === "sSetS" ? 3 : 0;
 async function switchGoi(id) {
   const t = tabNow();
   saveCfg(); useG(id); saveCfg();
@@ -938,6 +959,41 @@ $("fCN").addEventListener("change", updCode);
 $("fHM").onchange = updCode;
 function grow(e) { if (!e || e.tagName !== "TEXTAREA") return; e.style.height = "auto"; e.style.height = (e.scrollHeight + 2) + "px"; }
 const growAll = () => document.querySelectorAll("#sForm textarea, #sProjS textarea").forEach(grow);
+// ---------- tab Dự án: mỗi mục một màn riêng ----------
+let PSEC = "";
+const PSECS = [["goi", "Thông tin gói thầu", "doc"], ["bb", "Thông tin trên biên bản", "edit"], ["mb", "Mặt bằng", "map"], ["chung", "Dự án và chữ ký", "cog"], ["nhom", "Nhóm tồn tại", "list"]];
+function secSub(k) {
+  if (k === "goi") return [CFG.nt || "Chưa ghi nhà thầu", CFG.hm.join(", ")].join(" · ");
+  if (k === "bb") return "Số " + (CFG.so || "—") + " · " + (CFG.dot || "—");
+  if (k === "mb") return PLANS.length ? PLANS.length + " bản vẽ: " + PLANS.map(p => p.name).join(", ") : "Chưa có bản vẽ";
+  if (k === "chung") return CFG.ct;
+  return CFG.cn.length + " nhóm: " + CFG.cn.join(", ");
+}
+function renderMenu() {
+  const row = ([k, t, ic]) => '<button class="prow" data-open="' + k + '">' + IC[ic] + "<div><b>" + t + "</b><span>" + esc(secSub(k)) + "</span></div><i>›</i></button>";
+  $("pMenu").innerHTML = '<div class="sec">Gói thầu đang chọn</div><div class="box">' + PSECS.slice(0, 3).map(row).join("") + '</div><div class="sec">Dùng chung cho mọi gói</div><div class="box">' + PSECS.slice(3).map(row).join("") + "</div>";
+}
+const secVals = () => [...document.querySelectorAll('#sProjS .psec[data-sec="' + PSEC + '"] .inp:not([data-pn])')].map(x => x.value).join("\u0001");
+let PSNAP = "";
+function openSec(k) {
+  PSEC = k; const m = PSECS.find(x => x[0] === k);
+  $("pMenu").hidden = !!k; $("pBack").hidden = !k; $("pAct").hidden = !k || k === "mb";
+  document.querySelectorAll("#sProjS .psec").forEach(d => d.hidden = d.dataset.sec !== k);
+  $("pTitle").textContent = m ? m[1] : "Dự án";
+  $("pSub").innerHTML = k === "chung" || k === "nhom" ? "<em>Dùng chung cho mọi gói</em>" : gPick();
+  if (k) { growAll(); PSNAP = secVals(); } else renderMenu();
+  $("pBody").scrollTop = 0;
+}
+// rời một mục khi đã sửa mà chưa lưu thì hỏi, để không mất chữ vừa gõ
+function leaveSec(go) {
+  if (!PSEC || PSEC === "mb" || secVals() === PSNAP) { go(); return; }
+  sheet("Chưa lưu thay đổi", "Bạn vừa sửa thông tin trong mục này.", [["", "Lưu", () => { $("pSave").onclick(); go(); }], ["", "Bỏ thay đổi", () => { renderProj(); PSNAP = secVals(); go(); }, "#b42318"]]);
+}
+$("pMenu").onclick = e => { const b = e.target.closest("[data-open]"); if (b) openSec(b.dataset.open); };
+function renderSet() {
+  bubApply(); renderBak();
+  rawItems().then(a => $("pVer").textContent = "Punch list " + VER + " · " + a.length + " tồn tại lưu trên máy (" + CFG.goiList.length + " gói)");
+}
 document.addEventListener("input", e => grow(e.target));
 function renderMD() { $("fMD").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === emd)); }
 $("fMD").onclick = e => { const b = e.target.closest("button"); if (b) { emd = b.dataset.v; renderMD(); } };
@@ -1841,20 +1897,19 @@ function gsCol() { const n = Math.min(3, CFG.ky.length); const v = CFG.gsKy === 
 function renderProj() {
   $("pGsKy").innerHTML = CFG.ky.slice(0, 3).map((k, i) => '<option value="' + i + '">' + esc(k) + "</option>").join("") + '<option value="-1">Không ghi tên dưới chữ ký</option>';
   $("pGsKy").value = String(gsCol());
-  bubApply();
   $("pDonVi").value = CFG.donVi; $("pBoPhan").value = CFG.boPhan; $("pCT").value = CFG.ct; $("pDD").value = CFG.dd; $("pDot").value = CFG.dot; $("pGS").value = CFG.gs;
   $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pSo").value = CFG.so; $("pKG").value = CFG.kg; $("pGoi").value = CFG.goi; $("pHD").value = CFG.hd; $("pKV").value = CFG.kv; $("pCC").value = CFG.cc; setTimeout(growAll, 0); $("pKy").value = CFG.ky.join(", ");
   renderPlansProj();
-  renderBak(); $("pTen").value = CFG.ten; $("pNT").value = CFG.nt; $("pSub").innerHTML = gPick();
+  $("pTen").value = CFG.ten; $("pNT").value = CFG.nt;
   $("pDelG").hidden = CFG.goiList.length < 2;
-  rawItems().then(a => $("pVer").textContent = "Punch list " + VER + " · " + a.length + " tồn tại lưu trên máy (" + CFG.goiList.length + " gói)");
+  openSec(PSEC);
 }
 const splitL = s => s.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
 $("pSave").onclick = () => {
   const n = { donVi: $("pDonVi").value.trim() || DEF.donVi, boPhan: $("pBoPhan").value.trim(), ct: $("pCT").value.trim() || DEF.ct, dd: $("pDD").value.trim() || DEF.dd, dot: $("pDot").value.trim() || DEF.dot, gs: $("pGS").value.trim(),
     hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: CFG.tp, so: $("pSo").value.trim(), kg: $("pKG").value.trim(), goi: $("pGoi").value.trim(), hd: $("pHD").value.trim(), kv: $("pKV").value.trim(), cc: $("pCC").value.trim(), ky: splitL($("pKy").value), ai: CFG.ai, bub: CFG.bub, gsKy: +$("pGsKy").value, ten: $("pTen").value.trim() || CFG.ten, nt: $("pNT").value.trim(), goiList: CFG.goiList, cur: CFG.cur };
   if (!n.hm.length) n.hm = DEF.hm.slice(); if (!n.cn.length) n.cn = DEF.cn.slice(); if (!n.dv.length) n.dv = DEF.dv.slice(); if (!n.ky.length) n.ky = DEF.ky.slice();
-  CFG = n; saveCfg(); bakSet({ dirty: Date.now() }); renderProj(); toast("Đã lưu thông tin");
+  CFG = n; saveCfg(); bakSet({ dirty: Date.now() }); PSEC = ""; renderProj(); toast("Đã lưu thông tin");
 };
 $("pDelG").onclick = async () => {
   const g = curG(), ni = (await allItems()).length, np = (await allPlans()).length;
@@ -1892,7 +1947,7 @@ let bakRun = null;
 async function autoBackup(force) {
   while (bakRun) await bakRun;
   bakRun = doBackup(force);
-  try { return await bakRun; } finally { bakRun = null; if (cur === "sProjS") renderBak(); }
+  try { return await bakRun; } finally { bakRun = null; if (cur === "sSetS") renderBak(); }
 }
 async function doBackup(force) {
   const i = bakInfo();
@@ -1991,7 +2046,7 @@ $("inBak").onchange = async e => {
       for (const p of d.plans || []) await addPlan(p, p.blob);
       for (const it of d.items) await addItem(it);
     }
-    ITEMS = await allItems(); await loadPlans(); renderProj(); toast("Đã khôi phục " + n.item + " tồn tại", 3500);
+    ITEMS = await allItems(); await loadPlans(); renderProj(); renderSet(); toast("Đã khôi phục " + n.item + " tồn tại", 3500);
   } catch (err) { toast("Lỗi: " + (err && err.message || err), 5000); }
 };
 
@@ -2475,7 +2530,7 @@ $("inPlan").onchange = async e => {
 bubApply();
 if (CFG.bub === undefined && Bubble) setTimeout(async () => {
   CFG.bub = false; saveCfg();
-  if (await confirmBox("Bật bong bóng chat nổi?", "Giống Zalo, Messenger: thoát app sẽ có bong bóng tròn nổi trên màn hình, chạm vào là quay lại Punch list ngay. Bật/tắt lại ở tab Dự án.", "Bật bong bóng", "#1d4971")) bubOn();
+  if (await confirmBox("Bật bong bóng chat nổi?", "Giống Zalo, Messenger: thoát app sẽ có bong bóng tròn nổi trên màn hình, chạm vào là quay lại Punch list ngay. Bật/tắt lại ở tab Cài đặt.", "Bật bong bóng", "#1d4971")) bubOn();
 }, 1200);
 window.PL = { writeNative, autoBackup, bakInfo, bakSet, voiceFix, planLoc, analyzeText, get plans() { return PLANS; },  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
 </script>

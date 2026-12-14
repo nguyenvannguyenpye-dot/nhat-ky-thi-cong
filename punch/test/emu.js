@@ -398,7 +398,12 @@ const addPhoto = (btn, color) => `
   check("Khôi phục từ file sao lưu trên máy: lỗi đã xóa trở lại, đủ mặt bằng và ghim", rs && rs.n1 === rs.n0 - 1 && rs.n2 === rs.n0 && rs.pl === 1 && rs.pin === 3, rs);
   const wr = await ev(`${FSX} const b=new Blob([new Uint8Array(2500000).map((_,i)=>i%251)]); await PL.writeNative("thu.bin", b, "CACHE"); const st=await F.stat({path:"thu.bin", directory:"CACHE"}); const s=atob((await F.readFile({path:"thu.bin", directory:"CACHE"})).data); let ok=s.length===b.size; for(let i=0;ok&&i<s.length;i+=4999) ok=s.charCodeAt(i)===i%251; return {size:st.size, ok}`);
   check("Ghi file lớn theo từng phần đúng từng byte", wr && wr.size === 2500000 && wr.ok, wr);
-  await ev(`tab(2); await new Promise(r=>setTimeout(r,800)); document.getElementById("bakSw").scrollIntoView({block:"center"}); return 1`); await sleep(800);
+  const da = await ev(`tab(2); await new Promise(r=>setTimeout(r,800)); return {muc: document.querySelectorAll("#pMenu .prow").length, tab: [...document.querySelectorAll("#sProjS .nav button")].map(b=>b.textContent).join()}`);
+  shot("13-du-an");
+  check("Tab Dự án: đủ 5 mục riêng, có tab Cài đặt", da && da.muc === 5 && da.tab === "Danh sách,Tổng hợp,Dự án,Cài đặt", da);
+  const sua = await ev(`document.querySelector('[data-open="bb"]').click(); await new Promise(r=>setTimeout(r,400)); const cu=CFG.dot; document.getElementById("pDot").value="Đợt thử"; window.nkBack(); await new Promise(r=>setTimeout(r,400)); const hoi=(document.querySelector(".sheet h3")||{}).textContent; [...document.querySelectorAll(".sheet .mi")].find(x=>x.textContent==="Bỏ thay đổi").click(); await new Promise(r=>setTimeout(r,400)); return {hoi, giu: CFG.dot===cu, menu: !document.getElementById("pMenu").hidden}`);
+  check("Sửa trong một mục rồi quay lại: hỏi lưu, bỏ thì giữ giá trị cũ", sua && /Chưa lưu/.test(sua.hoi) && sua.giu && sua.menu, sua);
+  await ev(`tab(3); await new Promise(r=>setTimeout(r,800)); return 1`); await sleep(800);
   shot("14-sao-luu");
   await ev(`document.getElementById("pBackup").click(); return 1`); await sleep(4000);
   const tShare = TOP(); shot("14b-gui-sao-luu");
@@ -409,7 +414,7 @@ const addPhoto = (btn, color) => `
   // 9. Thay bản vẽ giữ ghim
   const ghim = `PL.items.filter(i=>i.pin).sort((a,b)=>a.code.localeCompare(b.code)).map(i=>PL.planLoc(PL.plans.find(p=>p.id===i.pin.plan),i.pin.x,i.pin.y))`;
   const g0 = await ev(`return {loc:${ghim}, x:PL.items.filter(i=>i.pin).map(i=>i.pin.x)}`);
-  await ev(`tab(2); await new Promise(r=>setTimeout(r,800)); const b=document.querySelector("#pPlans [data-prep]"); b.scrollIntoView({block:"center"}); b.click(); return 1`); await sleep(3000);
+  await ev(`tab(2); await new Promise(r=>setTimeout(r,800)); document.querySelector('[data-open="mb"]').click(); await new Promise(r=>setTimeout(r,500)); const b=document.querySelector("#pPlans [data-prep]"); b.scrollIntoView({block:"center"}); b.click(); return 1`); await sleep(3000);
   const tPick = TOP();
   check("Chọn file bản vẽ: bong bóng không che trình chọn file", !tPick.includes(PKG) && !overlay(), tPick);
   sh("adb shell input keyevent 4"); await sleep(2000);
