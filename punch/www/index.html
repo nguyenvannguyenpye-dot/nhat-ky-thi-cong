@@ -205,7 +205,9 @@ textarea.inp{overflow:hidden}
 .top .sub2{display:flex;align-items:center;gap:8px;opacity:1;margin-top:5px}.top .sub2 em{font-style:normal;flex:none;opacity:.82;font-size:12px}
 .gpick{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;color:#fff;background:rgba(255,255,255,.17);border-radius:999px;padding:4px 11px;font-size:12.5px}
 .gpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gpick i{font-style:normal;flex:none}
-.chips[hidden]{display:none}.chips.hmr{margin-top:-4px}.hmr .chip{border-radius:7px;padding:5px 10px}.hmr .chip u{text-decoration:none;font-size:11px;opacity:.65;margin-left:2px}
+.frow{display:flex;align-items:center;gap:6px;margin-bottom:10px}.frow .chips{flex:1;min-width:0;margin-bottom:0}
+#sList .chip.hmb{display:flex;align-items:center;gap:4px;max-width:40%;border-radius:8px;border-color:var(--navy);color:var(--navy);font-weight:700}#sList .chip.hmb.on{color:#fff}#sList .chip.hmb[hidden]{display:none}
+.hmb svg{width:13px;height:13px;flex:none}.hmb span{overflow:hidden;text-overflow:ellipsis}
 .gp{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.3px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .gp.on{border-color:var(--navy);background:#f0f6fc;box-shadow:0 0 0 1px var(--navy) inset}.gp>div:first-child{flex:1;min-width:0}
 .gp b{display:block;font-size:14.5px;color:var(--navy)}.gp span{display:block;font-size:13px;font-weight:600}.gp small{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -223,8 +225,7 @@ textarea.inp{overflow:hidden}
     <div class="stats" id="lStats"></div>
     <div class="flt" id="lFlt" hidden></div>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Tìm mã lỗi, vị trí, mô tả…" autocomplete="off"><button class="mapb" id="btnPlan" aria-label="Mặt bằng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Mặt bằng</button></div>
-    <div class="chips" id="lChips"></div>
-    <div class="chips hmr" id="lHm"></div>
+    <div class="frow"><button class="chip hmb" id="lHm"></button><div class="chips" id="lChips"></div></div>
     <div class="lbar" id="lBar"><span id="lCnt"></span><button id="btnFold"></button><button id="btnSel"><span class="rd3">✓</span><span id="btnSelT">Chọn tất cả</span></button></div>
     <div id="lItems"></div>
     <div id="lPad" style="height:130px"></div>
@@ -354,7 +355,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.21 (14/12/2026)";
+const VER = "1.22 (14/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -648,8 +649,10 @@ async function renderList() {
   $("lStats").innerHTML = [["n", "all", c.all, "Tổng"], ["r", "mo", c.mo, "Mở"], ["a", "dasua", c.dasua, "Chờ NT"], ["g", "nghiemthu", c.nghiemthu, "Đã NT"]]
     .map(x => '<button class="st ' + x[0] + (F.st === x[1] ? " on" : "") + '" data-st="' + x[1] + '"><b>' + x[2] + "</b><span>" + x[3] + "</span></button>").join("");
   const chips = [["st", "all", "Tất cả"], ["st", "mo", "Mở"], ["st", "dasua", "Chờ nghiệm thu"], ["st", "nghiemthu", "Đã nghiệm thu"], ["st", "late", "Quá hạn (" + c.late + ")"]];
-  $("lHm").hidden = CFG.hm.length < 2;
-  $("lHm").innerHTML = [["all", "Mọi hạng mục", c.all]].concat(CFG.hm.map(h => [h, h, ITEMS.filter(i => i.hm === h).length])).map(x => '<button class="chip' + (F.hm === x[0] ? " on" : "") + '" data-k="hm" data-v="' + esc(x[0]) + '">' + esc(x[1]) + " <u>" + x[2] + "</u></button>").join("");
+  if (F.hm !== "all" && !CFG.hm.includes(F.hm) && !ITEMS.some(i => i.hm === F.hm)) F.hm = "all";
+  $("lHm").hidden = CFG.hm.length < 2 && F.hm === "all";
+  $("lHm").className = "chip hmb" + (F.hm !== "all" ? " on" : "");
+  $("lHm").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><span>' + esc(F.hm === "all" ? "Hạng mục" : F.hm) + "</span>▾";
   $("lFlt").hidden = !(F.cn || F.dv);
   $("lFlt").innerHTML = (F.st !== "all" ? "<b>" + ({ mo: "Mở", dasua: "Chờ nghiệm thu", nghiemthu: "Đã nghiệm thu", late: "Quá hạn" })[F.st] + "</b> · " : "") + (F.cn ? "Nhóm: <b>" + esc(F.cn) + "</b>" : "") + (F.cn && F.dv ? " · " : "") + (F.dv ? "Nhà thầu: <b>" + esc(F.dv) + "</b>" : "") + '<button id="lFltX" aria-label="Bỏ lọc">✕ Bỏ lọc</button>';
   $("lChips").innerHTML = chips.map(x => '<button class="chip' + (F[x[0]] === x[1] ? " on" : "") + '" data-k="' + x[0] + '" data-v="' + esc(x[1]) + '">' + esc(x[2]) + "</button>").join("");
@@ -723,7 +726,8 @@ $("selDel").onclick = async () => {
 $("exPdf").onclick = () => doExport("pdf");
 $("lFlt").onclick = e => { if (e.target.closest("#lFltX")) { F.cn = ""; F.dv = ""; F.st = "all"; renderList(); } };
 $("lStats").onclick = e => { const b = e.target.closest("[data-st]"); if (b) { F.st = b.dataset.st; renderList(); } };
-$("lChips").onclick = $("lHm").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { F[b.dataset.k] = b.dataset.v; renderList(); } };
+$("lHm").onclick = () => pickHm();
+$("lChips").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { F[b.dataset.k] = b.dataset.v; renderList(); } };
 $("q").oninput = e => { F.q = e.target.value; renderList(); };
 $("lItems").onclick = e => {
   const g = e.target.closest("[data-g]");
@@ -900,6 +904,11 @@ async function doMove(it, g) {
   await putItem(it); ITEMS = ITEMS.filter(x => x.id !== it.id); SEL.delete(it.id); D = null; back(); toast("Đã chuyển sang " + g.ten + ", mã mới " + it.code, 3500);
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-gpick]")) pickGoi(); });
+function pickHm() {
+  const bg = mkSheet("<h3>Lọc theo hạng mục</h3>" + ["all"].concat(CFG.hm).map(h => { const c = counts(h === "all" ? ITEMS : ITEMS.filter(i => i.hm === h));
+    return '<button class="gp' + (F.hm === h ? " on" : "") + '" data-v="' + esc(h) + '"><div><b>' + esc(h === "all" ? "Tất cả hạng mục" : h) + '</b></div><div class="gpn"><em>' + c.mo + " mở</em><small>" + c.all + " lỗi</small></div></button>"; }).join(""));
+  bg.querySelectorAll(".gp").forEach(b => b.onclick = () => { bg.remove(); F.hm = b.dataset.v; renderList(); });
+}
 
 // ---------- form ----------
 let E = null, ephotos = [], emd = "Trung bình";
