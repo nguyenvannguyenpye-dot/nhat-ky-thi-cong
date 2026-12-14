@@ -205,8 +205,7 @@ textarea.inp{overflow:hidden}
 .top .sub2{display:flex;align-items:center;gap:8px;opacity:1;margin-top:5px}.top .sub2 em{font-style:normal;flex:none;opacity:.82;font-size:12px}
 .gpick{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;color:#fff;background:rgba(255,255,255,.17);border-radius:999px;padding:4px 11px;font-size:12.5px}
 .gpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gpick i{font-style:normal;flex:none}
-.frow{display:flex;align-items:center;gap:6px;margin-bottom:10px}.frow .chips{flex:1;min-width:0;margin-bottom:0}
-#sList .chip.hmb{display:flex;align-items:center;gap:4px;max-width:40%;border-radius:8px;border-color:var(--navy);color:var(--navy);font-weight:700}#sList .chip.hmb.on{color:#fff}#sList .chip.hmb[hidden]{display:none}
+#sList .chip.hmb{display:flex;align-items:center;gap:4px;width:fit-content;max-width:100%;margin:-3px 0 10px;border-radius:8px;border-color:var(--navy);color:var(--navy);font-weight:700}#sList .chip.hmb.on{color:#fff}#sList .chip.hmb[hidden]{display:none}
 .hmb svg{width:13px;height:13px;flex:none}.hmb span{overflow:hidden;text-overflow:ellipsis}
 .gp{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.3px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .gp.on{border-color:var(--navy);background:#f0f6fc;box-shadow:0 0 0 1px var(--navy) inset}.gp>div:first-child{flex:1;min-width:0}
@@ -225,7 +224,8 @@ textarea.inp{overflow:hidden}
     <div class="stats" id="lStats"></div>
     <div class="flt" id="lFlt" hidden></div>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Tìm mã lỗi, vị trí, mô tả…" autocomplete="off"><button class="mapb" id="btnPlan" aria-label="Mặt bằng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Mặt bằng</button></div>
-    <div class="frow"><button class="chip hmb" id="lHm"></button><div class="chips" id="lChips"></div></div>
+    <div class="chips" id="lChips"></div>
+    <button class="chip hmb" id="lHm"></button>
     <div class="lbar" id="lBar"><span id="lCnt"></span><button id="btnFold"></button><button id="btnSel"><span class="rd3">✓</span><span id="btnSelT">Chọn tất cả</span></button></div>
     <div id="lItems"></div>
     <div id="lPad" style="height:130px"></div>
