@@ -316,6 +316,27 @@ const addPhoto = (btn, color) => `
   shot("11a-doi-ghim");
   check("Giữ ghim rồi kéo (chạm thật): hỏi Lưu vị trí mới", /Lưu vị trí mới/.test(dcard || ""), dcard);
   await ev(`const x=document.getElementById("plDx"); if(x) x.click(); return 1`);
+  // 1.18: chạm thật nút lọc giữa thanh sau khi có thông báo, nút Vừa màn hình, vẽ đám mây
+  await ev(`toast("Thông báo thử dài để kiểm tra không che nút lọc ở giữa thanh phía trên"); return 1`); await sleep(3200);
+  const tapDev = async sel => { const q = await ev(`const r=document.querySelector('${sel}').getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]`); sh(`adb shell input tap ${Math.round(q[0] * gr.dpr)} ${Math.round(q[1] * gr.dpr + offY)}`); await sleep(700); };
+  await tapDev('[data-pst="dasua"]');
+  const f1 = await ev(`return PF.st`);
+  await tapDev('[data-pst="all"]');
+  check("Chạm thật nút Chờ NT sau khi có thông báo", f1 === "dasua", f1);
+  await ev(`PV.s*=3; applyPV(); return 1`); await sleep(300);
+  await tapDev("#plFit");
+  const z = await ev(`return document.getElementById("plZ").textContent`);
+  check("Chạm thật nút Vừa màn hình đưa về 100%", z === "100%", z);
+  await tapDev("#plCloudB");
+  const q0 = await pscr(150, 595 - 400), q1 = await pscr(280, 595 - 330);
+  const X0 = Math.round(q0[0] * gr.dpr), Y0 = Math.round(q0[1] * gr.dpr + offY), X1 = Math.round(q1[0] * gr.dpr), Y1 = Math.round(q1[1] * gr.dpr + offY);
+  sh(`adb shell input motionevent DOWN ${X0} ${Y0}`); await sleep(150);
+  for (let k = 1; k <= 6; k++) { sh(`adb shell input motionevent MOVE ${Math.round(X0 + (X1 - X0) * k / 6)} ${Math.round(Y0 + (Y1 - Y0) * k / 6)}`); await sleep(60); }
+  sh(`adb shell input motionevent UP ${X1} ${Y1}`); await sleep(800);
+  const cc = await ev(`return {card: document.getElementById("plCard").innerText, cl: !!(PV.pin && PV.pin.cloud), svg: document.querySelectorAll("#plPins .cld").length}`);
+  shot("11d-dam-may");
+  check("Vẽ đám mây bằng chạm thật: có vùng khoanh và vị trí tự điền", cc && cc.cl && cc.svg >= 1 && /Ghi lỗi cho vùng này/.test(cc.card), cc);
+  await ev(`const x=document.getElementById("plX"); if(x) x.click(); return 1`);
   sh("adb shell input keyevent 4"); await sleep(800);
   const sm = await ev(`tab(1); await new Promise(r=>setTimeout(r,500)); const t=document.querySelector("#sBody .today"), o=document.querySelector("#sBody .otk"); return {t: t?t.innerText:"", o: o?o.innerText:"", pc: document.querySelectorAll("#sBody td.pc").length}`);
   shot("11b-tong-hop");
