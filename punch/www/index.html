@@ -337,8 +337,6 @@ textarea.inp{overflow:hidden}
     <div class="fld"><label>Địa điểm (dòng ngày tháng)</label><input class="inp" id="pDD"></div>
     <div class="fld"><label>Người kiểm tra</label><input class="inp" id="pGS"></div>
     </div>
-    <div class="fld"><label>Người kiểm tra ký ở cột</label><select class="inp" id="pGsKy"></select></div>
-    <div class="fld"><label>Chữ ký (3 bên, cách nhau dấu phẩy)</label><input class="inp" id="pKy"></div>
     <div class="fld"><label>Chữ ký tay của người kiểm tra</label>
       <button type="button" class="sigbox" id="sigBox"></button>
       <div class="g2"><button type="button" class="btn o" id="sigDraw">Ký tay</button><button type="button" class="btn o" id="sigPick">Chọn ảnh chữ ký</button></div>
@@ -346,7 +344,9 @@ textarea.inp{overflow:hidden}
       <button type="button" class="sigdel" id="sigDel">Xóa chữ ký</button></div>
     </div>
     <input type="file" id="inSig" accept="image/*" hidden>
-    <input type="hidden" id="pBoPhan">
+    <div class="fld"><label>Người kiểm tra ký ở cột</label><select class="inp" id="pGsKy"></select></div>
+    <div class="fld"><label>Chữ ký (3 bên, cách nhau dấu phẩy)</label><input class="inp" id="pKy"></div>
+        <input type="hidden" id="pBoPhan">
     </div>
     <div class="psec" data-sec="nhom" hidden>
     <div class="fld"><label>Nhóm tồn tại (cách nhau dấu phẩy)</label><textarea class="inp" id="pCN"></textarea></div>
@@ -1949,28 +1949,126 @@ function signPad() {
   bg.querySelector("#sigNo").onclick = () => bg.remove();
   bg.querySelector("#sigOk").onclick = () => { const u = trimSig(c); if (!u) { toast("Chưa có nét ký"); return; } bg.remove(); setSig(u); toast("Đã lưu chữ ký"); };
 }
-// ảnh chụp chữ ký trên giấy: bỏ nền giấy (kể cả bóng đổ), chỉ giữ nét mực
+// ---------- ảnh chụp chữ ký trên giấy: bỏ nền, chỉ giữ nét ký ----------
+// lọc lớn nhất / nhỏ nhất trên cửa sổ (2r+1), một chiều, thời gian không phụ thuộc r
+function slide(a, out, len, lines, step, jump, r, pick) {
+  const k = 2 * r + 1, p = new Uint8Array(len), q = new Uint8Array(len);
+  for (let l = 0; l < lines; l++) {
+    const o = l * jump;
+    for (let i = 0; i < len; i++) { const v = a[o + i * step]; p[i] = i % k ? pick(p[i - 1], v) : v; }
+    for (let i = len - 1; i >= 0; i--) { const v = a[o + i * step]; q[i] = i === len - 1 || (i + 1) % k === 0 ? v : pick(q[i + 1], v); }
+    for (let i = 0; i < len; i++) out[o + i * step] = pick(q[Math.max(0, i - r)], p[Math.min(len - 1, i + r)]);
+  }
+}
+function slide2(a, w, h, r, pick) { const t = new Uint8Array(a.length), o = new Uint8Array(a.length); slide(a, t, w, h, 1, w, r, pick); slide(t, o, h, w, w, 1, r, pick); return o; }
+// tìm nét ký trong một vùng ảnh: độ đậm hơn nền giấy ngay quanh đó, rồi lọc bỏ vệt không phải chữ ký
+function findInk(src, sx, sy, sw, sh, side) {
+  const k = Math.min(1, side / Math.max(sw, sh)), W = Math.max(1, Math.round(sw * k)), H = Math.max(1, Math.round(sh * k)), N = W * H;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
+  const im = g.getImageData(0, 0, W, H), d = im.data, lum = new Uint8Array(N);
+  for (let i = 0; i < N; i++) lum[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+  // nền = ảnh đã xóa các nét mảnh (giữ nguyên bóng đổ và mép bàn)
+  const r = Math.max(10, Math.round(Math.max(W, H) / 55)), back = slide2(slide2(lum, W, H, r, Math.max), W, H, r, Math.min);
+  const dk = new Uint8Array(N), hist = new Array(256).fill(0); let cnt = 0;
+  for (let i = 0; i < N; i++) { const v = Math.max(0, back[i] - lum[i]); dk[i] = v; if (v > 22) { hist[v]++; cnt++; } }
+  if (cnt < 40) return null;
+  let peak = 255, acc = 0; while (peak > 22 && (acc += hist[peak]) < cnt * 0.04) peak--;
+  const th = Math.max(24, peak * 0.58); // nét bút đậm hơn hẳn dòng kẻ, hạt nhiễu
+  const lab = new Int32Array(N), stack = new Int32Array(N), comps = [];
+  for (let s0 = 0; s0 < N; s0++) {
+    if (lab[s0] || dk[s0] <= th) continue;
+    const id = comps.length + 1, m = { id, n: 0, x0: W, y0: H, x1: 0, y1: 0 }; let top = 0; stack[top++] = s0; lab[s0] = id;
+    while (top) {
+      const i = stack[--top], x = i % W, y = (i / W) | 0; m.n++;
+      if (x < m.x0) m.x0 = x; if (x > m.x1) m.x1 = x; if (y < m.y0) m.y0 = y; if (y > m.y1) m.y1 = y;
+      for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const X = x + u, Y = y + v, j = Y * W + X; if (X >= 0 && Y >= 0 && X < W && Y < H && !lab[j] && dk[j] > th) { lab[j] = id; stack[top++] = j; } }
+    }
+    comps.push(m);
+  }
+  const cw = m => m.x1 - m.x0 + 1, ch = m => m.y1 - m.y0 + 1;
+  // bỏ hạt li ti và đường kẻ dài, mảnh
+  let list = comps.filter(m => m.n >= Math.max(14, N * 0.00002) && !(ch(m) <= 7 && cw(m) > W * 0.6) && !(cw(m) <= 7 && ch(m) > H * 0.6));
+  const edge = m => m.x0 <= 1 || m.y0 <= 1 || m.x1 >= W - 2 || m.y1 >= H - 2, total = list.reduce((t, m) => t + m.n, 0);
+  const inner = list.filter(m => !edge(m));
+  if (inner.some(m => m.n > total * 0.2)) list = inner; // có nét ở giữa ảnh thì vệt sát mép là mép giấy, bàn
+  if (!list.length) return null;
+  // chữ ký = cụm quanh nét lớn nhất (kể cả dấu chấm, gạch chân gần đó)
+  const size = m => Math.hypot(cw(m), ch(m));
+  list.sort((p, q) => size(q) - size(p));
+  // dòng chấm để ký: nhiều chấm nhỏ thẳng hàng ngang thì bỏ
+  const tiny = list.filter(m => size(m) < size(list[0]) * 0.028 && m.n > cw(m) * ch(m) * 0.55), row = new Set(); // chỉ chấm đặc, rất nhỏ; không đụng tới chữ cái
+  tiny.forEach(a => { const same = tiny.filter(b => Math.abs(a.y0 + a.y1 - b.y0 - b.y1) <= Math.max(6, H * 0.012)); if (same.length >= 6) same.forEach(b => row.add(b)); });
+  list = list.filter(m => !row.has(m));
+  const main = list[0], keep = [main], box = { x0: main.x0, y0: main.y0, x1: main.x1, y1: main.y1 }, gap = Math.max(14, size(main) * 0.09);
+  let rest = list.slice(1), grew = true;
+  while (grew) {
+    grew = false;
+    rest = rest.filter(m => {
+      const dx = Math.max(box.x0 - m.x1, m.x0 - box.x1, 0), dy = Math.max(box.y0 - m.y1, m.y0 - box.y1, 0);
+      if (Math.hypot(dx, dy) > gap) return true;
+      keep.push(m); box.x0 = Math.min(box.x0, m.x0); box.y0 = Math.min(box.y0, m.y0); box.x1 = Math.max(box.x1, m.x1); box.y1 = Math.max(box.y1, m.y1); grew = true; return false;
+    });
+  }
+  const ids = new Set(keep.map(m => m.id)), area = keep.reduce((t, m) => t + m.n, 0);
+  if (size(main) < 40 || area > N * 0.25) return null;
+  return { c, g, im, dk, lab, ids, th, W, H, box, k };
+}
 async function sigFromImage(file) {
-  const bmp = await createImageBitmap(file), k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  const g = c.getContext("2d"); g.drawImage(bmp, 0, 0, c.width, c.height);
-  const small = document.createElement("canvas"); small.width = Math.max(1, c.width >> 5); small.height = Math.max(1, c.height >> 5); small.getContext("2d").drawImage(c, 0, 0, small.width, small.height);
-  const back = document.createElement("canvas"); back.width = c.width; back.height = c.height; back.getContext("2d").drawImage(small, 0, 0, c.width, c.height);
-  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, b = back.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-  const lum = (a, i) => 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2];
-  let ink = 0;
-  for (let i = 0; i < d.length; i += 4) { const al = Math.max(0, Math.min(1, (lum(b, i) - lum(d, i) - 22) / 45)); d[i + 3] = Math.round(255 * al); if (al > 0.3) { ink++; d[i] *= 0.75; d[i + 1] *= 0.75; d[i + 2] *= 0.75; } }
-  bmp.close();
-  if (ink > d.length / 4 * 0.3) return "";
-  g.putImageData(im, 0, 0);
-  return trimSig(c);
+  const bmp = await createImageBitmap(file);
+  try {
+    let f = findInk(bmp, 0, 0, bmp.width, bmp.height, 1200); if (!f) return "";
+    // cắt riêng vùng có chữ ký từ ảnh gốc rồi tách lại cho nét
+    const pad = Math.max(f.box.x1 - f.box.x0, f.box.y1 - f.box.y0) * 0.08 + 10;
+    const sx = Math.max(0, (f.box.x0 - pad) / f.k), sy = Math.max(0, (f.box.y0 - pad) / f.k);
+    const sw = Math.min(bmp.width - sx, (f.box.x1 - f.box.x0 + 2 * pad) / f.k), sh = Math.min(bmp.height - sy, (f.box.y1 - f.box.y0 + 2 * pad) / f.k);
+    f = findInk(bmp, sx, sy, sw, sh, 900) || f;
+    const { c, g, im, dk, lab, ids, th, W, H } = f, d = im.data;
+    // giữ nét đã chọn và viền mờ sát nét, còn lại trong suốt
+    const near = new Uint8Array(W * H); for (let i = 0; i < near.length; i++) if (ids.has(lab[i])) near[i] = 1;
+    const soft = slide2(near, W, H, 2, Math.max);
+    for (let i = 0; i < near.length; i++) {
+      const al = soft[i] ? Math.max(0, Math.min(1, (dk[i] - th * 0.55) / (th * 0.7))) : 0;
+      d[i * 4] *= 0.78; d[i * 4 + 1] *= 0.78; d[i * 4 + 2] *= 0.82; d[i * 4 + 3] = Math.round(255 * al);
+    }
+    g.putImageData(im, 0, 0);
+    return trimSig(c);
+  } finally { bmp.close(); }
+}
+// cho xem kết quả trước khi gắn vào biên bản; còn dính chữ / vệt thừa thì kéo tay khoanh giữ đúng chữ ký
+async function sigConfirm(url) {
+  const [iw, ih] = await imgSize(url), img = new Image(); img.src = url; await img.decode();
+  const bg = mkSheet('<h3>Chữ ký đã tách nền</h3><div class="sub">Phần này sẽ gắn vào ô người kiểm tra. Nếu còn dính chữ hay vệt thừa, kéo tay khoanh quanh chữ ký.</div><canvas class="sigpad" id="sigPv" aria-label="Chữ ký đã tách"></canvas><div class="g2"><button class="btn o" id="sigAgain">Chọn ảnh khác</button><button class="btn p" id="sigUse">Dùng chữ ký này</button></div><button class="btn o" id="sigNo2" style="width:100%;margin-top:8px">Hủy</button>');
+  bg.onclick = null;
+  const c = bg.querySelector("#sigPv"), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr;
+  const g = c.getContext("2d"), k = Math.min((c.width - 24 * dpr) / iw, (c.height - 24 * dpr) / ih), x = (c.width - iw * k) / 2, y = (c.height - ih * k) / 2;
+  let box = null, from = null;
+  const paint = () => {
+    g.clearRect(0, 0, c.width, c.height); g.drawImage(img, x, y, iw * k, ih * k);
+    if (box) { g.fillStyle = "rgba(30,41,59,.28)"; const p = new Path2D(); p.rect(0, 0, c.width, c.height); p.rect(box[0], box[1], box[2], box[3]); g.fill(p, "evenodd"); g.setLineDash([7 * dpr, 5 * dpr]); g.lineWidth = 1.5 * dpr; g.strokeStyle = "#1d4971"; g.strokeRect(box[0], box[1], box[2], box[3]); g.setLineDash([]); }
+  };
+  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+  c.onpointerdown = e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x_) {} from = at(e); box = null; paint(); };
+  c.onpointermove = e => { if (!from) return; const q = at(e); box = [Math.min(from[0], q[0]), Math.min(from[1], q[1]), Math.abs(q[0] - from[0]), Math.abs(q[1] - from[1])]; paint(); };
+  c.onpointerup = c.onpointercancel = () => { from = null; if (box && (box[2] < 24 * dpr || box[3] < 12 * dpr)) { box = null; paint(); } };
+  paint();
+  bg.querySelector("#sigAgain").onclick = () => { bg.remove(); $("sigPick").click(); };
+  bg.querySelector("#sigNo2").onclick = () => bg.remove();
+  bg.querySelector("#sigUse").onclick = () => {
+    let out = url;
+    if (box) { const o = document.createElement("canvas"); o.width = iw; o.height = ih; const q = o.getContext("2d"); q.save(); q.beginPath(); q.rect((box[0] - x) / k, (box[1] - y) / k, box[2] / k, box[3] / k); q.clip(); q.drawImage(img, 0, 0); q.restore(); out = trimSig(o); }
+    if (!out) { toast("Vùng khoanh chưa có nét ký"); return; }
+    bg.remove(); setSig(out); toast("Đã gắn chữ ký");
+  };
 }
 $("sigDraw").onclick = () => signPad();
 $("sigBox").onclick = () => signPad();
 $("sigPick").onclick = () => { $("inSig").value = ""; $("inSig").click(); };
 $("inSig").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const u = await sigFromImage(f); if (!u) { toast("Không tách được nét ký. Chụp chữ ký trên giấy trắng, đủ sáng.", 4500); return; } setSig(u); toast("Đã lấy chữ ký từ ảnh"); }
+  toast("Đang tách nền…", 6000);
+  try { const u = await sigFromImage(f); document.querySelectorAll(".toast").forEach(t => t.remove()); if (!u) { toast("Không tách được nét ký. Chụp gần chữ ký trên giấy trắng, đủ sáng.", 4500); return; } sigConfirm(u); }
   catch (x) { toast("Không đọc được ảnh", 3500); }
 };
 $("sigSw").onclick = () => { CFG.sigOn = CFG.sigOn === false; saveCfg(); renderSig(); };

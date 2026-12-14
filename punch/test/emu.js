@@ -414,6 +414,15 @@ const addPhoto = (btn, color) => `
   check("Ký tay bằng cách vuốt trên màn hình: lưu được chữ ký", sg && sg.png && sg.luu && sg.w > 150 && sg.h > 50, sg);
   const sb = await ev(`const a=PL.items.slice(0,2); const p1=(await buildPdf(a)).size, x1=(await PL.buildXlsx(a)).size; CFG.sigOn=false; const p0=(await buildPdf(a)).size, x0=(await PL.buildXlsx(a)).size; CFG.sigOn=true; return {pdf:p1-p0, excel:x1-x0}`);
   check("Biên bản PDF và Excel có kèm ảnh chữ ký, tắt thì không", sb && sb.pdf > 1500 && sb.excel > 1500, sb);
+  // ảnh chụp chữ ký trên giấy kẻ dòng, nền bóng đổ: app tự tách nền rồi gắn
+  const ta = await ev(`const c=document.createElement("canvas"); c.width=1600; c.height=1200; const g=c.getContext("2d"); const gr=g.createLinearGradient(0,0,1600,1200); gr.addColorStop(0,"#ebe8e1"); gr.addColorStop(1,"#a7a49d"); g.fillStyle=gr; g.fillRect(0,0,1600,1200);
+    g.strokeStyle="rgba(80,130,200,.45)"; g.lineWidth=3; for(let y=90;y<1200;y+=85){g.beginPath(); g.moveTo(0,y); g.lineTo(1600,y); g.stroke()}
+    g.strokeStyle="#1b2f7a"; g.lineWidth=10; g.lineCap="round"; g.beginPath(); g.moveTo(450,620); g.bezierCurveTo(540,380,650,380,620,580); g.bezierCurveTo(600,770,750,410,830,540); g.bezierCurveTo(900,660,950,490,1030,550); g.lineTo(1150,480); g.stroke();
+    const bl=await new Promise(res=>c.toBlob(res,"image/jpeg",0.88)); const cu=CFG.sig; const dt=new DataTransfer(); dt.items.add(new File([bl],"ky.jpg",{type:"image/jpeg"})); const inp=document.getElementById("inSig"); const t0=Date.now(); inp.files=dt.files; inp.dispatchEvent(new Event("change"));
+    for(let k=0;k<80 && !document.getElementById("sigPv");k++) await new Promise(r=>setTimeout(r,250)); const ms=Date.now()-t0; await new Promise(r=>setTimeout(r,800)); return {co: !!document.getElementById("sigPv"), chua: CFG.sig===cu, ms}`);
+  shot("13d-tach-nen");
+  const tb = await ev(`const cu=CFG.sig; document.getElementById("sigUse").click(); await new Promise(r=>setTimeout(r,800)); const d=await imgSize(CFG.sig); return {moi: CFG.sig!==cu, w:d[0], h:d[1]}`);
+  check("Nạp ảnh chữ ký: tự tách nền, cho xem rồi mới gắn", ta && ta.co && ta.chua && tb && tb.moi && tb.w > 300 && tb.w / tb.h > 1.6 && tb.w / tb.h < 3.4, { ta, tb });
   await ev(`document.getElementById("sigPick").click(); return 1`); await sleep(3000);
   const tSig = TOP();
   check("Chọn ảnh chữ ký mở trình chọn ảnh, bong bóng không che", !tSig.includes(PKG) && !overlay(), tSig);
