@@ -114,7 +114,7 @@ public class BubbleService extends Service {
 
     @SuppressLint("ClickableViewAccessibility")
     void show() {
-        if (bubble != null || !BubblePlugin.canDraw(this)) return;
+        if (bubble != null || MainActivity.picking || !BubblePlugin.canDraw(this)) return;
         try {
             wm = (WindowManager) getSystemService(WINDOW_SERVICE);
             final DisplayMetrics dm = getResources().getDisplayMetrics();

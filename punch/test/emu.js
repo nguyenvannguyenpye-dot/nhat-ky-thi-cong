@@ -38,6 +38,8 @@ function ev(expr) {
   });
 }
 const TOP = () => sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1`);
+// cửa sổ nổi của app (không phải màn hình app) = bong bóng đang hiện
+const overlay = () => /Window\{\w+ u0 vn\.baixep\.punchlist\}/.test(sh("adb shell dumpsys window windows"));
 const backToApp = async () => { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000); };
 const vis = id => ev(`return !document.getElementById("${id}").hidden`);
 // ảnh thử: vẽ canvas rồi đưa vào ô chọn ảnh của app
@@ -67,6 +69,7 @@ const addPhoto = (btn, color) => `
   const svc = sh(`adb shell dumpsys activity services ${PKG}`);
   shot("00-bong-bong-noi");
   check("Thoát app: bong bóng nổi hiện (dịch vụ nền chạy)", svc.includes("BubbleService") && !TOP().includes(PKG), svc.slice(0, 200));
+  check("Thoát app: thấy cửa sổ bong bóng trên màn hình", overlay());
   const wsz = sh("adb shell wm size").match(/(\d+)x(\d+)/) || [0, 1080, 2400], dns = +((sh("adb shell wm density").match(/(\d+)\s*$/) || [0, 420])[1]) / 160;
   sh(`adb shell input tap ${+wsz[1] - Math.round(37 * dns)} ${Math.round(+wsz[2] / 3 + 29 * dns)}`); await sleep(3000);
   check("Chạm bong bóng quay lại app", TOP().includes(PKG), TOP());
@@ -134,9 +137,13 @@ const addPhoto = (btn, color) => `
   await sleep(4000); const tCam = TOP();
   check("Chụp ảnh mở app máy ảnh", !tCam.includes(PKG) && /camera/i.test(tCam), tCam);
   shot("06-may-anh");
+  check("Đang chụp ảnh: bong bóng không che màn máy ảnh", !overlay());
   sh("adb shell input keyevent 4"); await sleep(2500);
   if (!TOP().includes(PKG)) await backToApp();
   check("Hủy chụp quay lại app không lỗi", TOP().includes(PKG) && (await connect()) && (await vis("sForm")) === true);
+  sh("adb shell input keyevent 3"); await sleep(3000);
+  check("Sau khi chụp, thoát app thì bong bóng hiện lại", overlay());
+  await backToApp(); await connect();
   sh("adb shell input keyevent 4"); await sleep(1200);
   // 4b. Giọng nói
   await ev(`document.getElementById("btnNew").click(); await new Promise(r=>setTimeout(r,500)); window.PL_SPEECH=null; document.getElementById("fMic").click(); return 1`);
@@ -379,6 +386,71 @@ const addPhoto = (btn, color) => `
   // 7. Nút quay lại ở màn đầu đưa app xuống nền
   sh("adb shell input keyevent 4"); await sleep(1500);
   check("Quay lại ở màn đầu: app xuống nền", !TOP().includes(PKG), TOP());
+  // 8. 1.23: sao lưu tự động ghi file thật, khôi phục lại từ đúng file đó
+  await backToApp(); await connect();
+  const FSX = `const F=Capacitor.Plugins.Filesystem;`;
+  const bk = await ev(`PL.bakSet({files:[]}); const ok=await PL.autoBackup(true); const i=PL.bakInfo(); return {ok, err:i.err, name:(i.files||[]).slice(-1)[0]}`);
+  const lsBk = sh("adb shell ls -l /sdcard/Documents/PunchList/");
+  check("Sao lưu tự động: file nằm ở Documents/PunchList, không còn file tạm", bk && bk.ok && bk.name && lsBk.includes(bk.name) && !/\.tmp/.test(lsBk), { bk, lsBk });
+  const feed = (id, name, type) => `const dt=new DataTransfer(); dt.items.add(new File([data],"${name}",{type:"${type}"})); const inp=document.getElementById("${id}"); inp.files=dt.files; inp.dispatchEvent(new Event("change")); for(let k=0;k<60 && !document.querySelector(".sheet h3");k++) await new Promise(r=>setTimeout(r,250));`;
+  const rs = await ev(`${FSX} const data=(await F.readFile({path:"PunchList/"+PL.bakInfo().files.slice(-1)[0], directory:"DOCUMENTS", encoding:"utf8"})).data; const n0=(await rawItems()).length; await delItem(PL.items[0].id); const n1=(await rawItems()).length; ${feed("inBak", "bk.json", "application/json")}
+    const hoi=document.querySelector(".sheet").innerText; [...document.querySelectorAll(".sheet .mi")].find(x=>x.textContent==="Khôi phục").click(); await new Promise(r=>setTimeout(r,4000)); return {n0, n1, n2:(await rawItems()).length, pl:PL.plans.length, pin:PL.items.filter(i=>i.pin).length, hoi}`);
+  check("Khôi phục từ file sao lưu trên máy: lỗi đã xóa trở lại, đủ mặt bằng và ghim", rs && rs.n1 === rs.n0 - 1 && rs.n2 === rs.n0 && rs.pl === 1 && rs.pin === 3, rs);
+  const wr = await ev(`${FSX} const b=new Blob([new Uint8Array(2500000).map((_,i)=>i%251)]); await PL.writeNative("thu.bin", b, "CACHE"); const st=await F.stat({path:"thu.bin", directory:"CACHE"}); const s=atob((await F.readFile({path:"thu.bin", directory:"CACHE"})).data); let ok=s.length===b.size; for(let i=0;ok&&i<s.length;i+=4999) ok=s.charCodeAt(i)===i%251; return {size:st.size, ok}`);
+  check("Ghi file lớn theo từng phần đúng từng byte", wr && wr.size === 2500000 && wr.ok, wr);
+  await ev(`tab(2); await new Promise(r=>setTimeout(r,800)); document.getElementById("bakSw").scrollIntoView({block:"center"}); return 1`); await sleep(800);
+  shot("14-sao-luu");
+  await ev(`document.getElementById("pBackup").click(); return 1`); await sleep(4000);
+  const tShare = TOP(); shot("14b-gui-sao-luu");
+  check("Bấm Sao lưu mở bảng chia sẻ file", !tShare.includes(PKG), tShare);
+  sh("adb shell input keyevent 4"); await sleep(2000);
+  if (!TOP().includes(PKG)) await backToApp();
+  await connect();
+  // 9. Thay bản vẽ giữ ghim
+  const ghim = `PL.items.filter(i=>i.pin).sort((a,b)=>a.code.localeCompare(b.code)).map(i=>PL.planLoc(PL.plans.find(p=>p.id===i.pin.plan),i.pin.x,i.pin.y))`;
+  const g0 = await ev(`return {loc:${ghim}, x:PL.items.filter(i=>i.pin).map(i=>i.pin.x)}`);
+  await ev(`tab(2); await new Promise(r=>setTimeout(r,800)); const b=document.querySelector("#pPlans [data-prep]"); b.scrollIntoView({block:"center"}); b.click(); return 1`); await sleep(3000);
+  const tPick = TOP();
+  check("Chọn file bản vẽ: bong bóng không che trình chọn file", !tPick.includes(PKG) && !overlay(), tPick);
+  sh("adb shell input keyevent 4"); await sleep(2000);
+  if (!TOP().includes(PKG)) await backToApp();
+  await connect();
+  const th = await ev(`const d=new window.jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"a4"}); d.setLineWidth(0.6); const tx=x=>x*0.85+60, ty=y=>y*0.85+35;
+    Object.entries({A:120,B:320,C:520}).forEach(([n,x])=>{d.line(tx(x),ty(90),tx(x),ty(510)); d.setFontSize(14); d.text(n,tx(x),ty(80),{align:"center"}); d.text(n,tx(x),ty(530),{align:"center"});});
+    Object.entries({"1":120,"2":300,"3":480}).forEach(([n,y])=>{d.line(tx(90),ty(y),tx(560),ty(y)); d.setFontSize(14); d.text(n,tx(70),ty(y+5),{align:"center"}); d.text(n,tx(580),ty(y+5),{align:"center"});});
+    d.setFontSize(6); d.text("DX2(30x60)",tx(395),ty(297)); d.text("DX1(30x60)",tx(195),ty(117));
+    const data=d.output("blob"); ${feed("inPlan", "mat-bang-moi.pdf", "application/pdf")}
+    const hoi=document.querySelector(".sheet").innerText; return {hoi}`);
+  shot("15-thay-ban-ve");
+  const th2 = await ev(`[...document.querySelectorAll(".sheet .mi")].find(x=>x.textContent==="Thay bản vẽ").click(); await new Promise(r=>setTimeout(r,3000)); return {loc:${ghim}, x:PL.items.filter(i=>i.pin).map(i=>i.pin.x), pl:PL.plans.length, f:PL.plans[0].file}`);
+  check("Thay bản vẽ (dời và co lại): ghim đi theo lưới trục, vị trí giữ nguyên", th && /Khớp theo 6 trục/.test(th.hoi) && th2 && th2.pl === 1 && th2.f === "mat-bang-moi.pdf" && JSON.stringify(th2.loc) === JSON.stringify(g0.loc) && JSON.stringify(th2.x) !== JSON.stringify(g0.x), { hoi: th && th.hoi, truoc: g0, sau: th2 });
+  // 10. Thử tải: 150 lỗi, 300 ảnh khác nhau
+  const pid0 = sh(`adb shell pidof ${PKG}`);
+  await ev(`tab(0); const c=document.createElement("canvas"); c.width=1600; c.height=1200; const g=c.getContext("2d"); window.__pool=[]; let r=7; const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+    for(let n=0;n<3;n++){ g.fillStyle="hsl("+n*110+",35%,50%)"; g.fillRect(0,0,1600,1200); for(let i=0;i<2500;i++){ g.strokeStyle="rgb("+(rnd()*255|0)+","+(rnd()*255|0)+","+(rnd()*255|0)+")"; g.lineWidth=1+rnd()*5; g.beginPath(); const x=rnd()*1600,y=rnd()*1200; g.moveTo(x,y); g.lineTo(x+rnd()*120-60,y+rnd()*120-60); g.stroke(); }
+      __pool.push(await new Promise(res=>c.toBlob(res,"image/jpeg",0.85))); }
+    window.__uniq=(bl,t)=>new Blob([bl.slice(0,2), new Uint8Array([255,254,0,t.length+2]), t, bl.slice(2)],{type:"image/jpeg"}); return __pool.map(b=>b.size)`);
+  for (let from = 0; from < 150; from += 25) await ev(`for(let k=${from};k<${from + 25};k++){ await putPhoto("tb"+k,__uniq(__pool[k%3],"tb"+k)); await putPhoto("ta"+k,__uniq(__pool[(k+1)%3],"ta"+k));
+      await putItem({id:"t"+k,code:"TT-"+String(k+1).padStart(3,"0"),hm:"HM08",cn:"Khác",mucDo:"Nhẹ",moTa:"Thử tải "+(k+1),viTri:"Tầng 2",yeuCau:"",dv:"Nhà thầu thi công",han:"2026-12-30",status:"nghiemthu",before:["tb"+k],after:["ta"+k],created:100+k,dot:"Đợt 1",hist:[]}); } return 1`);
+  const big = await ev(`ITEMS=await allItems(); renderList(); document.querySelectorAll("#sList .gck").length; await new Promise(r=>setTimeout(r,2000)); return {n:ITEMS.length}`);
+  check("Thử tải: nạp 150 lỗi, 300 ảnh, danh sách vẫn chạy", big && big.n >= 155 && sh(`adb shell pidof ${PKG}`) === pid0, big);
+  const chay = async (code, sec) => {
+    await ev(`window.__st=null; (async()=>{ try { const t=Date.now(); const r=await (async()=>{ ${code} })(); window.__st=Object.assign({giay:Math.round((Date.now()-t)/1000)}, r); } catch(e) { window.__st={err:String(e && e.message || e)}; } })(); return 1`);
+    for (let k = 0; k < sec / 3; k++) { await sleep(3000); const st = await ev(`return window.__st`); if (st && !st.error) return st; }
+    return { err: "quá giờ" };
+  };
+  const xp = await chay(`X.photos=true; X.plans=false; const bl=await buildPdf(ITEMS); const f={name:"thu-tai.pdf",blob:bl,kind:"pdf",type:"application/pdf"}; X.last=f; await openPreview(f, ITEMS); await new Promise(r=>setTimeout(r,4000));
+    await PL.writeNative(f.name, bl, "CACHE"); const st=await Capacitor.Plugins.Filesystem.stat({path:f.name, directory:"CACHE"}); return {mb:+(bl.size/1e6).toFixed(1), ghi:st.size===bl.size, trang:document.querySelectorAll("#pvBody .pvp").length, ve:document.querySelectorAll("#pvBody canvas").length}`, 300);
+  shot("16-xem-truoc-nhieu-anh");
+  check("Thử tải: biên bản PDF 300 ảnh lập, xem trước và ghi file được, app không văng", xp && !xp.err && xp.ghi && xp.trang > 60 && xp.ve >= 1 && xp.ve <= 8 && sh(`adb shell pidof ${PKG}`) === pid0, xp);
+  const xb = await chay(`PL.bakSet({files:[]}); const ok=await PL.autoBackup(true); const i=PL.bakInfo(); const st=await Capacitor.Plugins.Filesystem.stat({path:"PunchList/"+i.files.slice(-1)[0], directory:"DOCUMENTS"}); return {ok, mb:Math.round(st.size/1e6), loi:i.err}`, 240);
+  check("Thử tải: sao lưu 300 ảnh xong, app không văng", xb && xb.ok && xb.mb > 40 && sh(`adb shell pidof ${PKG}`) === pid0, xb);
+  const jsErr2 = await ev(`return window.__errs`);
+  check("Không có lỗi JavaScript ở phần thử 1.23", Array.isArray(jsErr2) && jsErr2.length === 0, jsErr2);
+  // 11. Gỡ app: bản sao lưu trong Documents vẫn còn
+  sh(`adb uninstall ${PKG}`); await sleep(3000);
+  const ls2 = sh("adb shell ls /sdcard/Documents/PunchList/");
+  check("Gỡ app rồi file sao lưu trong Documents/PunchList vẫn còn", /PunchList_tu-dong_.*\.json/.test(ls2), ls2);
   fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results, null, 1));
   process.exit(0);
 })().catch(e => { console.log("FAIL lỗi bài thử " + e.stack); results.push({ name: "crash", ok: false }); fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results)); process.exit(0); });

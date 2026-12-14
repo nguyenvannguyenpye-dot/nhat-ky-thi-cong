@@ -168,7 +168,7 @@ textarea.inp{overflow:hidden}
 .plload{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;background:rgba(40,48,58,.55)}
 .plcard{background:#fff;padding:12px 14px calc(12px + var(--sab,0px));border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.18)}.plcard .plk{font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;display:flex;gap:8px;align-items:center}
 .plcard .plt{font-size:16px;font-weight:700;color:var(--ink,#1d2b3a);margin:4px 0 4px;line-height:1.35}.plcard .pls{font-size:12.5px;color:var(--mute);margin-bottom:4px}.plcard .plb{display:flex;gap:8px;margin-top:8px}.plcard .plb .btn{flex:1}
-.plrow{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #edf1f5}.plrow .pli{flex:1;min-width:0}.plrow .pli span{display:block;font-size:11.5px;color:var(--mute);margin-top:4px}.ib2{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);color:#b42318;font-size:18px;flex:none;margin-top:4px;background:#fff}.pnote{font-size:12.5px;color:var(--mute)}
+.plrow{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #edf1f5}.plrow .pli{flex:1;min-width:0}.plrow .pli span{display:block;font-size:11.5px;color:var(--mute);margin-top:4px}.plrow .prep{width:auto;padding:0 9px;font-size:11.5px;font-weight:700;color:var(--navy);white-space:nowrap}.ib2{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);color:#b42318;font-size:18px;flex:none;margin-top:4px;background:#fff}.pnote{font-size:12.5px;color:var(--mute)}
 .mic.rec{background:var(--red);animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(180,35,24,.2)}}
 .top.hd{padding:12px 14px 13px;align-items:center;border-bottom:3px solid #c9a227}
 .top.hd .ov{font-size:10.5px;letter-spacing:1.2px;font-weight:700;opacity:.72;text-transform:uppercase;margin:0 0 2px}
@@ -336,7 +336,9 @@ textarea.inp{overflow:hidden}
       <div class="bubdemo"><i style="background-image:url(logo.png);border:2px solid var(--navy);background-color:#fff"></i>Kéo bong bóng để di chuyển, kéo xuống đáy màn hình để ẩn.</div></div>
     <div class="sec">Sao lưu dữ liệu</div>
     <div class="box" style="padding:10px">
-      <p class="note">Gỡ app sẽ mất toàn bộ danh sách lỗi và ảnh. Nên sao lưu định kỳ (gửi file qua Zalo/Drive), khi cần thì khôi phục lại.</p>
+      <p class="note">Gỡ app sẽ mất lỗi và ảnh trong app. Bản tự động nằm ở thư mục Documents/PunchList của máy; mất máy là mất cả, nên thỉnh thoảng bấm Sao lưu để gửi qua Zalo/Drive.</p>
+      <div class="swr" style="padding:8px 0"><div class="tx"><b>Tự động sao lưu</b><span id="bakAuto"></span></div><button class="sw" id="bakSw" aria-label="Bật tắt tự động sao lưu"></button></div>
+      <p class="note" id="bakSend" style="margin-bottom:8px"></p>
       <div class="g2"><button class="btn o" id="pBackup">Sao lưu</button><button class="btn o" id="pRestore">Khôi phục</button></div>
     </div>
     <p class="note" id="pVer"></p>
@@ -355,7 +357,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.22 (14/12/2026)";
+const VER = "1.23 (14/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -441,7 +443,9 @@ function openDB() {
     r.onerror = () => rej(r.error);
   });
 }
-const tx = (st, mode, fn) => new Promise((res, rej) => { const t = db.transaction(st, mode); const o = fn(t.objectStore(st)); t.oncomplete = () => res(o && o.result); t.onerror = () => rej(t.error); });
+const tx = (st, mode, fn) => new Promise((res, rej) => { const t = db.transaction(st, mode); const o = fn(t.objectStore(st)); t.oncomplete = () => { if (mode === "readwrite") bakSet({ dirty: Date.now() }); res(o && o.result); }; t.onerror = () => rej(t.error); });
+function bakInfo() { try { return JSON.parse(localStorage.getItem("pl-bak") || "{}"); } catch (e) { return {}; } }
+function bakSet(o) { localStorage.setItem("pl-bak", JSON.stringify(Object.assign(bakInfo(), o))); }
 const putItem = it => { if (!it.goi) it.goi = CFG.cur; return tx("items", "readwrite", s => s.put(it)); };
 const delItem = id => tx("items", "readwrite", s => s.delete(id));
 const rawItems = () => tx("items", "readonly", s => s.getAll());
@@ -1197,6 +1201,18 @@ async function loadFonts() {
   FONTS = { n: await get("LiberationSerif-Regular.ttf"), b: await get("LiberationSerif-Bold.ttf"), i: await get("LiberationSerif-Italic.ttf") };
   return FONTS;
 }
+// biên bản nhiều ảnh thì thu nhỏ ảnh nhúng, để file gọn và máy không tràn bộ nhớ
+const manyPhotos = arr => arr.reduce((t, i) => t + (i.before && i.before[0] ? 1 : 0) + (i.after && i.after[0] ? 1 : 0), 0) > 60;
+async function exPhoto(id, many) {
+  const blob = await getPhoto(id); if (!blob) return null;
+  let bmp; try { bmp = await createImageBitmap(blob); } catch (e) { return { blob, w: 4, h: 3 }; }
+  const w = bmp.width, h = bmp.height, k = Math.min(1, 1000 / Math.max(w, h));
+  if (!many || (k === 1 && blob.size < 150e3)) { bmp.close(); return { blob, w, h }; }
+  const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+  const small = await new Promise(res => c.toBlob(res, "image/jpeg", 0.72)); c.width = c.height = 0;
+  return { blob: small && small.size < blob.size ? small : blob, w, h };
+}
 async function buildPdf(arr) {
   const HD = bbHead(arr);
   const F = await loadFonts();
@@ -1302,11 +1318,10 @@ async function buildPdf(arr) {
         const fx = x0 + 4 + n * (FW + GAP), id = ids && ids[0];
         doc.setFillColor(242, 244, 247); doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.rect(fx, fy, FW, FH, "FD");
         if (id) {
-          const blob = await getPhoto(id);
-          if (blob) {
-            const dims = await new Promise(res => { const im = new Image(); im.onload = () => res([im.width, im.height]); im.onerror = () => res([4, 3]); im.src = URL.createObjectURL(blob); });
-            let w = FW - 1, h = w * dims[1] / dims[0]; if (h > FH - 1) { h = FH - 1; w = h * dims[0] / dims[1]; }
-            doc.addImage("data:image/jpeg;base64," + await b64(blob), "JPEG", fx + (FW - w) / 2, fy + (FH - h) / 2, w, h);
+          const ph = await exPhoto(id, manyPhotos(arr));
+          if (ph) {
+            let w = FW - 1, h = w * ph.h / ph.w; if (h > FH - 1) { h = FH - 1; w = h * ph.w / ph.h; }
+            doc.addImage("data:image/jpeg;base64," + await b64(ph.blob), "JPEG", fx + (FW - w) / 2, fy + (FH - h) / 2, w, h);
           }
         } else {
           doc.setDrawColor(190, 200, 212); doc.setLineDashPattern([1.5, 1.5], 0); doc.rect(fx + 4, fy + 4, FW - 8, FH - 8); doc.setLineDashPattern([], 0);
@@ -1423,7 +1438,7 @@ async function doExport(kind) {
   } catch (e) { console.error(e); toast("Lỗi lập biên bản: " + (e && e.message || e), 5000); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
-let PVZ = 1;
+let PVZ = 1, pvIO = null;
 async function openPreview(f, arr) {
   show("sPrev");
   $("fsName").textContent = f.name; $("fsSt").textContent = arr.length + " tồn tại · " + Math.max(1, Math.round(f.blob.size / 1024)) + " KB";
@@ -1438,14 +1453,28 @@ async function openPreview(f, arr) {
     if (X.last !== f) return;
     box.innerHTML = "";
     const cw = Math.min(box.clientWidth - 20, 700), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    for (let n = 1; n <= doc.numPages; n++) {
-      const pg = await doc.getPage(n), vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: cw / vp0.width * dpr * 1.6 });
+    // nhiều trang: chỉ vẽ trang đang nhìn thấy (và lân cận), trang đã cuộn qua thì trả bộ nhớ
+    const draw = async d => {
+      if (!d._on || X.last !== f || d.querySelector("canvas")) return;
+      const pg = await doc.getPage(+d.dataset.n), vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: cw / vp0.width * dpr * 1.6 });
       const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
       await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
-      const d = document.createElement("div"); d.className = "pvp"; d.dataset.w = vp0.width / vp0.height; d.append(c);
+      d.prepend(c);
+    };
+    let chain = Promise.resolve();
+    if (pvIO) pvIO.disconnect();
+    pvIO = new IntersectionObserver(es => es.forEach(en => {
+      const d = en.target; d._on = en.isIntersecting;
+      if (d._on) chain = chain.then(() => draw(d)).catch(err => console.error(err));
+      else { const c = d.querySelector("canvas"); if (c) { c.width = c.height = 0; c.remove(); } }
+    }), { root: box, rootMargin: "100% 0px" });
+    for (let n = 1; n <= doc.numPages; n++) {
+      const vp0 = (await doc.getPage(n)).getViewport({ scale: 1 });
+      const d = document.createElement("div"); d.className = "pvp"; d.dataset.n = n; d.dataset.w = vp0.width / vp0.height; d.style.aspectRatio = vp0.width + " / " + vp0.height;
       const lb = document.createElement("i"); lb.textContent = n + "/" + doc.numPages; d.append(lb);
-      box.append(d); zoomPv();
+      box.append(d); pvIO.observe(d);
     }
+    zoomPv();
   } catch (e) { console.error(e); box.innerHTML = '<div class="pvl">Không dựng được bản xem trước (' + esc(e && e.message || e) + '). File vẫn gửi / lưu được.</div>'; }
 }
 function zoomPv() { const w = Math.min($("pvBody").clientWidth - 20, 700) * PVZ; document.querySelectorAll("#pvBody .pvp").forEach(d => d.style.width = w + "px"); }
@@ -1483,7 +1512,11 @@ $("fsShare").onclick = () => outFile("share");
 $("fsSave").onclick = () => outFile("save");
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
 async function writeNative(name, blob, dir) {
-  await FS.writeFile({ path: name, data: await b64(blob), directory: dir, recursive: true });
+  const STEP = 3 * 262144; // bội số của 3 để ghép các đoạn base64 không lỗi
+  for (let p = 0; p === 0 || p < blob.size; p += STEP) {
+    const o = { path: name, data: await b64(blob.slice(p, p + STEP)), directory: dir };
+    if (p) await FS.appendFile(o); else await FS.writeFile(Object.assign(o, { recursive: true }));
+  }
   return (await FS.getUri({ path: name, directory: dir })).uri;
 }
 async function outFile(mode, f) {
@@ -1755,10 +1788,9 @@ async function addPhotoSheet(wb, arr) {
       const [a, b] = FC[n], id = ids && ids[0];
       fill(r, r + ROWS - 1, a, b, "FFF2F4F7"); box(r, r + ROWS - 1, a, b);
       if (!id) { ps.mergeCells(r, a, r + ROWS - 1, b); box(r, r + ROWS - 1, a, b); const c = ps.getCell(r, a); c.value = n ? "Chưa có ảnh sau khắc phục" : "Chưa có ảnh"; c.font = { name: TNR, size: 10, italic: true, color: { argb: "FF8291A0" } }; c.alignment = { vertical: "middle", horizontal: "center" }; continue; }
-      const blob = await getPhoto(id); if (!blob) continue;
-      const dims = await new Promise(res => { const im = new Image(); im.onload = () => res([im.width, im.height]); im.onerror = () => res([4, 3]); im.src = URL.createObjectURL(blob); });
-      let w = FWPX - 4, h = w * dims[1] / dims[0]; if (h > IMG_H - 4) { h = IMG_H - 4; w = h * dims[0] / dims[1]; }
-      const imgId = wb.addImage({ base64: await b64(blob), extension: "jpeg" });
+      const ph = await exPhoto(id, manyPhotos(arr)); if (!ph) continue;
+      let w = FWPX - 4, h = w * ph.h / ph.w; if (h > IMG_H - 4) { h = IMG_H - 4; w = h * ph.w / ph.h; }
+      const imgId = wb.addImage({ base64: await b64(ph.blob), extension: "jpeg" });
       ps.addImage(imgId, { tl: { col: a - 1 + (FWPX - w) / 2 / (FWPX / 2), row: r - 1 + (IMG_H - h) / 2 / (IMG_H / ROWS) }, ext: { width: w, height: h }, editAs: "oneCell" });
     }
     r += ROWS;
@@ -1813,7 +1845,7 @@ function renderProj() {
   $("pDonVi").value = CFG.donVi; $("pBoPhan").value = CFG.boPhan; $("pCT").value = CFG.ct; $("pDD").value = CFG.dd; $("pDot").value = CFG.dot; $("pGS").value = CFG.gs;
   $("pHM").value = CFG.hm.join(", "); $("pCN").value = CFG.cn.join(", "); $("pDV").value = CFG.dv.join(", "); $("pSo").value = CFG.so; $("pKG").value = CFG.kg; $("pGoi").value = CFG.goi; $("pHD").value = CFG.hd; $("pKV").value = CFG.kv; $("pCC").value = CFG.cc; setTimeout(growAll, 0); $("pKy").value = CFG.ky.join(", ");
   renderPlansProj();
-  $("pTen").value = CFG.ten; $("pNT").value = CFG.nt; $("pSub").innerHTML = gPick();
+  renderBak(); $("pTen").value = CFG.ten; $("pNT").value = CFG.nt; $("pSub").innerHTML = gPick();
   $("pDelG").hidden = CFG.goiList.length < 2;
   rawItems().then(a => $("pVer").textContent = "Punch list " + VER + " · " + a.length + " tồn tại lưu trên máy (" + CFG.goiList.length + " gói)");
 }
@@ -1822,7 +1854,7 @@ $("pSave").onclick = () => {
   const n = { donVi: $("pDonVi").value.trim() || DEF.donVi, boPhan: $("pBoPhan").value.trim(), ct: $("pCT").value.trim() || DEF.ct, dd: $("pDD").value.trim() || DEF.dd, dot: $("pDot").value.trim() || DEF.dot, gs: $("pGS").value.trim(),
     hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: CFG.tp, so: $("pSo").value.trim(), kg: $("pKG").value.trim(), goi: $("pGoi").value.trim(), hd: $("pHD").value.trim(), kv: $("pKV").value.trim(), cc: $("pCC").value.trim(), ky: splitL($("pKy").value), ai: CFG.ai, bub: CFG.bub, gsKy: +$("pGsKy").value, ten: $("pTen").value.trim() || CFG.ten, nt: $("pNT").value.trim(), goiList: CFG.goiList, cur: CFG.cur };
   if (!n.hm.length) n.hm = DEF.hm.slice(); if (!n.cn.length) n.cn = DEF.cn.slice(); if (!n.dv.length) n.dv = DEF.dv.slice(); if (!n.ky.length) n.ky = DEF.ky.slice();
-  CFG = n; saveCfg(); renderProj(); toast("Đã lưu thông tin");
+  CFG = n; saveCfg(); bakSet({ dirty: Date.now() }); renderProj(); toast("Đã lưu thông tin");
 };
 $("pDelG").onclick = async () => {
   const g = curG(), ni = (await allItems()).length, np = (await allPlans()).length;
@@ -1830,28 +1862,112 @@ $("pDelG").onclick = async () => {
   if (!(await confirmBox("Xóa " + gName(g) + "?", "Gói đang trống.", "Xóa gói", "#b42318"))) return;
   CFG.goiList = CFG.goiList.filter(x => x.id !== g.id); useG(CFG.goiList[0].id); saveCfg(); await switchGoi(CFG.cur);
 };
-$("pBackup").onclick = async () => {
-  const b = $("pBackup"); b.disabled = true;
+// File sao lưu ghi TỪNG DÒNG (mỗi ảnh, mỗi mặt bằng, mỗi lỗi một dòng JSON) để vài trăm ảnh không tràn bộ nhớ.
+const BDIR = "PunchList";
+const stamp = t => { const d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "_" + pad(d.getHours()) + "-" + pad(d.getMinutes()) + "-" + pad(d.getSeconds()); };
+const when = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + " ngày " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); };
+async function backupLines(emit) {
+  const items = await rawItems(), plans = await rawPlans(), ids = new Set();
+  items.forEach(i => (i.before || []).concat(i.after || []).forEach(id => { ids.add(id); ids.add("o_" + id); }));
+  await emit(JSON.stringify({ app: "punch-list", v: 3, at: Date.now(), cfg: CFG }) + "\n");
+  let n = 0;
+  for (const id of ids) { const bl = await getPhoto(id); if (!bl) continue; await emit(JSON.stringify({ k: "photo", id, d: await b64(bl) }) + "\n"); n++; }
+  for (const p of plans) await emit(JSON.stringify({ k: "plan", d: Object.assign({}, p, { blob: undefined }), blob: await b64(p.blob) }) + "\n");
+  for (const it of items) await emit(JSON.stringify({ k: "item", d: it }) + "\n");
+  await emit(JSON.stringify({ k: "end", items: items.length, photos: n, plans: plans.length }) + "\n");
+}
+// ghi ra file tạm, xong mới đổi tên: bị ngắt giữa chừng không làm hỏng bản trước
+async function writeBackup(path, directory) {
+  const tmp = path + ".tmp"; let buf = "", made = false;
+  const flush = async () => { const o = { path: tmp, data: buf, directory, encoding: "utf8" }; buf = ""; if (made) await FS.appendFile(o); else { await FS.writeFile(Object.assign(o, { recursive: true })); made = true; } };
   try {
-    const photos = {};
-    const items = await rawItems(), plans = [];
-    for (const p of await rawPlans()) plans.push(Object.assign({}, p, { blob: await b64(p.blob) }));
-    for (const i of items) for (const id of (i.before || []).concat(i.after || [])) { const bl = await getPhoto(id); if (bl) photos[id] = await b64(bl); }
-    const data = JSON.stringify({ app: "punch-list", v: 2, at: Date.now(), cfg: CFG, items, photos, plans });
-    const f = { name: "PunchList_sao-luu_" + dmy(today()).replace(/\//g, "-") + ".json", blob: new Blob([data], { type: "application/json" }), type: "application/json" };
-    await outFile("share", f); toast("Đã tạo file sao lưu (" + Math.round(f.blob.size / 1024) + " KB)");
-  } catch (e) { toast("Không sao lưu được: " + (e && e.message || e)); }
-  finally { b.disabled = false; }
+    await backupLines(async line => { buf += line; if (buf.length > 1e6) await flush(); });
+    if (buf || !made) await flush();
+    await FS.rename({ from: tmp, to: path, directory, toDirectory: directory });
+  } catch (e) { try { await FS.deleteFile({ path: tmp, directory }); } catch (_) {} throw e; }
+  return (await FS.getUri({ path, directory })).uri;
+}
+let bakRun = null;
+// tự sao lưu vào Documents/PunchList: lần đầu khi đã có dữ liệu, sau đó chỉ khi có thay đổi và cách nhau ít nhất 4 giờ; giữ 3 bản
+async function autoBackup(force) {
+  while (bakRun) await bakRun;
+  bakRun = doBackup(force);
+  try { return await bakRun; } finally { bakRun = null; if (cur === "sProjS") renderBak(); }
+}
+async function doBackup(force) {
+  const i = bakInfo();
+  if (!FS || (!force && (i.off || (i.at && (!i.dirty || Date.now() - i.at < 4 * 3600e3))))) return false;
+  if (!(await rawItems()).length) return false;
+  const started = Date.now();
+  try {
+    const name = "PunchList_tu-dong_" + stamp(started) + ".json";
+    await writeBackup(BDIR + "/" + name, "DOCUMENTS");
+    const files = (i.files || []).concat(name);
+    while (files.length > 3) { try { await FS.deleteFile({ path: BDIR + "/" + files.shift(), directory: "DOCUMENTS" }); } catch (e) {} }
+    bakSet({ at: Date.now(), files, err: "", dirty: (bakInfo().dirty || 0) > started ? bakInfo().dirty : 0 });
+    return true;
+  } catch (e) { bakSet({ err: String(e && e.message || e), at: Date.now() - 3 * 3600e3 }); return false; }
+}
+let lastTouch = Date.now();
+["pointerdown", "keydown", "touchstart"].forEach(n => document.addEventListener(n, () => { lastTouch = Date.now(); }, { capture: true, passive: true }));
+setInterval(() => { if (!document.hidden && Date.now() - lastTouch > 15000 && cur === "sList" && !document.querySelector(".sheetbg")) autoBackup(); }, 20000);
+function renderBak() {
+  const i = bakInfo();
+  $("bakSw").classList.toggle("on", !i.off);
+  $("bakAuto").textContent = !FS ? "Chỉ chạy trên điện thoại." : i.off ? "Đang tắt." : i.err ? "Lần vừa rồi bị lỗi: " + i.err : i.files && i.files.length ? "Bản gần nhất: " + when(i.at) : "Chưa có bản nào.";
+  const old = !i.send || Date.now() - i.send > 7 * 864e5;
+  $("bakSend").innerHTML = "Lần gửi ra ngoài máy gần nhất: <b" + (old ? ' style="color:#b45309"' : "") + ">" + (i.send ? when(i.send) : "chưa gửi") + "</b>";
+}
+$("bakSw").onclick = async () => { const off = !bakInfo().off; bakSet({ off }); renderBak(); toast(off ? "Đã tắt tự động sao lưu" : "Đã bật tự động sao lưu"); if (!off) await autoBackup(true); };
+$("pBackup").onclick = async () => {
+  const b = $("pBackup"); b.disabled = true; b.textContent = "Đang tạo…";
+  try {
+    const name = "PunchList_sao-luu_" + stamp(Date.now()) + ".json";
+    if (FS && Share) {
+      if (bakInfo().cache) try { await FS.deleteFile({ path: bakInfo().cache, directory: "CACHE" }); } catch (e) {}
+      const uri = await writeBackup(name, "CACHE"); bakSet({ cache: name });
+      try { await Share.share({ title: name, files: [uri], dialogTitle: "Gửi file sao lưu" }); bakSet({ send: Date.now() }); toast("Đã chuyển file sao lưu đi"); }
+      catch (e) { toast(/cancel/i.test(String(e && e.message)) ? "Đã hủy, chưa gửi" : "Không gửi được file"); }
+    } else {
+      const parts = []; await backupLines(async line => { parts.push(new Blob([line])); });
+      const f = { name, blob: new Blob(parts, { type: "application/json" }), type: "application/json" };
+      await outFile("share", f); bakSet({ send: Date.now() }); toast("Đã tạo file sao lưu (" + Math.round(f.blob.size / 1024) + " KB)");
+    }
+  } catch (e) { toast("Không sao lưu được: " + (e && e.message || e), 5000); }
+  finally { b.disabled = false; b.textContent = "Sao lưu"; renderBak(); }
 };
 $("pRestore").onclick = () => { $("inBak").value = ""; $("inBak").click(); };
+async function* fileLines(f) {
+  const dec = new TextDecoder(); let buf = "";
+  for (let p = 0; p < f.size; p += 1 << 20) {
+    buf += dec.decode(await f.slice(p, p + (1 << 20)).arrayBuffer(), { stream: true });
+    let a = 0, k; while ((k = buf.indexOf("\n", a)) >= 0) { yield buf.slice(a, k); a = k + 1; }
+    buf = buf.slice(a);
+  }
+  if (buf) yield buf;
+}
 $("inBak").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
-    const d = JSON.parse(await f.text());
-    if (d.app !== "punch-list" || !Array.isArray(d.items)) throw new Error("Không phải file sao lưu Punch list");
-    if (!(await confirmBox("Khôi phục " + d.items.length + " tồn tại?", "Tồn tại cùng mã trong máy sẽ được thay bằng bản sao lưu.", "Khôi phục"))) return;
     const unb64 = (t, type) => { const bin = atob(t), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); return new Blob([u], { type }); };
-    for (const id in d.photos) await putPhoto(id, unb64(d.photos[id], "image/jpeg"));
+    const first = new TextDecoder().decode(await f.slice(0, 1 << 20).arrayBuffer()).split("\n");
+    let head = null; if (first.length > 1) try { const h = JSON.parse(first[0]); if (h.v === 3) head = h; } catch (x) {}
+    let d, n;
+    if (head) { // kiểm tra đủ file trước, rồi mới ghi vào máy
+      if (head.app !== "punch-list") throw new Error("Không phải file sao lưu Punch list");
+      toast("Đang kiểm tra file…", 6000);
+      const c = { item: 0, photo: 0, plan: 0 }; let end = null, i = 0;
+      try { for await (const l of fileLines(f)) { if (!i++ || !l) continue; const r = JSON.parse(l); if (r.k === "end") end = r; else c[r.k]++; } } catch (x) { end = null; }
+      if (!end || end.items !== c.item || end.photos !== c.photo || end.plans !== c.plan) throw new Error("File sao lưu bị thiếu hoặc hỏng, chưa khôi phục gì");
+      d = { cfg: head.cfg }; n = c;
+    } else {
+      try { d = JSON.parse(await f.text()); } catch (x) { throw new Error("File sao lưu bị thiếu hoặc hỏng, chưa khôi phục gì"); }
+      if (d.app !== "punch-list" || !Array.isArray(d.items)) throw new Error("Không phải file sao lưu Punch list");
+      n = { item: d.items.length, photo: Object.keys(d.photos || {}).length, plan: (d.plans || []).length };
+    }
+    if (!(await confirmBox("Khôi phục " + n.item + " tồn tại?", "File có " + n.photo + " ảnh, " + n.plan + " mặt bằng. Tồn tại cùng mã trong máy sẽ được thay bằng bản sao lưu.", "Khôi phục"))) return;
+    toast("Đang khôi phục…", 8000);
+    await autoBackup(true); // giữ lại một bản dữ liệu hiện tại trước khi ghi đè
     saveCfg();
     if (d.cfg && d.cfg.goiList) { // bản sao lưu mới: nhập các gói, giữ gói chỉ có trên máy
       const keep = CFG.goiList.filter(g => !d.cfg.goiList.some(x => x.id === g.id));
@@ -1861,11 +1977,22 @@ $("inBak").onchange = async e => {
       Object.assign(g0, pickPK(old)); CFG = Object.assign(old, { goiList: list, cur: g0.id, bub: CFG.bub }); useG(g0.id); saveCfg();
     }
     const has = id => CFG.goiList.some(g => g.id === id), home = x => has(x.goi) ? x.goi : CFG.goiList[0].id;
-    for (const p of d.plans || []) await putPlan(Object.assign({}, p, { goi: home(p), blob: unb64(p.blob, "application/pdf") }));
     const mine = await rawItems();
-    for (const it of d.items) { it.goi = home(it); const old = mine.find(x => x.code === it.code && x.id !== it.id && gOf(x) === it.goi); if (old) await delItem(old.id); await putItem(it); }
-    ITEMS = await allItems(); await loadPlans(); renderProj(); toast("Đã khôi phục " + d.items.length + " tồn tại");
-  } catch (err) { toast("Lỗi: " + (err && err.message || err), 4000); }
+    const addItem = async it => { it.goi = home(it); const old = mine.find(x => x.code === it.code && x.id !== it.id && gOf(x) === it.goi); if (old) await delItem(old.id); await putItem(it); };
+    const addPlan = (p, data) => putPlan(Object.assign({}, p, { goi: home(p), blob: unb64(data, "application/pdf") }));
+    if (head) {
+      let i = 0;
+      for await (const l of fileLines(f)) {
+        if (!i++ || !l) continue; const r = JSON.parse(l);
+        if (r.k === "photo") await putPhoto(r.id, unb64(r.d, "image/jpeg")); else if (r.k === "plan") await addPlan(r.d, r.blob); else if (r.k === "item") await addItem(r.d);
+      }
+    } else {
+      for (const id in d.photos) await putPhoto(id, unb64(d.photos[id], "image/jpeg"));
+      for (const p of d.plans || []) await addPlan(p, p.blob);
+      for (const it of d.items) await addItem(it);
+    }
+    ITEMS = await allItems(); await loadPlans(); renderProj(); toast("Đã khôi phục " + n.item + " tồn tại", 3500);
+  } catch (err) { toast("Lỗi: " + (err && err.message || err), 5000); }
 };
 
 // ---------- mặt bằng (ghim lỗi lên bản vẽ PDF) ----------
@@ -1943,15 +2070,18 @@ function planName(title, file, page, n) {
   const b = String(file || "Mặt bằng").replace(/\.pdf$/i, "").replace(/[_]+/g, " ").trim();
   return n > 1 ? b + " – trang " + page : b;
 }
+async function readPlanPage(doc, pn) {
+  const pg = await doc.getPage(pn), T = txtItems(await pg.getTextContent()), a = analyzeText(T);
+  return { rot: autoRot(a.axT.length ? a.axT : T, pg.rotate || 0), nTxt: T.length, ax: a.ax, bm: a.bm, rm: a.rm, title: a.title, view: pg.view };
+}
 async function importPlanFile(file) {
   const buf = await file.arrayBuffer(), head = new TextDecoder().decode(new Uint8Array(buf.slice(0, 5)));
   if (head !== "%PDF-") throw new Error("File không phải PDF");
   const L = await pdfLib(), doc = await L.getDocument({ data: buf.slice(0) }).promise, n = Math.min(doc.numPages, 20), made = [];
   const blob = new Blob([buf], { type: "application/pdf" });
   for (let pn = 1; pn <= n; pn++) {
-    const pg = await doc.getPage(pn), T = txtItems(await pg.getTextContent()), a = analyzeText(T);
-    const vb = pg.view, base = pg.getViewport({ scale: 1 });
-    const p = { id: uid(), name: planName(a.title, file.name, pn, n), file: file.name, page: pn, blob, rot: autoRot(a.axT.length ? a.axT : T, pg.rotate || 0), nTxt: T.length, ax: a.ax, bm: a.bm, rm: a.rm, title: a.title, view: vb, created: Date.now() };
+    const r = await readPlanPage(doc, pn);
+    const p = Object.assign({ id: uid(), name: planName(r.title, file.name, pn, n), file: file.name, page: pn, blob }, r, { created: Date.now() });
     await putPlan(p); PLANS.push(p); made.push(p);
   }
   return made;
@@ -2261,15 +2391,68 @@ function updPinRow() {
 $("fPin").onclick = () => openPlan("pick", EPIN ? { plan: EPIN.plan, pin: EPIN } : {});
 // tab Dự án: danh sách mặt bằng
 function renderPlansProj() {
-  $("pPlans").innerHTML = PLANS.length ? PLANS.map(p => '<div class="plrow" data-id="' + p.id + '"><div class="pli"><input class="inp" data-pn value="' + esc(p.name) + '"><span>' + (p.ax.length ? "Đọc được " + p.ax.length + " trục" + (p.bm.length ? ", " + p.bm.length + " nhãn dầm" : "") + (p.rm.length ? ", " + p.rm.length + " tên phòng" : "") : '<b style="color:#b42318">Không đọc được chữ trong file</b> (chữ đã thành nét vẽ): ghim được, vị trí tự ghi') + " · " + esc(p.file || "") + (p.page > 1 ? " tr." + p.page : "") + '</span></div><button class="ib2" data-pdel aria-label="Xóa">×</button></div>').join("") : '<div class="pnote">Chưa có bản vẽ. Nạp file PDF mặt bằng (xuất từ AutoCAD bằng Microsoft Print to PDF để giữ chữ).</div>';
+  $("pPlans").innerHTML = PLANS.length ? PLANS.map(p => '<div class="plrow" data-id="' + p.id + '"><div class="pli"><input class="inp" data-pn value="' + esc(p.name) + '"><span>' + (p.ax.length ? "Đọc được " + p.ax.length + " trục" + (p.bm.length ? ", " + p.bm.length + " nhãn dầm" : "") + (p.rm.length ? ", " + p.rm.length + " tên phòng" : "") : '<b style="color:#b42318">Không đọc được chữ trong file</b> (chữ đã thành nét vẽ): ghim được, vị trí tự ghi') + " · " + esc(p.file || "") + (p.page > 1 ? " tr." + p.page : "") + '</span></div><button class="ib2 prep" data-prep>Thay bản vẽ</button><button class="ib2" data-pdel aria-label="Xóa">×</button></div>').join("") : '<div class="pnote">Chưa có bản vẽ. Nạp file PDF mặt bằng (xuất từ AutoCAD bằng Microsoft Print to PDF để giữ chữ).</div>';
 }
 $("pPlans").addEventListener("change", async e => { const i = e.target.closest("[data-pn]"); if (!i) return; const p = PLANS.find(x => x.id === i.closest("[data-id]").dataset.id); p.name = i.value.trim() || p.name; await putPlan(p); toast("Đã đổi tên mặt bằng"); });
 $("pPlans").addEventListener("click", async e => { const b = e.target.closest("[data-pdel]"); if (!b) return; const id = b.closest("[data-id]").dataset.id, p = PLANS.find(x => x.id === id); if (!(await confirmBox("Xóa mặt bằng " + p.name + "?", "Các lỗi đã ghim vẫn giữ nguyên, chỉ mất ghim trên bản vẽ này.", "Xóa", "#b42318"))) return; await delPlanDB(id); PLANS = PLANS.filter(x => x.id !== id); renderPlansProj(); });
-$("pPlanAdd").onclick = () => { PLAN_AFTER = null; $("inPlan").value = ""; $("inPlan").click(); };
+// ---------- thay bản vẽ mới, giữ ghim: khớp hai bản theo tên trục ----------
+// tìm phép đổi tọa độ x' = a·x + b cho một phương, từ các trục cùng tên
+function axisFit(o, n, k) {
+  const at = {}; o.ax.filter(q => q.k === k).forEach(q => at[q.n] = q.p);
+  const pts = n.ax.filter(q => q.k === k && at[q.n] != null).map(q => [at[q.n], q.p]);
+  if (!pts.length) return null;
+  const c = pts.length, mx = pts.reduce((t, q) => t + q[0], 0) / c, my = pts.reduce((t, q) => t + q[1], 0) / c;
+  let xx = 0, xy = 0; pts.forEach(([x, y]) => { xx += (x - mx) * (x - mx); xy += (x - mx) * (y - my); });
+  const a = c > 1 && xx > 1e-6 ? xy / xx : 1, b = my - a * mx;
+  return { a, b, n: c, err: Math.max(...pts.map(([x, y]) => Math.abs(a * x + b - y))) };
+}
+function planMap(o, n) {
+  const size = v => v ? [v[2] - v[0], v[3] - v[1]] : [0, 0], so = size(o.view), sn = size(n.view);
+  const same = Math.abs(so[0] - sn[0]) < 1 && Math.abs(so[1] - sn[1]) < 1, keep = { a: 1, b: 0 };
+  let x = axisFit(o, n, "v"), y = axisFit(o, n, "h");
+  if (x && y) {
+    // một phương chỉ có một trục thì lấy tỷ lệ của phương kia
+    const pin = (f, g, k) => { if (f.n === 1 && g.n > 1) { const q = o.ax.find(t => t.k === k && n.ax.some(u => u.k === k && u.n === t.n)), r = n.ax.find(u => u.k === k && u.n === q.n); return { a: g.a, b: r.p - g.a * q.p, n: 1, err: 0 }; } return f; };
+    const x1 = pin(x, y, "v"), y1 = pin(y, x, "h"); x = x1; y = y1;
+    const tol = Math.max(2, sn[0] * 0.008), scaleKnown = x.n > 1 || y.n > 1 || same;
+    if (x.a > 0 && y.a > 0 && x.err <= tol && y.err <= tol && scaleKnown) return { x, y, ok: true, msg: "Khớp theo " + (x.n + y.n) + " trục cùng tên." };
+    return { x: keep, y: keep, ok: false, msg: "Lưới trục bản mới khác bản cũ, ghim giữ nguyên tọa độ nên có thể lệch." };
+  }
+  if (same) return { x: keep, y: keep, ok: false, msg: "Không đối chiếu được trục. Hai bản cùng khổ giấy nên ghim giữ nguyên tọa độ." };
+  return { x: keep, y: keep, ok: false, msg: "Không đối chiếu được trục và khổ giấy khác nhau: ghim có thể lệch nhiều." };
+}
+const mapPin = (pin, m) => {
+  const X_ = v => +(m.x.a * v + m.x.b).toFixed(2), Y_ = v => +(m.y.a * v + m.y.b).toFixed(2), q = Object.assign({}, pin, { x: X_(pin.x), y: Y_(pin.y) });
+  if (pin.cloud) q.cloud = Object.assign({}, pin.cloud, { x0: X_(pin.cloud.x0), y0: Y_(pin.cloud.y0), x1: X_(pin.cloud.x1), y1: Y_(pin.cloud.y1) });
+  return q;
+};
+async function replacePlan(id, file) {
+  const old = PLANS.find(x => x.id === id); if (!old) return;
+  const buf = await file.arrayBuffer(); if (new TextDecoder().decode(new Uint8Array(buf.slice(0, 5))) !== "%PDF-") throw new Error("File không phải PDF");
+  const L = await pdfLib(), doc = await L.getDocument({ data: buf.slice(0) }).promise, n = Math.min(doc.numPages, 20);
+  // chọn trang: cùng tên bản vẽ, nếu không thì cùng số trang
+  let best = null;
+  for (let pn = 1; pn <= n; pn++) {
+    const rec = await readPlanPage(doc, pn);
+    if (old.title && rec.title === old.title) { best = { pn, rec }; break; }
+    if (pn === Math.min(old.page || 1, n)) best = { pn, rec };
+  }
+  const m = planMap(old, best.rec), its = (await rawItems()).filter(i => i.pin && i.pin.plan === id);
+  if (!(await confirmBox("Thay bản vẽ “" + old.name + "”?", m.msg + " Giữ " + its.length + " ghim. Thay xong anh mở mặt bằng kiểm tra lại vị trí.", m.ok ? "Thay bản vẽ" : "Vẫn thay", m.ok ? undefined : "#b42318"))) return;
+  const next = Object.assign({}, old, best.rec, { file: file.name, page: best.pn, blob: new Blob([buf], { type: "application/pdf" }), updated: Date.now() });
+  await putPlan(next);
+  for (const it of its) { it.pin = mapPin(it.pin, m); await putItem(it); }
+  ITEMS = await allItems(); await loadPlans(); renderPlansProj(); toast("Đã thay bản vẽ, giữ " + its.length + " ghim", 3500);
+}
+let REPLACE = null;
+$("pPlans").addEventListener("click", e => { const b = e.target.closest("[data-prep]"); if (!b) return; REPLACE = b.closest("[data-id]").dataset.id; PLAN_AFTER = null; $("inPlan").value = ""; $("inPlan").click(); });
+$("pPlanAdd").onclick = () => { REPLACE = null; PLAN_AFTER = null; $("inPlan").value = ""; $("inPlan").click(); };
 $("inPlan").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
+  const rid = REPLACE; REPLACE = null;
   toast("Đang đọc bản vẽ…", 8000);
   try {
+    if (rid) { await replacePlan(rid, f); return; }
     const made = await importPlanFile(f), p = made[0];
     toast(made.length > 1 ? "Đã nạp " + made.length + " trang mặt bằng" : p.ax.length ? "Đã nạp " + p.name + ": " + p.ax.length + " trục" + (p.bm.length ? ", " + p.bm.length + " nhãn dầm" : "") : "Đã nạp " + p.name + " (không đọc được chữ, vị trí anh tự ghi)", 4500);
     if (made.length === 1) { const nm = await askText("Đặt tên mặt bằng", "Tên này đứng đầu ô Vị trí, ví dụ: Tầng 3, Mái, HM08 – Tầng 2.", p.title ? p.name : ""); if (nm) { p.name = nm; await putPlan(p); } }
@@ -2294,6 +2477,6 @@ if (CFG.bub === undefined && Bubble) setTimeout(async () => {
   CFG.bub = false; saveCfg();
   if (await confirmBox("Bật bong bóng chat nổi?", "Giống Zalo, Messenger: thoát app sẽ có bong bóng tròn nổi trên màn hình, chạm vào là quay lại Punch list ngay. Bật/tắt lại ở tab Dự án.", "Bật bong bóng", "#1d4971")) bubOn();
 }, 1200);
-window.PL = { voiceFix, planLoc, analyzeText, get plans() { return PLANS; },  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
+window.PL = { writeNative, autoBackup, bakInfo, bakSet, voiceFix, planLoc, analyzeText, get plans() { return PLANS; },  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
 </script>
 </body></html>

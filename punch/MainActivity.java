@@ -43,6 +43,24 @@ public class MainActivity extends BridgeActivity {
         ViewCompat.requestApplyInsets(webView);
     }
     static boolean visible = false;
+    // đang mở màn phụ để chụp / chọn ảnh, chọn file hoặc nói: không hiện bong bóng che lên
+    static boolean picking = false;
+
+    private static boolean isPicker(Intent i) {
+        if (i == null) return false;
+        if (Intent.ACTION_CHOOSER.equals(i.getAction())) i = (Intent) i.getParcelableExtra(Intent.EXTRA_INTENT);
+        if (i == null || i.getAction() == null) return false;
+        String a = i.getAction();
+        return a.equals("android.media.action.IMAGE_CAPTURE") || a.equals("android.media.action.VIDEO_CAPTURE")
+            || a.equals(Intent.ACTION_GET_CONTENT) || a.equals(Intent.ACTION_OPEN_DOCUMENT) || a.equals(Intent.ACTION_PICK)
+            || a.equals("android.provider.action.PICK_IMAGES") || a.equals("android.speech.action.RECOGNIZE_SPEECH");
+    }
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        if (isPicker(intent)) picking = true;
+        super.startActivityForResult(intent, requestCode, options);
+    }
 
     private boolean bubbleWanted() {
         android.content.SharedPreferences p = BubblePlugin.prefs(this);
@@ -53,6 +71,7 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         visible = true;
+        picking = false;
         stopService(new Intent(this, BubbleService.class));
     }
 
