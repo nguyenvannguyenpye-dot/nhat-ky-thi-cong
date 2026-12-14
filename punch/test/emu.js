@@ -299,6 +299,10 @@ const addPhoto = (btn, color) => `
   const ser = await ev(`const h=document.querySelector(".serh"); return h ? h.innerText : ""`);
   shot("10b-the-gop");
   check("Danh sách gộp cùng loạt thành một thẻ (3 vị trí)", /3 vị trí/.test(ser), ser);
+  // 1.20: đầu trang một dòng phụ, thẻ gộp nền trắng có số lỗi theo trạng thái
+  const ui = await ev(`return {sub: document.getElementById("lSub").textContent, tag: (document.querySelector(".serh .stags")||{}).textContent||"", bg: getComputedStyle(document.querySelector(".serh")).backgroundColor}`);
+  check("Đầu trang ghi đợt kiểm tra và hạng mục", /^Đợt kiểm tra .+ · /.test(ui.sub), ui);
+  check("Thẻ gộp nền trắng, có số lỗi mở ở góc", /3 mở/.test(ui.tag) && ui.bg === "rgba(0, 0, 0, 0)", ui);
   const tr = await ev(`SEL.clear(); PL.items.filter(i=>i.grp).forEach(i=>SEL.add(i.id)); GOP=true; const r=tblRows(selItems()); SEL.clear(); renderList(); return {n:r.length, code:r[0].code, vt:r[0].viTri}`);
   check("Biên bản gộp loạt thành 1 dòng", tr && tr.n === 1 && /3 vị trí/.test(tr.code), tr);
   // 1.19: phụ lục mặt bằng trong biên bản, mỗi lỗi một nhãn, không đè nhau
