@@ -183,7 +183,7 @@ const addPhoto = (btn, color) => `
   const gr = await ev(`const g=document.querySelector('.gh[data-g="Điện"]'); g.scrollIntoView({block:"center"}); await new Promise(r=>setTimeout(r,400)); const r=g.getBoundingClientRect(); window.__ghEv.length=0; return {x:r.left+r.width*0.4, y:r.top+r.height/2, ih:innerHeight, dpr:devicePixelRatio}`);
   // hiệu chỉnh tọa độ: chạm thử một điểm, đo clientY trong WebView
   await ev(`window.__cal=null; document.addEventListener("touchstart", e=>{ if(!window.__cal) window.__cal={x:e.touches[0].clientX,y:e.touches[0].clientY}; }, {capture:true, once:true}); return 1`);
-  const calY = Math.round(H * 0.12); sh(`adb shell input tap 20 ${calY}`); await sleep(800);
+  const calY = Math.round(H * 0.12); sh(`adb shell input tap ${+szm[1] - 8} ${calY}`); await sleep(800); // mép phải đầu trang: chỗ trống, không trúng nút chọn gói
   const cal = await ev(`return window.__cal`);
   const offY = cal ? calY - cal.y * gr.dpr : (H - navBot - Math.round(gr.ih * gr.dpr));
   console.log("hiệu chỉnh: " + JSON.stringify({ calY, cal, offY }));
