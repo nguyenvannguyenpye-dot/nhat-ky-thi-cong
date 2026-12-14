@@ -174,7 +174,7 @@ textarea.inp{overflow:hidden}
 .top.hd .ov{font-size:10.5px;letter-spacing:1.2px;font-weight:700;opacity:.72;text-transform:uppercase;margin:0 0 2px}
 .top.hd h1{font-size:19px;letter-spacing:.2px}
 .top.hd .sub2{font-size:12px;opacity:.8;margin-top:2px}
-.lbar{display:flex;align-items:center;gap:6px;margin:4px 0 8px}.lbar #lCnt{flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-size:11.5px;line-height:1.25;color:var(--mute);font-weight:600}#lCnt i{display:block;font-style:normal}
+.lbar{display:flex;align-items:center;gap:6px;margin:4px 0 8px}.lbar #lCnt{flex:1;min-width:0;overflow:hidden;font-size:12px;line-height:1.25;color:var(--mute);font-weight:600}#lCnt i{display:inline-block;font-style:normal;white-space:nowrap}
 .lbar button{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--navy);border:1.3px solid #b9c6d4;border-radius:8px;padding:6px 8px;background:#fff;white-space:nowrap;flex:none}
 .lbar .rd3{width:15px;height:15px;border-radius:50%;border:1.6px solid var(--navy);display:grid;place-items:center;font-size:9px;color:transparent}.lbar button.on .rd3{background:var(--navy);color:#fff}
 .gh{cursor:pointer;margin:0 0 8px}.gh .rd2{width:24px;height:24px;font-size:13px}.gh .chev{width:20px;height:20px;flex:none;transition:transform .2s;color:#fff;display:grid;place-items:center}.gh .chev svg{width:18px;height:18px}.gh.open .chev{transform:rotate(180deg)}
@@ -226,7 +226,7 @@ textarea.inp{overflow:hidden}
     <div class="flt" id="lFlt" hidden></div>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Tìm mã lỗi, vị trí, mô tả…" autocomplete="off"><button class="mapb" id="btnPlan" aria-label="Mặt bằng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Mặt bằng</button></div>
     <div class="chips" id="lChips"></div>
-    <div class="lbar" id="lBar"><button class="hmb" id="lHm"></button><span id="lCnt"></span><button id="btnFold"></button><button id="btnSel"><span class="rd3">✓</span><span id="btnSelT">Chọn tất cả</span></button></div>
+    <div class="lbar" id="lBar"><span id="lCnt"></span><button class="hmb" id="lHm"></button><button id="btnFold"></button><button id="btnSel"><span class="rd3">✓</span><span id="btnSelT">Tất cả</span></button></div>
     <div id="lItems"></div>
     <div id="lPad" style="height:130px"></div>
   </div>
@@ -663,7 +663,7 @@ async function renderList() {
   const box = $("lItems");
   $("lBar").hidden = !ITEMS.length; $("btnFold").hidden = $("btnSel").hidden = !arr.length;
   if (!ITEMS.length) { box.innerHTML = '<div class="empty"><b>Chưa có tồn tại nào</b>Bấm “Ghi lỗi mới” để chụp ảnh và ghi nhận tồn tại đầu tiên.</div>'; return; }
-  if (!arr.length) { $("lCnt").innerHTML = "<i>0 nhóm</i> <i>0 lỗi</i>"; box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; return; }
+  if (!arr.length) { $("lCnt").innerHTML = "<i>0 nhóm ·</i> <i>0 lỗi</i>"; box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; return; }
   const card = i => {
     const d = dueText(i), on = SEL.has(i.id);
     return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + "" + '<div class="in">' + (SEL.size ? '<span class="pck' + (on ? " on" : "") + '" data-pck>' + (on ? "✓" : "") + "</span>" : "") + '<div class="thw"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div>' + (i.after && i.after.length && i.status !== "mo" ? '<span class="sau">SAU</span>' : "") + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span>" + (i.status === "dasua" && stDate(i, "dasua") ? "<span>Báo sửa " + dm(stDate(i, "dasua")) + "</span>" : "") + "</div></div></div></button>";
@@ -673,7 +673,7 @@ async function renderList() {
   LISTED = arr.map(i => i.id);
   const force = !!q;
   $("lBar").hidden = false;
-  $("lCnt").innerHTML = "<i>" + keys.length + " nhóm</i> <i>" + arr.length + " lỗi</i>";
+  $("lCnt").innerHTML = "<i>" + keys.length + " nhóm ·</i> <i>" + arr.length + " lỗi</i>";
   const allOpen = keys.every(k => OPEN.has(k));
   $("btnFold").textContent = force ? "Đang tìm" : allOpen ? "Thu gọn" : "Mở hết"; $("btnFold").disabled = force;
   $("btnFold").dataset.keys = JSON.stringify(keys);
@@ -702,7 +702,7 @@ function updSel() {
   const on = SEL.size > 0;
   $("selBar").hidden = !on; $("btnNew").hidden = on;
   const allSel = LISTED.length && LISTED.every(id => SEL.has(id));
-  $("btnSelT").textContent = allSel ? "Bỏ chọn hết" : "Chọn tất cả"; $("btnSel").classList.toggle("on", !!allSel);
+  $("btnSel").classList.toggle("on", !!allSel);
   $("selN").textContent = "Đã chọn " + SEL.size + " lỗi";
   $("selPh").classList.toggle("on", WITHPH); $("selGop").classList.toggle("on", GOP); $("selPl").classList.toggle("on", WITHPL);
   $("selPl").hidden = !ITEMS.some(i => SEL.has(i.id) && i.pin && PLANS.some(p => p.id === i.pin.plan));
