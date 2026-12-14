@@ -300,6 +300,13 @@ const addPhoto = (btn, color) => `
   check("Danh sách gộp cùng loạt thành một thẻ (3 vị trí)", /3 vị trí/.test(ser), ser);
   const tr = await ev(`SEL.clear(); PL.items.filter(i=>i.grp).forEach(i=>SEL.add(i.id)); GOP=true; const r=tblRows(selItems()); SEL.clear(); renderList(); return {n:r.length, code:r[0].code, vt:r[0].viTri}`);
   check("Biên bản gộp loạt thành 1 dòng", tr && tr.n === 1 && /3 vị trí/.test(tr.code), tr);
+  // 1.19: phụ lục mặt bằng trong biên bản, mỗi lỗi một nhãn, không đè nhau
+  const pm = await ev(`SEL.clear(); ITEMS.filter(i=>i.pin).forEach(i=>SEL.add(i.id)); renderList(); X.plans=true; X.photos=false; const a=selItems(); const f=await planFigures(a);
+    let ov=0, n=0; f.forEach(g=>{ n+=g.tags.length; g.tags.forEach((t,k)=>g.tags.slice(k+1).forEach(u=>{const A=t.b,B=u.b; if(A.x<B.x+B.w&&B.x<A.x+A.w&&A.y<B.y+B.h&&B.y<A.y+A.h) ov++;})); });
+    const pages=async()=>{const L=await pdfLib(); return (await L.getDocument({data:await (await buildPdf(a)).arrayBuffer()}).promise).numPages}; const p1=await pages(); X.plans=false; const p0=await pages(); X.plans=true;
+    const x=(await buildXlsx(a)).size; const chip=!document.getElementById("selPl").hidden, gop=document.getElementById("selGop").classList.contains("on"); SEL.clear(); renderList(); return {pins:a.length, n, ov, figs:f.length, p0, p1, x, chip, gop}`);
+  check("Biên bản có trang mặt bằng: đủ từng lỗi, không đè nhau", pm && pm.pins > 0 && pm.n === pm.pins && pm.ov === 0 && pm.p1 === pm.p0 + pm.figs && pm.figs >= 1 && pm.x > 5000, pm);
+  check("Thanh chọn có ô Kèm mặt bằng, Gộp vị trí mặc định tắt", pm && pm.chip && pm.gop === false, pm);
   // 11. Bản 1.17: gộp ghim, lọc, dời ghim bằng chạm thật, tổng hợp, khoanh ảnh
   await ev(`openPlan("view"); return 1`); await sleep(3500);
   check("Mặt bằng có thanh lọc, mức phóng và nút Vừa màn hình", await ev(`return !document.getElementById("plFlt").hidden && /%$/.test(document.getElementById("plZ").textContent) && !!document.getElementById("plFit").offsetParent`));
