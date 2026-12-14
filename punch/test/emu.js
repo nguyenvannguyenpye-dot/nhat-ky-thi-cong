@@ -55,6 +55,7 @@ const addPhoto = (btn, color) => `
 (async () => {
   check("Kết nối WebView", await connect());
   check("Màn danh sách hiện lúc mở", (await vis("sList")) === true);
+  check("Gộp vị trí trong biên bản mặc định tắt lúc mở app", (await ev(`return GOP`)) === false);
   // 0. Bong bóng chat nổi (hỏi ngay lần đầu mở app)
   let ask = "";
   for (let k = 0; k < 16 && !/bong bóng/i.test(ask || ""); k++) { await sleep(500); ask = await ev(`const h=document.querySelector(".sheet h3"); return h ? h.textContent : ""`); }
@@ -304,9 +305,9 @@ const addPhoto = (btn, color) => `
   const pm = await ev(`SEL.clear(); ITEMS.filter(i=>i.pin).forEach(i=>SEL.add(i.id)); renderList(); X.plans=true; X.photos=false; const a=selItems(); const f=await planFigures(a);
     let ov=0, n=0; f.forEach(g=>{ n+=g.tags.length; g.tags.forEach((t,k)=>g.tags.slice(k+1).forEach(u=>{const A=t.b,B=u.b; if(A.x<B.x+B.w&&B.x<A.x+A.w&&A.y<B.y+B.h&&B.y<A.y+A.h) ov++;})); });
     const pages=async()=>{const L=await pdfLib(); return (await L.getDocument({data:await (await buildPdf(a)).arrayBuffer()}).promise).numPages}; const p1=await pages(); X.plans=false; const p0=await pages(); X.plans=true;
-    const x=(await buildXlsx(a)).size; const chip=!document.getElementById("selPl").hidden, gop=document.getElementById("selGop").classList.contains("on"); SEL.clear(); renderList(); return {pins:a.length, n, ov, figs:f.length, p0, p1, x, chip, gop}`);
+    const x=(await buildXlsx(a)).size; const chip=!document.getElementById("selPl").hidden; SEL.clear(); renderList(); return {pins:a.length, n, ov, figs:f.length, p0, p1, x, chip}`);
   check("Biên bản có trang mặt bằng: đủ từng lỗi, không đè nhau", pm && pm.pins > 0 && pm.n === pm.pins && pm.ov === 0 && pm.p1 === pm.p0 + pm.figs && pm.figs >= 1 && pm.x > 5000, pm);
-  check("Thanh chọn có ô Kèm mặt bằng, Gộp vị trí mặc định tắt", pm && pm.chip && pm.gop === false, pm);
+  check("Thanh chọn có ô Kèm mặt bằng", pm && pm.chip, pm);
   // 11. Bản 1.17: gộp ghim, lọc, dời ghim bằng chạm thật, tổng hợp, khoanh ảnh
   await ev(`openPlan("view"); return 1`); await sleep(3500);
   check("Mặt bằng có thanh lọc, mức phóng và nút Vừa màn hình", await ev(`return !document.getElementById("plFlt").hidden && /%$/.test(document.getElementById("plZ").textContent) && !!document.getElementById("plFit").offsetParent`));
