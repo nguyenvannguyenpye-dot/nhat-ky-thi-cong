@@ -109,7 +109,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 14px;border-radius:10px;font-size:13.5px;z-index:99;max-width:92%;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .25s;text-align:center;pointer-events:none}
 .sheetbg{position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:50;display:flex;align-items:flex-end}
 .sheet{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px 18px;max-height:88%;overflow-y:auto}
-.sheet h3{font-size:16px;color:var(--navy);margin-bottom:4px}.sheet .sub{font-size:13px;color:var(--mute);margin-bottom:12px;line-height:1.4}
+.sheet h3{font-size:16px;color:var(--navy);margin-bottom:4px}.sheet .sub{font-size:13px;color:var(--mute);margin-bottom:12px;line-height:1.45;white-space:pre-line}
 .sheet .mi{display:flex;align-items:center;gap:12px;width:100%;padding:13px 6px;font-size:15px;font-weight:500;border-top:1px solid #edf1f5;text-align:left}.sheet .mi:first-of-type{border-top:0}
 .sheet .mi svg{width:22px;height:22px;color:var(--navy)}
 .viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}
@@ -198,6 +198,10 @@ textarea.inp{overflow:hidden}
 .gh::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:0;background:#c9a227}
 .gh.hold::after{width:100%;transition:width 2s linear}
 .sbb .dl{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.5px solid #c62828;color:#c62828;background:#fff;font-size:11.5px;padding:5px 2px}.sbb .dl svg{width:18px;height:18px}
+.sigbox{width:100%;height:108px;background:#fff;border:1px dashed #b8c4d2;border-radius:8px;display:grid;place-items:center;color:var(--mute);font-size:13px;margin-bottom:8px;overflow:hidden}.sigbox img{max-width:90%;max-height:96px}
+.sigpad{display:block;width:100%;height:230px;background:#fff;border:1px solid #b8c4d2;border-radius:8px;touch-action:none;margin-bottom:10px}
+.sigdel{color:var(--red);font-size:13px;font-weight:600;padding:10px 0 0}
+.bst{border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.45;margin-bottom:10px;border:1px solid}.bst b{display:block;font-size:13.5px}.bst.warn{background:#fff7ed;border-color:#fdba74;color:#9a3412}.bst.good{background:#f0fdf4;border-color:#86efac;color:#166534}.bst.bad{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
 .prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 10px;border-bottom:1px solid #edf1f5}.prow:last-child{border-bottom:0}.prow:active{background:#f1f5f9}.prow>svg{width:22px;height:22px;flex:none;color:var(--navy)}.prow div{flex:1;min-width:0}.prow b{display:block;font-size:14px}.prow span{display:block;font-size:12px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prow i{font-style:normal;font-size:20px;color:var(--mute);flex:none}
 .note{font-size:12px;color:var(--mute);line-height:1.45;padding:2px 2px 10px}
 /* màn danh sách: bớt viền, thẻ trắng nổi nhẹ trên nền */
@@ -333,8 +337,15 @@ textarea.inp{overflow:hidden}
     <div class="fld"><label>Địa điểm (dòng ngày tháng)</label><input class="inp" id="pDD"></div>
     <div class="fld"><label>Người kiểm tra</label><input class="inp" id="pGS"></div>
     </div>
-    <div class="fld"><label>Tên người kiểm tra ghi dưới chữ ký của</label><select class="inp" id="pGsKy"></select></div>
+    <div class="fld"><label>Người kiểm tra ký ở cột</label><select class="inp" id="pGsKy"></select></div>
     <div class="fld"><label>Chữ ký (3 bên, cách nhau dấu phẩy)</label><input class="inp" id="pKy"></div>
+    <div class="fld"><label>Chữ ký tay của người kiểm tra</label>
+      <button type="button" class="sigbox" id="sigBox"></button>
+      <div class="g2"><button type="button" class="btn o" id="sigDraw">Ký tay</button><button type="button" class="btn o" id="sigPick">Chọn ảnh chữ ký</button></div>
+      <div id="sigOpt"><div class="swr" style="padding:8px 0 0"><div class="tx"><b>In chữ ký lên biên bản</b><span id="sigSt"></span></div><button type="button" class="sw" id="sigSw" aria-label="Bật tắt in chữ ký"></button></div>
+      <button type="button" class="sigdel" id="sigDel">Xóa chữ ký</button></div>
+    </div>
+    <input type="file" id="inSig" accept="image/*" hidden>
     <input type="hidden" id="pBoPhan">
     </div>
     <div class="psec" data-sec="nhom" hidden>
@@ -351,9 +362,9 @@ textarea.inp{overflow:hidden}
   <div class="body">
     <div class="sec">Sao lưu dữ liệu</div>
     <div class="box" style="padding:10px">
-      <p class="note">Gỡ app sẽ mất lỗi và ảnh trong app. Bản tự động nằm ở thư mục Documents/PunchList của máy; mất máy là mất cả, nên thỉnh thoảng bấm Sao lưu để gửi qua Zalo/Drive.</p>
+      <div class="bst" id="bakSend"></div>
+      <p class="note">Gỡ app sẽ mất lỗi và ảnh trong app. Mất máy là mất cả, nên thỉnh thoảng bấm Sao lưu để gửi qua Zalo/Drive.</p>
       <div class="swr" style="padding:8px 0"><div class="tx"><b>Tự động sao lưu</b><span id="bakAuto"></span></div><button class="sw" id="bakSw" aria-label="Bật tắt tự động sao lưu"></button></div>
-      <p class="note" id="bakSend" style="margin-bottom:8px"></p>
       <div class="g2"><button class="btn o" id="pBackup">Sao lưu</button><button class="btn o" id="pRestore">Khôi phục</button></div>
     </div>
     <div class="sec">Bong bóng chat nổi</div>
@@ -374,7 +385,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.24 (14/12/2026)";
+const VER = "1.25 (14/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -1313,6 +1324,7 @@ async function buildPdf(arr) {
   const cx = [M + 30, W / 2, W - M - 30];
   ky.forEach((k, n) => { if (!k) return; txt(k, cx[n], y, { st: "bold", sz: 11, al: "center" }); txt("(Ký, ghi rõ họ tên)", cx[n], y + 5.5, { st: "italic", sz: 11, al: "center" }); });
   if (CFG.gs) { const gi = gsCol(); if (gi >= 0 && gi < 3) txt(CFG.gs, cx[gi], y + 30, { st: "bold", al: "center" }); }
+  if (sigPrint()) { const [iw, ih] = await imgSize(sigPrint()), k = Math.min(48 / iw, 18 / ih), w = iw * k, h = ih * k; doc.addImage(sigPrint(), "PNG", cx[gsCol()] - w / 2, y + 7.5 + (18 - h) / 2, w, h, "chuky"); }
   // phụ lục mặt bằng vị trí lỗi
   const figs = await planFigures(arr);
   for (const [k, f] of figs.entries()) {
@@ -1801,6 +1813,13 @@ async function buildXlsx(arr) {
   const spans = [[1, 3], [4, 6], [7, N]];
   spans.forEach((s, k) => { put(r, s[0], s[1], ky[k], { font: { bold: true } }); put(r + 1, s[0], s[1], ky[k] ? "(Ký, ghi rõ họ tên)" : "", { font: { italic: true, size: 11 } }); });
   if (CFG.gs) { const gi = gsCol(); if (gi >= 0 && gi < 3) put(r + 6, spans[gi][0], spans[gi][1], CFG.gs, { font: { bold: true } }); }
+  if (sigPrint()) {
+    const [a, b] = spans[gsCol()], cols = W.slice(a - 1, b).map(w => w * 7 + 5), total = cols.reduce((t, v) => t + v, 0);
+    for (let q = 2; q <= 5; q++) ws.getRow(r + q).height = 18;
+    const [iw, ih] = await imgSize(sigPrint()), k = Math.min(170 / iw, 80 / ih), w = Math.round(iw * k), h = Math.round(ih * k);
+    let off = (total - w) / 2, c = a - 1; while (off >= cols[c - a + 1]) { off -= cols[c - a + 1]; c++; }
+    ws.addImage(wb.addImage({ base64: sigPrint().split(",")[1], extension: "png" }), { tl: { nativeCol: c, nativeColOff: Math.round(off * 9525), nativeRow: r + 1, nativeRowOff: Math.round((8 + (80 - h) / 2) * 9525) }, ext: { width: w, height: h }, editAs: "oneCell" });
+  }
   await addPlanSheets(wb, arr);
   await addPhotoSheet(wb, arr);
   const buf = await wb.xlsx.writeBuffer();
@@ -1893,6 +1912,70 @@ async function bubBack() {
 document.addEventListener("visibilitychange", bubBack);
 $("bubSw").onclick = async () => { if ($("bubSw").classList.contains("on")) { CFG.bub = false; saveCfg(); await bubApply(); toast("Đã tắt bong bóng chat nổi"); } else bubOn(); };
 
+// ---------- chữ ký tay của người kiểm tra: chỉ lưu trên máy này ----------
+const sigPrint = () => CFG.sig && CFG.sigOn !== false && gsCol() >= 0 ? CFG.sig : "";
+const imgSize = url => new Promise(res => { const im = new Image(); im.onload = () => res([im.width, im.height]); im.onerror = () => res([3, 1]); im.src = url; });
+function renderSig() {
+  $("sigBox").innerHTML = CFG.sig ? '<img alt="Chữ ký" src="' + CFG.sig + '">' : "Chưa có chữ ký. Chạm để ký.";
+  $("sigOpt").hidden = !CFG.sig;
+  $("sigSw").classList.toggle("on", CFG.sigOn !== false);
+  $("sigSt").textContent = CFG.sigOn === false ? "Đang tắt: biên bản để trống chỗ ký." : gsCol() < 0 ? "Chưa in vì đang chọn không ghi tên ở cột nào." : "In phía trên tên, cột " + (CFG.ky[gsCol()] || "") + ".";
+}
+function setSig(url) { CFG.sig = url; if (url) CFG.sigOn = true; saveCfg(); renderSig(); }
+// cắt sát nét ký, thu về bề ngang tối đa 600 px, nền trong suốt
+function trimSig(c) {
+  const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1, n = 0;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 60) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (n < 60 || x1 - x0 < 20) return "";
+  const p = 6; x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(c.width - 1, x1 + p); y1 = Math.min(c.height - 1, y1 + p);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(1, 600 / w), o = document.createElement("canvas");
+  o.width = Math.max(1, Math.round(w * k)); o.height = Math.max(1, Math.round(h * k));
+  o.getContext("2d").drawImage(c, x0, y0, w, h, 0, 0, o.width, o.height);
+  return o.toDataURL("image/png");
+}
+function signPad() {
+  const bg = mkSheet('<h3>Ký vào ô dưới</h3><canvas class="sigpad" id="sigCv"></canvas><div class="g2"><button class="btn o" id="sigClr">Ký lại</button><button class="btn p" id="sigOk">Xong</button></div><button class="btn o" id="sigNo" style="width:100%;margin-top:8px">Hủy</button>');
+  bg.onclick = null; // chạm ra ngoài không làm mất nét đang ký
+  const c = bg.querySelector("#sigCv"), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr;
+  const g = c.getContext("2d"); g.lineWidth = 2.6 * dpr; g.lineCap = g.lineJoin = "round"; g.strokeStyle = g.fillStyle = "#10255c";
+  let last = null, mid = null;
+  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+  c.onpointerdown = e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) {} last = mid = at(e); g.beginPath(); g.arc(last[0], last[1], 1.3 * dpr, 0, 7); g.fill(); };
+  c.onpointermove = e => { if (!last) return; const q = at(e), m = [(last[0] + q[0]) / 2, (last[1] + q[1]) / 2]; g.beginPath(); g.moveTo(mid[0], mid[1]); g.quadraticCurveTo(last[0], last[1], m[0], m[1]); g.stroke(); last = q; mid = m; };
+  c.onpointerup = c.onpointercancel = () => { if (last) { g.beginPath(); g.moveTo(mid[0], mid[1]); g.lineTo(last[0], last[1]); g.stroke(); } last = null; };
+  bg.querySelector("#sigClr").onclick = () => g.clearRect(0, 0, c.width, c.height);
+  bg.querySelector("#sigNo").onclick = () => bg.remove();
+  bg.querySelector("#sigOk").onclick = () => { const u = trimSig(c); if (!u) { toast("Chưa có nét ký"); return; } bg.remove(); setSig(u); toast("Đã lưu chữ ký"); };
+}
+// ảnh chụp chữ ký trên giấy: bỏ nền giấy (kể cả bóng đổ), chỉ giữ nét mực
+async function sigFromImage(file) {
+  const bmp = await createImageBitmap(file), k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext("2d"); g.drawImage(bmp, 0, 0, c.width, c.height);
+  const small = document.createElement("canvas"); small.width = Math.max(1, c.width >> 5); small.height = Math.max(1, c.height >> 5); small.getContext("2d").drawImage(c, 0, 0, small.width, small.height);
+  const back = document.createElement("canvas"); back.width = c.width; back.height = c.height; back.getContext("2d").drawImage(small, 0, 0, c.width, c.height);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, b = back.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  const lum = (a, i) => 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2];
+  let ink = 0;
+  for (let i = 0; i < d.length; i += 4) { const al = Math.max(0, Math.min(1, (lum(b, i) - lum(d, i) - 22) / 45)); d[i + 3] = Math.round(255 * al); if (al > 0.3) { ink++; d[i] *= 0.75; d[i + 1] *= 0.75; d[i + 2] *= 0.75; } }
+  bmp.close();
+  if (ink > d.length / 4 * 0.3) return "";
+  g.putImageData(im, 0, 0);
+  return trimSig(c);
+}
+$("sigDraw").onclick = () => signPad();
+$("sigBox").onclick = () => signPad();
+$("sigPick").onclick = () => { $("inSig").value = ""; $("inSig").click(); };
+$("inSig").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const u = await sigFromImage(f); if (!u) { toast("Không tách được nét ký. Chụp chữ ký trên giấy trắng, đủ sáng.", 4500); return; } setSig(u); toast("Đã lấy chữ ký từ ảnh"); }
+  catch (x) { toast("Không đọc được ảnh", 3500); }
+};
+$("sigSw").onclick = () => { CFG.sigOn = CFG.sigOn === false; saveCfg(); renderSig(); };
+$("sigDel").onclick = async () => { if (await confirmBox("Xóa chữ ký tay?", "Biên bản xuất sau đó để trống chỗ ký.", "Xóa chữ ký", "#b42318")) setSig(""); };
+$("pGsKy").addEventListener("change", () => { const old = CFG.gsKy; CFG.gsKy = +$("pGsKy").value; renderSig(); CFG.gsKy = old; });
 function gsCol() { const n = Math.min(3, CFG.ky.length); const v = CFG.gsKy === undefined ? 0 : +CFG.gsKy; return v >= 0 && v < n ? v : -1; }
 function renderProj() {
   $("pGsKy").innerHTML = CFG.ky.slice(0, 3).map((k, i) => '<option value="' + i + '">' + esc(k) + "</option>").join("") + '<option value="-1">Không ghi tên dưới chữ ký</option>';
@@ -1902,12 +1985,12 @@ function renderProj() {
   renderPlansProj();
   $("pTen").value = CFG.ten; $("pNT").value = CFG.nt;
   $("pDelG").hidden = CFG.goiList.length < 2;
-  openSec(PSEC);
+  renderSig(); openSec(PSEC);
 }
 const splitL = s => s.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
 $("pSave").onclick = () => {
   const n = { donVi: $("pDonVi").value.trim() || DEF.donVi, boPhan: $("pBoPhan").value.trim(), ct: $("pCT").value.trim() || DEF.ct, dd: $("pDD").value.trim() || DEF.dd, dot: $("pDot").value.trim() || DEF.dot, gs: $("pGS").value.trim(),
-    hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: CFG.tp, so: $("pSo").value.trim(), kg: $("pKG").value.trim(), goi: $("pGoi").value.trim(), hd: $("pHD").value.trim(), kv: $("pKV").value.trim(), cc: $("pCC").value.trim(), ky: splitL($("pKy").value), ai: CFG.ai, bub: CFG.bub, gsKy: +$("pGsKy").value, ten: $("pTen").value.trim() || CFG.ten, nt: $("pNT").value.trim(), goiList: CFG.goiList, cur: CFG.cur };
+    hm: splitL($("pHM").value), cn: splitL($("pCN").value), dv: splitL($("pDV").value), tp: CFG.tp, so: $("pSo").value.trim(), kg: $("pKG").value.trim(), goi: $("pGoi").value.trim(), hd: $("pHD").value.trim(), kv: $("pKV").value.trim(), cc: $("pCC").value.trim(), ky: splitL($("pKy").value), ai: CFG.ai, bub: CFG.bub, gsKy: +$("pGsKy").value, ten: $("pTen").value.trim() || CFG.ten, nt: $("pNT").value.trim(), goiList: CFG.goiList, cur: CFG.cur, sig: CFG.sig, sigOn: CFG.sigOn };
   if (!n.hm.length) n.hm = DEF.hm.slice(); if (!n.cn.length) n.cn = DEF.cn.slice(); if (!n.dv.length) n.dv = DEF.dv.slice(); if (!n.ky.length) n.ky = DEF.ky.slice();
   CFG = n; saveCfg(); bakSet({ dirty: Date.now() }); PSEC = ""; renderProj(); toast("Đã lưu thông tin");
 };
@@ -1924,7 +2007,7 @@ const when = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(
 async function backupLines(emit) {
   const items = await rawItems(), plans = await rawPlans(), ids = new Set();
   items.forEach(i => (i.before || []).concat(i.after || []).forEach(id => { ids.add(id); ids.add("o_" + id); }));
-  await emit(JSON.stringify({ app: "punch-list", v: 3, at: Date.now(), cfg: CFG }) + "\n");
+  await emit(JSON.stringify({ app: "punch-list", v: 3, at: Date.now(), cfg: Object.assign({}, CFG, { sig: undefined, sigOn: undefined }) }) + "\n");
   let n = 0;
   for (const id of ids) { const bl = await getPhoto(id); if (!bl) continue; await emit(JSON.stringify({ k: "photo", id, d: await b64(bl) }) + "\n"); n++; }
   for (const p of plans) await emit(JSON.stringify({ k: "plan", d: Object.assign({}, p, { blob: undefined }), blob: await b64(p.blob) }) + "\n");
@@ -1952,7 +2035,7 @@ async function autoBackup(force) {
 async function doBackup(force) {
   const i = bakInfo();
   if (!FS || (!force && (i.off || (i.at && (!i.dirty || Date.now() - i.at < 4 * 3600e3))))) return false;
-  if (!(await rawItems()).length) return false;
+  if (!(await rawItems()).length && !(await rawPlans()).length) return false;
   const started = Date.now();
   try {
     const name = "PunchList_tu-dong_" + stamp(started) + ".json";
@@ -1969,9 +2052,14 @@ setInterval(() => { if (!document.hidden && Date.now() - lastTouch > 15000 && cu
 function renderBak() {
   const i = bakInfo();
   $("bakSw").classList.toggle("on", !i.off);
-  $("bakAuto").textContent = !FS ? "Chỉ chạy trên điện thoại." : i.off ? "Đang tắt." : i.err ? "Lần vừa rồi bị lỗi: " + i.err : i.files && i.files.length ? "Bản gần nhất: " + when(i.at) : "Chưa có bản nào.";
-  const old = !i.send || Date.now() - i.send > 7 * 864e5;
-  $("bakSend").innerHTML = "Lần gửi ra ngoài máy gần nhất: <b" + (old ? ' style="color:#b45309"' : "") + ">" + (i.send ? when(i.send) : "chưa gửi") + "</b>";
+  const last = !FS ? "Chỉ chạy trên điện thoại." : i.off ? "Đang tắt." : i.err ? '<b style="color:#b42318">✕ Lần tự lưu vừa rồi thất bại: ' + esc(i.err) + "</b>" : i.files && i.files.length ? "Bản gần nhất: " + when(i.at) : "Chưa có bản nào.";
+  $("bakAuto").innerHTML = "Chỉ lưu vào Documents/PunchList trên máy này, không tự gửi đi.<br>" + last;
+  const box = $("bakSend"), old = i.send && Date.now() - i.send > 7 * 864e5;
+  const [kind, head, more] = i.fail ? ["bad", "✕ Sao lưu thất bại", esc(i.fail)]
+    : !i.send ? ["warn", "⚠ Chưa sao lưu ra ngoài máy", "Bấm Sao lưu rồi gửi qua Zalo hoặc Drive."]
+    : old ? ["warn", "⚠ Đã quá 7 ngày chưa sao lưu ra ngoài", "Lần mở chia sẻ gần nhất: " + when(i.send) + "."]
+    : ["good", "✓ Đã mở chia sẻ lúc " + when(i.send), "App không biết file đã tới nơi chưa, nên mở Zalo/Drive kiểm tra."];
+  box.className = "bst " + kind; box.innerHTML = "<b>" + head + "</b>" + more;
 }
 $("bakSw").onclick = async () => { const off = !bakInfo().off; bakSet({ off }); renderBak(); toast(off ? "Đã tắt tự động sao lưu" : "Đã bật tự động sao lưu"); if (!off) await autoBackup(true); };
 $("pBackup").onclick = async () => {
@@ -1981,14 +2069,14 @@ $("pBackup").onclick = async () => {
     if (FS && Share) {
       if (bakInfo().cache) try { await FS.deleteFile({ path: bakInfo().cache, directory: "CACHE" }); } catch (e) {}
       const uri = await writeBackup(name, "CACHE"); bakSet({ cache: name });
-      try { await Share.share({ title: name, files: [uri], dialogTitle: "Gửi file sao lưu" }); bakSet({ send: Date.now() }); toast("Đã chuyển file sao lưu đi"); }
-      catch (e) { toast(/cancel/i.test(String(e && e.message)) ? "Đã hủy, chưa gửi" : "Không gửi được file"); }
+      try { await Share.share({ title: name, files: [uri], dialogTitle: "Gửi file sao lưu" }); bakSet({ send: Date.now(), fail: "" }); toast("Đã mở chia sẻ file sao lưu"); }
+      catch (e) { if (/cancel/i.test(String(e && e.message))) toast("Đã hủy, chưa gửi"); else { bakSet({ fail: "Không mở được chia sẻ: " + (e && e.message || e) }); toast("Không gửi được file"); } }
     } else {
       const parts = []; await backupLines(async line => { parts.push(new Blob([line])); });
       const f = { name, blob: new Blob(parts, { type: "application/json" }), type: "application/json" };
-      await outFile("share", f); bakSet({ send: Date.now() }); toast("Đã tạo file sao lưu (" + Math.round(f.blob.size / 1024) + " KB)");
+      await outFile("share", f); bakSet({ send: Date.now(), fail: "" }); toast("Đã tạo file sao lưu (" + Math.round(f.blob.size / 1024) + " KB)");
     }
-  } catch (e) { toast("Không sao lưu được: " + (e && e.message || e), 5000); }
+  } catch (e) { bakSet({ fail: "Không tạo được file: " + (e && e.message || e) }); toast("Không sao lưu được: " + (e && e.message || e), 5000); }
   finally { b.disabled = false; b.textContent = "Sao lưu"; renderBak(); }
 };
 $("pRestore").onclick = () => { $("inBak").value = ""; $("inBak").click(); };
@@ -2020,16 +2108,20 @@ $("inBak").onchange = async e => {
       if (d.app !== "punch-list" || !Array.isArray(d.items)) throw new Error("Không phải file sao lưu Punch list");
       n = { item: d.items.length, photo: Object.keys(d.photos || {}).length, plan: (d.plans || []).length };
     }
-    if (!(await confirmBox("Khôi phục " + n.item + " tồn tại?", "File có " + n.photo + " ảnh, " + n.plan + " mặt bằng. Tồn tại cùng mã trong máy sẽ được thay bằng bản sao lưu.", "Khôi phục"))) return;
+    const at = head ? head.at : d.at;
+    if (!(await confirmBox("Khôi phục " + n.item + " tồn tại?", "File " + (at ? "lưu lúc " + when(at) + " " : "") + "có " + n.photo + " ảnh, " + n.plan + " mặt bằng.\n\nBỊ THAY theo file:\n• Lỗi trùng mã: quay về như lúc sao lưu\n• Mặt bằng trùng: quay về bản vẽ trong file\n• Thông tin dự án, gói thầu, tên 3 ô ký, nhóm tồn tại\n\nGIỮ NGUYÊN: lỗi và gói chỉ có trên máy này, chữ ký tay.", "Khôi phục"))) return;
     toast("Đang khôi phục…", 8000);
-    await autoBackup(true); // giữ lại một bản dữ liệu hiện tại trước khi ghi đè
+    // giữ lại một bản dữ liệu hiện tại trước khi ghi đè; không giữ được thì dừng, trừ khi người dùng vẫn muốn
+    if (FS && ((await rawItems()).length || (await rawPlans()).length) && !(await autoBackup(true))) {
+      if (!(await confirmBox("Đã dừng: chưa lưu được bản dự phòng", "Lý do: " + (bakInfo().err || "không rõ") + ".\nChưa thay đổi gì. Nếu vẫn khôi phục, dữ liệu bị thay sẽ không lấy lại được.", "Vẫn khôi phục", "#b42318"))) return;
+    }
     saveCfg();
     if (d.cfg && d.cfg.goiList) { // bản sao lưu mới: nhập các gói, giữ gói chỉ có trên máy
       const keep = CFG.goiList.filter(g => !d.cfg.goiList.some(x => x.id === g.id));
-      CFG = Object.assign({}, DEF, d.cfg, { goiList: d.cfg.goiList.concat(keep), bub: CFG.bub }); useG(d.cfg.cur); saveCfg();
+      CFG = Object.assign({}, DEF, d.cfg, { goiList: d.cfg.goiList.concat(keep), bub: CFG.bub, sig: CFG.sig, sigOn: CFG.sigOn }); useG(d.cfg.cur); saveCfg();
     } else if (d.cfg) { // bản sao lưu cũ (chưa chia gói) thuộc gói đầu tiên
       const g0 = CFG.goiList[0], old = Object.assign({}, DEF, d.cfg, { ten: g0.ten, nt: g0.nt }), list = CFG.goiList;
-      Object.assign(g0, pickPK(old)); CFG = Object.assign(old, { goiList: list, cur: g0.id, bub: CFG.bub }); useG(g0.id); saveCfg();
+      Object.assign(g0, pickPK(old)); CFG = Object.assign(old, { goiList: list, cur: g0.id, bub: CFG.bub, sig: CFG.sig, sigOn: CFG.sigOn }); useG(g0.id); saveCfg();
     }
     const has = id => CFG.goiList.some(g => g.id === id), home = x => has(x.goi) ? x.goi : CFG.goiList[0].id;
     const mine = await rawItems();

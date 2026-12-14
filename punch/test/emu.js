@@ -395,7 +395,7 @@ const addPhoto = (btn, color) => `
   const feed = (id, name, type) => `const dt=new DataTransfer(); dt.items.add(new File([data],"${name}",{type:"${type}"})); const inp=document.getElementById("${id}"); inp.files=dt.files; inp.dispatchEvent(new Event("change")); for(let k=0;k<60 && !document.querySelector(".sheet h3");k++) await new Promise(r=>setTimeout(r,250));`;
   const rs = await ev(`${FSX} const data=(await F.readFile({path:"PunchList/"+PL.bakInfo().files.slice(-1)[0], directory:"DOCUMENTS", encoding:"utf8"})).data; const n0=(await rawItems()).length; await delItem(PL.items[0].id); const n1=(await rawItems()).length; ${feed("inBak", "bk.json", "application/json")}
     const hoi=document.querySelector(".sheet").innerText; [...document.querySelectorAll(".sheet .mi")].find(x=>x.textContent==="Khôi phục").click(); await new Promise(r=>setTimeout(r,4000)); return {n0, n1, n2:(await rawItems()).length, pl:PL.plans.length, pin:PL.items.filter(i=>i.pin).length, hoi}`);
-  check("Khôi phục từ file sao lưu trên máy: lỗi đã xóa trở lại, đủ mặt bằng và ghim", rs && rs.n1 === rs.n0 - 1 && rs.n2 === rs.n0 && rs.pl === 1 && rs.pin === 3, rs);
+  check("Khôi phục từ file sao lưu trên máy: lỗi đã xóa trở lại, đủ mặt bằng và ghim", rs && /BỊ THAY/.test(rs.hoi) && rs.n1 === rs.n0 - 1 && rs.n2 === rs.n0 && rs.pl === 1 && rs.pin === 3, rs);
   const wr = await ev(`${FSX} const b=new Blob([new Uint8Array(2500000).map((_,i)=>i%251)]); await PL.writeNative("thu.bin", b, "CACHE"); const st=await F.stat({path:"thu.bin", directory:"CACHE"}); const s=atob((await F.readFile({path:"thu.bin", directory:"CACHE"})).data); let ok=s.length===b.size; for(let i=0;ok&&i<s.length;i+=4999) ok=s.charCodeAt(i)===i%251; return {size:st.size, ok}`);
   check("Ghi file lớn theo từng phần đúng từng byte", wr && wr.size === 2500000 && wr.ok, wr);
   const da = await ev(`tab(2); await new Promise(r=>setTimeout(r,800)); return {muc: document.querySelectorAll("#pMenu .prow").length, tab: [...document.querySelectorAll("#sProjS .nav button")].map(b=>b.textContent).join()}`);
@@ -403,6 +403,23 @@ const addPhoto = (btn, color) => `
   check("Tab Dự án: đủ 5 mục riêng, có tab Cài đặt", da && da.muc === 5 && da.tab === "Danh sách,Tổng hợp,Dự án,Cài đặt", da);
   const sua = await ev(`document.querySelector('[data-open="bb"]').click(); await new Promise(r=>setTimeout(r,400)); const cu=CFG.dot; document.getElementById("pDot").value="Đợt thử"; window.nkBack(); await new Promise(r=>setTimeout(r,400)); const hoi=(document.querySelector(".sheet h3")||{}).textContent; [...document.querySelectorAll(".sheet .mi")].find(x=>x.textContent==="Bỏ thay đổi").click(); await new Promise(r=>setTimeout(r,400)); return {hoi, giu: CFG.dot===cu, menu: !document.getElementById("pMenu").hidden}`);
   check("Sửa trong một mục rồi quay lại: hỏi lưu, bỏ thì giữ giá trị cũ", sua && /Chưa lưu/.test(sua.hoi) && sua.giu && sua.menu, sua);
+  // 1.25: ký tay bằng ngón tay (vuốt thật trên màn hình)
+  await ev(`tab(2); await new Promise(r=>setTimeout(r,600)); document.querySelector('[data-open="chung"]').click(); await new Promise(r=>setTimeout(r,500)); document.getElementById("sigDraw").click(); return 1`); await sleep(1500);
+  const cv = await ev(`const r=document.getElementById("sigCv").getBoundingClientRect(); return [r.left,r.top,r.width,r.height]`);
+  const pt = (fx, fy) => [Math.round((cv[0] + cv[2] * fx) * gr.dpr), Math.round((cv[1] + cv[3] * fy) * gr.dpr + offY)];
+  for (const [a, b] of [[[0.15, 0.75], [0.35, 0.2]], [[0.35, 0.2], [0.55, 0.8]], [[0.55, 0.8], [0.85, 0.3]]]) { const m = pt(...a), n = pt(...b); sh(`adb shell input swipe ${m[0]} ${m[1]} ${n[0]} ${n[1]} 400`); await sleep(600); }
+  shot("13b-ky-tay");
+  const sg = await ev(`document.getElementById("sigOk").click(); await new Promise(r=>setTimeout(r,800)); const u=CFG.sig||""; const d=u?await imgSize(u):[0,0]; return {png:u.startsWith("data:image/png"), w:d[0], h:d[1], luu:!!JSON.parse(localStorage.getItem("pl-cfg")).sig}`);
+  shot("13c-chu-ky");
+  check("Ký tay bằng cách vuốt trên màn hình: lưu được chữ ký", sg && sg.png && sg.luu && sg.w > 150 && sg.h > 50, sg);
+  const sb = await ev(`const a=PL.items.slice(0,2); const p1=(await buildPdf(a)).size, x1=(await PL.buildXlsx(a)).size; CFG.sigOn=false; const p0=(await buildPdf(a)).size, x0=(await PL.buildXlsx(a)).size; CFG.sigOn=true; return {pdf:p1-p0, excel:x1-x0}`);
+  check("Biên bản PDF và Excel có kèm ảnh chữ ký, tắt thì không", sb && sb.pdf > 1500 && sb.excel > 1500, sb);
+  await ev(`document.getElementById("sigPick").click(); return 1`); await sleep(3000);
+  const tSig = TOP();
+  check("Chọn ảnh chữ ký mở trình chọn ảnh, bong bóng không che", !tSig.includes(PKG) && !overlay(), tSig);
+  sh("adb shell input keyevent 4"); await sleep(2000);
+  if (!TOP().includes(PKG)) await backToApp();
+  await connect();
   await ev(`tab(3); await new Promise(r=>setTimeout(r,800)); return 1`); await sleep(800);
   shot("14-sao-luu");
   await ev(`document.getElementById("pBackup").click(); return 1`); await sleep(4000);
@@ -411,6 +428,8 @@ const addPhoto = (btn, color) => `
   sh("adb shell input keyevent 4"); await sleep(2000);
   if (!TOP().includes(PKG)) await backToApp();
   await connect();
+  const bs = await ev(`tab(3); await new Promise(r=>setTimeout(r,800)); return document.getElementById("bakSend").innerText`);
+  check("Đóng bảng chia sẻ không chọn gì: app không ghi là đã gửi", /Chưa sao lưu ra ngoài/.test(bs || ""), bs);
   // 9. Thay bản vẽ giữ ghim
   const ghim = `PL.items.filter(i=>i.pin).sort((a,b)=>a.code.localeCompare(b.code)).map(i=>PL.planLoc(PL.plans.find(p=>p.id===i.pin.plan),i.pin.x,i.pin.y))`;
   const g0 = await ev(`return {loc:${ghim}, x:PL.items.filter(i=>i.pin).map(i=>i.pin.x)}`);
