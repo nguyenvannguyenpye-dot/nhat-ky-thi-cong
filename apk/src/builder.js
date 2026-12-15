@@ -4,6 +4,8 @@ function buildNhatKy(ExcelJS, d, photos) {
   const LINE = "B8BFC8", INK = "1F2937", NAVY = "1D3F63", MUTED = "5B6470", TOPTXT = "DCE4EE";
   const reporter = d.nguoi_bao_cao || "Nguyễn Văn Nguyện";
   photos = photos || [];
+  // Sheet Hình ảnh tự thêm/bớt ô theo số ảnh: 2 ảnh một hàng, 3 hàng (6 ảnh) một trang.
+  const NCELL = photos.length || 2, NROW = Math.ceil(NCELL / 2), PPAGES = Math.ceil(NROW / 3), TOTAL = 1 + PPAGES;
   const thin = { style: "thin", color: { argb: "FF" + LINE } };
   const BOX = { left: thin, right: thin, top: thin, bottom: thin };
   const dsh = { style: "dashed", color: { argb: "FF" + BAN } };
@@ -51,14 +53,14 @@ function buildNhatKy(ExcelJS, d, photos) {
     height(ws, r, 19);
     const top = { top: { style: "thin", color: { argb: "FF" + BAN } } };
     put(ws, `A${r}:${leftEnd}${r}`, `Người báo cáo: ${reporter}`, { font: F(8.5, false, MUTED), border: top });
-    put(ws, `${right}${r}`, `Trang ${page}/2`, { font: F(8.5, true, NAVY), h: "right", border: top });
+    put(ws, `${right}${r}`, `Trang ${page}/${TOTAL}`, { font: F(8.5, true, NAVY), h: "right", border: top });
     const lc = COLS.indexOf(lastCol) + 1;
     for (let rr = 1; rr <= r; rr++) for (let c = 1; c <= lc; c++) {
       const cell = ws.getCell(rr, c);
       if (!cell.fill || cell.fill.type !== "pattern") cell.fill = fill(WHITE);
     }
     ws.pageSetup = {
-      paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 1,
+      paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: ws.nkPages || 1,
       horizontalCentered: true, printArea: `A1:${lastCol}${r}`,
       margins: { left: .35, right: .35, top: .4, bottom: .4, header: .1, footer: .1 }
     };
@@ -182,22 +184,39 @@ function buildNhatKy(ExcelJS, d, photos) {
   const ws2 = wb.addWorksheet("Hình ảnh", { views: [{ showGridLines: false }] });
   [48, 24, 23.3].forEach((w, i) => { ws2.getColumn(i + 1).width = w; });
   header(ws2, "NHẬT KÝ HÌNH ẢNH HIỆN TRƯỜNG", "B", "C", { formula: "'Báo cáo ngày'!F2", result: serial(dateVal) }, 3);
-  [12, 192, 12, 192, 12, 192, 24].forEach((h, i) => height(ws2, 5 + i, h));
   const pb = { style: "thin", color: { argb: "FF" + BAN } };
-  for (let i = 0; i < 6; i++) {
-    const row = 6 + 2 * Math.floor(i / 2);
-    const ref = i % 2 === 0 ? `A${row}` : `B${row}:C${row}`;
-    const p = photos[i];
-    if (!p) { put(ws2, ref, `Ảnh ${i + 1}\nChờ bổ sung`, { font: F(10, false, MUTED), h: "center", border: DASH }); continue; }
-    put(ws2, ref, null, { bg: BAND, border: { left: pb, right: pb, top: pb, bottom: pb } });
-    const s = Math.min(326 / p.w, 245 / p.h), w = Math.round(p.w * s), h = Math.round(p.h * s);
-    const id = wb.addImage({ base64: p.base64, extension: "jpeg" });
-    ws2.addImage(id, {
-      tl: { nativeCol: i % 2, nativeColOff: Math.round(7 + (326 - w) / 2) * 9525, nativeRow: row - 1, nativeRowOff: Math.round(5 + (245 - h) / 2) * 9525 },
-      ext: { width: w, height: h }, editAs: "oneCell"
-    });
+  const topB = { top: { style: "thin", color: { argb: "FF" + BAN } } };
+  let rr = 5, i = 0;
+  for (let pg = 0; pg < PPAGES; pg++) {
+    for (let k = 0; k < 3 && i < NCELL; k++) {
+      height(ws2, rr, 12); rr++; height(ws2, rr, 192);
+      const single = i === NCELL - 1; // ảnh lẻ cuối cùng: một ô rộng, ảnh ở giữa
+      for (let j = 0; j < (single ? 1 : 2); j++, i++) {
+        const ref = single ? `A${rr}:C${rr}` : j === 0 ? `A${rr}` : `B${rr}:C${rr}`;
+        const p = photos[i];
+        if (!p) { put(ws2, ref, `Ảnh ${i + 1}\nChờ bổ sung`, { font: F(10, false, MUTED), h: "center", border: DASH }); continue; }
+        put(ws2, ref, null, { bg: BAND, border: { left: pb, right: pb, top: pb, bottom: pb } });
+        const s = Math.min(326 / p.w, 245 / p.h), w = Math.round(p.w * s), h = Math.round(p.h * s);
+        const id = wb.addImage({ base64: p.base64, extension: "jpeg" });
+        const x = single ? Math.round((682 - w) / 2) : Math.round(7 + (326 - w) / 2);
+        ws2.addImage(id, {
+          tl: { nativeCol: single ? 0 : j, nativeColOff: x * 9525, nativeRow: rr - 1, nativeRowOff: Math.round(5 + (245 - h) / 2) * 9525 },
+          ext: { width: w, height: h }, editAs: "oneCell"
+        });
+      }
+      rr++;
+    }
+    height(ws2, rr, 24); rr++;
+    if (pg < PPAGES - 1) {
+      height(ws2, rr, 19);
+      put(ws2, `A${rr}:B${rr}`, `Người báo cáo: ${reporter}`, { font: F(8.5, false, MUTED), border: topB });
+      put(ws2, `C${rr}`, `Trang ${pg + 2}/${TOTAL}`, { font: F(8.5, true, NAVY), h: "right", border: topB });
+      ws2.getRow(rr).addPageBreak(); rr++;
+    }
   }
-  finish(ws2, "C", 12, "B", "C", 2);
+  ws2.nkPages = PPAGES;
+  finish(ws2, "C", rr, "B", "C", TOTAL);
+  if (PPAGES > 1) ws2.pageSetup.printTitlesRow = "1:4";
   return wb;
 }
 if (typeof module !== "undefined") module.exports = { buildNhatKy };

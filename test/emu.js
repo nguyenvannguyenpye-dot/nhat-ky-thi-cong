@@ -243,6 +243,14 @@ function ev(expr) {
   check("Dán nhầm lệnh vào ô chat vẫn được coi là báo cáo và mở app AI", lastMe === "ok" && !tP.includes(PKG), JSON.stringify({ lastMe, tP }));
   check("Màn hình chat không hiện tin báo cáo / kết quả AI dán vào", meRows === 0, String(meRows));
   shot("9-dan-nham-lenh");
+  // 15/12: bong bóng hiện mỗi khi rời app (sang Zalo…), không cần đang chờ AI
+  await backToApp();
+  await ev(`const b=[...document.querySelectorAll(".stbar.wait button")].find(x=>x.innerText.includes("Hủy")); b&&b.click(); return 1`); await sleep(1000);
+  sh(`adb shell am start -a android.intent.action.VIEW -d https://example.org`); await sleep(5000);
+  const svc3 = sh(`adb shell dumpsys activity services ${PKG} | grep -E "BubbleService" | head -3`);
+  check("Bong bóng hiện khi rời app sang app khác (không chờ AI)", /BubbleService/.test(svc3), svc3);
+  shot("9b-bong-bong-khi-roi-app");
+  await backToApp();
   fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results, null, 2));
   console.log(`\n${results.filter(r => r.ok).length}/${results.length} bước đạt`);
   process.exit(0);

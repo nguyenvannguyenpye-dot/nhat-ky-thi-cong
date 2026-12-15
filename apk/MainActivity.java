@@ -54,7 +54,7 @@ public class MainActivity extends BridgeActivity {
 
     private boolean bubbleWanted() {
         android.content.SharedPreferences p = BubblePlugin.prefs(this);
-        return p.getBoolean("on", false) && p.getBoolean("wanted", false) && BubblePlugin.canDraw(this);
+        return p.getBoolean("on", false) && p.getBoolean("wanted", true) && BubblePlugin.canDraw(this);
     }
 
     @Override
