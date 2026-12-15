@@ -484,7 +484,9 @@ const addPhoto = (btn, color) => `
   const xb = await chay(`PL.bakSet({files:[]}); const ok=await PL.autoBackup(true); const i=PL.bakInfo(); const st=await Capacitor.Plugins.Filesystem.stat({path:"PunchList/"+i.files.slice(-1)[0], directory:"DOCUMENTS"}); return {ok, mb:Math.round(st.size/1e6), loi:i.err}`, 240);
   check("Thử tải: sao lưu 300 ảnh xong, app không văng", xb && xb.ok && xb.mb > 40 && sh(`adb shell pidof ${PKG}`) === pid0, xb);
   // 1.26.1: xóa hết lỗi thì thanh Xuất/Xóa phải ẩn
-  const dx = await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); SEL.clear(); ITEMS.forEach(i=>SEL.add(i.id)); renderList(); document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,600)); const ok=[...document.querySelectorAll(".sheet .mi")].find(x=>/^Xóa \d+ lỗi/.test(x.textContent.trim())); if(ok) ok.click(); for(let k=0;k<60&&ITEMS.length;k++) await new Promise(r=>setTimeout(r,500)); await new Promise(r=>setTimeout(r,800)); return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`);
+  await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); SEL.clear(); ITEMS.forEach(i=>SEL.add(i.id)); renderList(); document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,600)); const ok=[...document.querySelectorAll(".sheet .mi")].find(x=>/^Xóa \\d+ lỗi/.test(x.textContent.trim())); if(ok) ok.click(); return !!ok`);
+  let dx = null; for (let k = 0; k < 60; k++) { await sleep(2000); dx = await ev(`return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`); if (dx && dx.n === 0) break; }
+  await sleep(800); dx = await ev(`return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`);
   shot("17-xoa-het");
   check("Xóa hết lỗi: ẩn thanh Xuất/Xóa, hiện lại nút Ghi lỗi mới", dx && dx.n === 0 && !dx.bar && dx.fab, dx);
   const jsErr2 = await ev(`return window.__errs`);
