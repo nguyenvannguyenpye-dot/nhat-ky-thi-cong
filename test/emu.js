@@ -154,6 +154,14 @@ function ev(expr) {
   check("Thông tin dự án tự lưu", saved === "Công ty Gia Tiến (thử)|true", saved);
   const pr = await ev(`return buildPrompt(["bc"]).includes("Công ty Gia Tiến (thử)")`);
   check("Lệnh gửi AI có thông tin dự án", pr === true, pr);
+  // 15/12: nhiều nhà thầu / gói thầu
+  const pk = await ev(`setTab("proj"); document.getElementById("pk_add").click(); await new Promise(r=>setTimeout(r,400));
+    const c=document.getElementById("pj_contractor"); c.value="Nhà thầu B (thử)"; c.dispatchEvent(new Event("input"));
+    const n2=document.querySelectorAll(".pk").length, p2=buildPrompt(["bc"]).includes("Nhà thầu B (thử)");
+    document.querySelectorAll(".pk")[0].click(); await new Promise(r=>setTimeout(r,300));
+    const back=PJget().contractor, p1=buildPrompt(["bc"]).includes("Công ty Gia Tiến (thử)");
+    setTab("log"); return {n2, p2, back, p1}`);
+  check("Thêm nhà thầu mới và chuyển qua lại giữa các nhà thầu", pk && pk.n2 === 2 && pk.p2 && pk.back === "Công ty Gia Tiến (thử)" && pk.p1, pk);
   const xl = await ev(`const w0=buildNhatKy(ExcelJS,{ngay:"2026-12-09",thoi_tiet:"Nắng",bch:1,to_doi:[["HM08",5]],thiet_bi:[],cong_viec:[["HM08",["Thử"]]],nghiem_thu:[],atld:"Tốt",vsmt:"Tốt",y_kien:{a:"",b:"",c:""},_pj:PJget()},[]); const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await w0.xlsx.writeBuffer()); const w=wb.worksheets[0]; return w.getCell("A1").value + "|" + w.getCell("A6").value`);
   check("File Excel có đơn vị quản lý và bảng Thông tin chung", /BAN QUẢN LÝ DỰ ÁN BÃI XÉP\|THÔNG TIN CHUNG/.test(xl || ""), xl);
   await ev(`document.getElementById("helpBtn").click(); return 1`); await sleep(800);
@@ -250,6 +258,12 @@ function ev(expr) {
   const svc3 = sh(`adb shell dumpsys activity services ${PKG} | grep -E "BubbleService" | head -3`);
   check("Bong bóng hiện khi rời app sang app khác (không chờ AI)", /BubbleService/.test(svc3), svc3);
   shot("9b-bong-bong-khi-roi-app");
+  // kéo bong bóng xuống dấu X ở đáy màn hình để tắt (kiểu Zalo)
+  { const sz = Math.round(58 * dens), bx = W - Math.round(8 * dens) - Math.round(sz / 2), by = Math.round(H / 3) + Math.round(sz / 2);
+    const xx = Math.round(W / 2), xy = H - Math.round(86 * dens) - Math.round(48 * dens);
+    sh(`adb shell input swipe ${bx} ${by} ${xx} ${xy} 1500`); await sleep(2500);
+    const svc4 = sh(`adb shell dumpsys activity services ${PKG} | grep -E "BubbleService" | head -3`);
+    check("Kéo bong bóng xuống dấu X thì tắt", !/BubbleService/.test(svc4), svc4); shot("9c-sau-khi-keo-vao-X"); }
   await backToApp();
   fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results, null, 2));
   console.log(`\n${results.filter(r => r.ok).length}/${results.length} bước đạt`);
