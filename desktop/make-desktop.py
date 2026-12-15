@@ -14,8 +14,8 @@ rep('<script src="capacitor.js"></script>', '')
 rep('  await navigator.clipboard.writeText(t);\n}', '  if (window.NKD) { await NKD.writeClip(t); return; }\n  await navigator.clipboard.writeText(t);\n}')
 rep('  return navigator.clipboard.readText();\n}', '  if (window.NKD) return NKD.readClip();\n  return navigator.clipboard.readText();\n}')
 # xuất file xong: tự lưu ổ D (+ Google Drive đồng bộ)
-rep('''    push({ id, role: "bot", kind: "file", name: fileName(m.data), size: blob.size, photos: Math.min(sortedPhotos().length, 6) });''',
-'''    const fm = push({ id, role: "bot", kind: "file", name: fileName(m.data), size: blob.size, photos: Math.min(sortedPhotos().length, 6) });
+rep('''    push({ id, role: "bot", kind: "file", name: fileName(m.data), size: blob.size, photos: diaryPhotos().length });''',
+'''    const fm = push({ id, role: "bot", kind: "file", name: fileName(m.data), size: blob.size, photos: diaryPhotos().length });
     if (window.NKD) { try { const r = await NKD.save(fileName(m.data), await blob.arrayBuffer());
       fm.status = r.saved.length ? "Đã lưu " + r.saved.join(" + ") : (r.pending ? "Chờ lưu ổ D" : "Chưa lưu");
       save(); render(); if (r.errors.length) toast("Chưa lưu được: " + r.errors.join("; ") + (r.pending ? ". App sẽ tự lưu bù vào ổ D." : ""), 9000);
