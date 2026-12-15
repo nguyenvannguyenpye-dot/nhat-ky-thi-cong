@@ -44,6 +44,12 @@ public class BubbleService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         goForeground();
+        if (intent != null && "stop".equals(intent.getAction())) {
+            hide();
+            if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (!MainActivity.visible) show();
         return START_NOT_STICKY;
     }
@@ -61,7 +67,7 @@ public class BubbleService extends Service {
         Notification n = new NotificationCompat.Builder(this, "bubble")
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle("Nhật ký thi công")
-                .setContentText("Đang chờ câu trả lời AI · chạm để quay lại")
+                .setContentText("Bong bóng chat nổi · chạm để quay lại app")
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_MIN)
@@ -152,6 +158,7 @@ public class BubbleService extends Service {
     public void onDestroy() {
         hide();
         instance = null;
+        MainActivity.svcRequested = false;
         super.onDestroy();
     }
 }

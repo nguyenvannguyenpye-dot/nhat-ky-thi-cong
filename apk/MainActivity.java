@@ -61,7 +61,23 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         visible = true;
-        stopService(new Intent(this, BubbleService.class));
+        stopBubble();
+    }
+
+    static boolean svcRequested = false;
+
+    // Không gọi stopService khi dịch vụ vừa được startForegroundService mà chưa kịp startForeground
+    // (Android báo ForegroundServiceDidNotStartInTimeException và đóng app). Gửi lệnh "stop" để dịch vụ
+    // tự lên foreground rồi tự tắt.
+    private void stopBubble() {
+        if (BubbleService.instance != null) BubbleService.instance.hide();
+        if (!svcRequested && BubbleService.instance == null) return;
+        svcRequested = false;
+        try {
+            startService(new Intent(this, BubbleService.class).setAction("stop"));
+        } catch (Exception e) {
+            try { stopService(new Intent(this, BubbleService.class)); } catch (Exception ignored) {}
+        }
     }
 
     @Override
@@ -73,6 +89,7 @@ public class MainActivity extends BridgeActivity {
             try {
                 Intent s = new Intent(this, BubbleService.class);
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s);
+                svcRequested = true;
             } catch (Exception ignored) {}
         }
     }
@@ -81,8 +98,7 @@ public class MainActivity extends BridgeActivity {
     public void onStart() {
         super.onStart();
         visible = true;
-        if (BubbleService.instance != null) BubbleService.instance.hide();
-        stopService(new Intent(this, BubbleService.class));
+        stopBubble();
     }
 
     @Override
