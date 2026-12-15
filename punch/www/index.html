@@ -388,7 +388,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.26 (14/12/2026)";
+const VER = "1.26.1 (15/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -701,8 +701,8 @@ async function renderList() {
     .sort((a, b) => (a.status === "nghiemthu") - (b.status === "nghiemthu") || (isLate(b) - isLate(a)) || (a.han || "9").localeCompare(b.han || "9") || b.created - a.created);
   const box = $("lItems");
   $("lBar").hidden = !ITEMS.length; $("btnFold").hidden = $("btnSel").hidden = !arr.length;
-  if (!ITEMS.length) { box.innerHTML = '<div class="empty"><b>Chưa có tồn tại nào</b>Bấm “Ghi lỗi mới” để chụp ảnh và ghi nhận tồn tại đầu tiên.</div>'; return; }
-  if (!arr.length) { $("lCnt").innerHTML = "<i>0 nhóm ·</i> <i>0 lỗi</i>"; box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; return; }
+  if (!ITEMS.length) { box.innerHTML = '<div class="empty"><b>Chưa có tồn tại nào</b>Bấm “Ghi lỗi mới” để chụp ảnh và ghi nhận tồn tại đầu tiên.</div>'; LISTED = []; updSel(); return; }
+  if (!arr.length) { $("lCnt").innerHTML = "<i>0 nhóm ·</i> <i>0 lỗi</i>"; box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; LISTED = []; updSel(); return; }
   const card = i => {
     const d = dueText(i), on = SEL.has(i.id);
     return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + "" + '<div class="in">' + (SEL.size ? '<span class="pck' + (on ? " on" : "") + '" data-pck>' + (on ? "✓" : "") + "</span>" : "") + '<div class="thw"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div>' + (i.after && i.after.length && i.status !== "mo" ? '<span class="sau">SAU</span>' : "") + '</div><div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span>" + (i.status === "dasua" && stDate(i, "dasua") ? "<span>Báo sửa " + dm(stDate(i, "dasua")) + "</span>" : "") + "</div></div></div></button>";
