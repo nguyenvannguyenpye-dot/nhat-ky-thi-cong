@@ -203,7 +203,7 @@ textarea.inp{overflow:hidden}
 .gh.on{background:#0f3354;box-shadow:inset 4px 0 0 #c9a227}
 .gh::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:0;background:#c9a227}
 .gh.hold::after{width:100%;transition:width 2s linear}
-.sbb .dl{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.5px solid #c62828;color:#c62828;background:#fff;font-size:11.5px;padding:5px 2px}.sbb .dl svg{width:18px;height:18px}
+.sbb .dl{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.5px solid #c62828;color:#c62828;background:#fff;font-size:11.5px;padding:5px 2px}.sbb .dl svg{width:18px;height:18px}.sbb .dl.mv{border-color:var(--navy);color:var(--navy);width:70px}
 .sigbox{width:100%;height:108px;background:#fff;border:1px dashed #b8c4d2;border-radius:8px;display:grid;place-items:center;color:var(--mute);font-size:13px;margin-bottom:8px;overflow:hidden}.sigbox img{max-width:90%;max-height:96px}
 .sigpad{display:block;width:100%;height:230px;background:#fff;border:1px solid #b8c4d2;border-radius:8px;touch-action:none;margin-bottom:10px}
 .sigdel{color:var(--red);font-size:13px;font-weight:600;padding:10px 0 0}
@@ -244,7 +244,7 @@ textarea.inp{overflow:hidden}
   <div class="selbar" id="selBar" hidden>
     <div class="sbt"><button class="sbx" id="selX" aria-label="Bỏ chọn">×</button><span id="selN">Đã chọn 0 lỗi</span></div>
     <div class="sbo"><button class="sbph" id="selGop"><span class="ck">✓</span>Gộp vị trí</button><button class="sbph on" id="selPl"><span class="ck">✓</span>Kèm mặt bằng</button><button class="sbph on" id="selPh"><span class="ck">✓</span>Kèm ảnh</button></div>
-    <div class="sbb"><button class="btn dl" id="selDel" aria-label="Xóa các lỗi đã chọn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Xóa</button><button class="btn g" id="exXlsx">Xuất Excel</button><button class="btn r2" id="exPdf">Xuất PDF</button></div>
+    <div class="sbb"><button class="btn dl" id="selDel" aria-label="Xóa các lỗi đã chọn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Xóa</button><button class="btn dl mv" id="selMv" aria-label="Chuyển các lỗi đã chọn sang gói khác"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Chuyển gói</button><button class="btn g" id="exXlsx">Xuất Excel</button><button class="btn r2" id="exPdf">Xuất PDF</button></div>
   </div>
   <button class="fab" id="btnNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ghi lỗi mới</button>
   <nav class="nav" data-tab="0"></nav>
@@ -391,7 +391,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.27 (16/12/2026)";
+const VER = "1.28 (16/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -742,7 +742,7 @@ function updSel() {
   $("lPad").style.height = (SEL.size ? 255 : 130) + "px";
   [...SEL].forEach(id => { if (!ITEMS.some(i => i.id === id)) SEL.delete(id); });
   const on = SEL.size > 0;
-  $("selBar").hidden = !on; $("btnNew").hidden = on;
+  $("selBar").hidden = !on; $("selMv").hidden = CFG.goiList.length < 2; $("btnNew").hidden = on;
   const allSel = LISTED.length && LISTED.every(id => SEL.has(id));
   $("btnSel").classList.toggle("on", !!allSel);
   $("selN").textContent = "Đã chọn " + SEL.size + " lỗi";
@@ -852,9 +852,9 @@ async function renderDetail() {
   const pill = $("dPill"); pill.textContent = "● " + (i.status === "dasua" ? "Chờ NT" : ST[i.status]); pill.style.color = STC[i.status];
   const ph = (arr, kind) => (arr || []).map(id => '<div class="ph" data-view="' + id + '" data-kind="' + kind + '"><span class="lb ' + (kind === "TRƯỚC" ? "b" : "a") + '">' + kind + "</span></div>").join("");
   const canAfter = i.status !== "nghiemthu";
-  const rows = [["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ?  ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : "") + (PLANS.length ? ' <button class="seepl gold" id="dMulti">＋ Ghim thêm vị trí cùng lỗi' + (sameSer(i) > 1 ? " (đang có " + sameSer(i) + ")" : "") + "</button>" : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
+  const rows = (CFG.goiList.length > 1 ? [["Gói thầu", esc(gName(curG())) + ' <button class="seepl" id="dMove">⇄ Chuyển sang gói khác</button>', "", true]] : []).concat([["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ?  ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : "") + (PLANS.length ? ' <button class="seepl gold" id="dMulti">＋ Ghim thêm vị trí cùng lỗi' + (sameSer(i) > 1 ? " (đang có " + sameSer(i) + ")" : "") + "</button>" : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
     ["Yêu cầu xử lý", i.yeuCau || "—"], ["Đơn vị thực hiện", i.dv], ["Hạn xử lý", dmy(i.han) + (d.late ? ' · <span class="late">' + d.t + "</span>" : ""), "", true],
-    ["Ngày ghi nhận", dmy(iso(new Date(i.created)))]].concat(stDate(i, "dasua") && i.status !== "mo" ? [["Ngày báo khắc phục", dmy(stDate(i, "dasua"))]] : []).concat(i.status === "nghiemthu" ? [["Ngày nghiệm thu", dmy(stDate(i, "nghiemthu"))]] : []);
+    ["Ngày ghi nhận", dmy(iso(new Date(i.created)))]]).concat(stDate(i, "dasua") && i.status !== "mo" ? [["Ngày báo khắc phục", dmy(stDate(i, "dasua"))]] : []).concat(i.status === "nghiemthu" ? [["Ngày nghiệm thu", dmy(stDate(i, "nghiemthu"))]] : []);
   const hist = (i.hist || []).slice();
   const steps = [["Ghi nhận tồn tại", "mo"], ["Nhà thầu báo đã khắc phục", "dasua"], ["Kiểm tra, nghiệm thu", "nghiemthu"]];
   $("dBody").innerHTML =
@@ -869,6 +869,7 @@ async function renderDetail() {
     p.onclick = () => viewPhoto(p.dataset.view, i.code + " · Ảnh " + p.dataset.kind, () => openDetail(i.id));
   });
   if ($("dMulti")) $("dMulti").onclick = () => openPlan("multi", { plan: i.pin && i.pin.plan, tpl: i.id });
+  if ($("dMove")) $("dMove").onclick = () => moveGoi(i);
   if ($("dSeePl")) $("dSeePl").onclick = () => openPlan("view", { plan: i.pin.plan, focus: i.id });
   if ($("dAddAfter")) $("dAddAfter").onclick = () => pickPhotos(async ids => { i.after = (i.after || []).concat(ids); await putItem(i); renderDetail(); toast("Đã thêm " + ids.length + " ảnh SAU"); }, "Thêm ảnh SAU khi khắc phục");
   if ($("dAddBefore")) $("dAddBefore").onclick = () => pickPhotos(async ids => { i.before = (i.before || []).concat(ids); await putItem(i); renderDetail(); }, "Thêm ảnh TRƯỚC");
@@ -932,18 +933,28 @@ function addGoi() {
     CFG.goiList.push(g); bg.remove(); await switchGoi(g.id); toast("Đã tạo " + ten + ". Điền hợp đồng, kính gửi ở tab Dự án.", 4000);
   };
 }
-function moveGoi(it) {
-  sheet("Chuyển " + it.code + " sang gói khác", "Mã lỗi được đánh lại theo gói mới. Ghim trên mặt bằng của gói cũ sẽ bỏ.",
-    CFG.goiList.filter(g => g.id !== CFG.cur).map(g => ["edit", gName(g), () => doMove(it, g)]));
+function moveGoi(it) { moveMany([it]); }
+function moveMany(arr) {
+  if (!arr.length) return;
+  const one = arr.length === 1;
+  sheet((one ? "Chuyển " + arr[0].code : "Chuyển " + arr.length + " lỗi") + " sang gói khác", "Đang ở: " + gName(curG()) + ". Mã lỗi được đánh lại theo gói mới; ghim trên mặt bằng của gói cũ sẽ bỏ. Muốn chuyển lại thì mở gói kia và chuyển về.",
+    CFG.goiList.filter(g => g.id !== CFG.cur).map(g => ["undo", gName(g), async () => {
+      const ids = new Set(arr.map(i => i.id)), whole = new Set(arr.filter(i => i.grp && ITEMS.filter(j => j.grp === i.grp).every(j => ids.has(j.id))).map(i => i.grp));
+      for (const it of arr) await doMove(it, g, whole.has(it.grp));
+      ITEMS = ITEMS.filter(x => !ids.has(x.id)); SEL.clear(); D = null;
+      if (cur === "sDetail") back(); else renderList();
+      toast(one ? "Đã chuyển sang " + g.ten + ", mã mới " + arr[0].code : "Đã chuyển " + arr.length + " lỗi sang " + g.ten, 3500);
+    }]));
 }
-async function doMove(it, g) {
+$("selMv").onclick = () => moveMany(ITEMS.filter(i => SEL.has(i.id)));
+async function doMove(it, g, keepGrp) {
   const old = it.code, from = curG();
   it.code = nextCodeG(it.cn, null, (await rawItems()).filter(x => gOf(x) === g.id));
-  it.goi = g.id; delete it.pin; delete it.grp;
+  it.goi = g.id; delete it.pin; if (!keepGrp) delete it.grp;
   if (!g.hm.includes(it.hm)) it.hm = g.hm[0];
   if (!g.dv.includes(it.dv)) it.dv = g.dv[0];
   it.hist = (it.hist || []).concat({ t: Date.now(), a: "Chuyển từ " + from.ten + " (mã " + old + ") sang " + g.ten, st: "chuyen", n: CFG.gs ? "Giám sát " + CFG.gs : "" });
-  await putItem(it); ITEMS = ITEMS.filter(x => x.id !== it.id); SEL.delete(it.id); D = null; back(); toast("Đã chuyển sang " + g.ten + ", mã mới " + it.code, 3500);
+  await putItem(it);
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-gpick]")) pickGoi(); });
 function pickHm() {
