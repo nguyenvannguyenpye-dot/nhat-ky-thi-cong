@@ -543,10 +543,10 @@ const addPhoto = (btn, color) => `
   sh(`adb shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); await sleep(500);
   const z29nh = await ev(`const it=ITEMS.find(i=>i.status==="mo"); it.han=iso(new Date(Date.now()+864e5)); await putItem(it); tab(3); await new Promise(r=>setTimeout(r,500)); const on=document.getElementById("nhSw").classList.contains("on"); await nhApply(); const ln=LN(); const pd=ln ? await ln.getPending() : null; return {on, plugin: !!ln, n: pd && pd.notifications.length, b: pd && pd.notifications[0] && pd.notifications[0].body}`);
   shot("20-cai-dat-nhac-han");
-  check("1.29 Nhắc hạn: bật mặc địz29nh, đã lên lịch thông báo 7:00", z29nh && z29nh.on && z29nh.plugin && z29nh.n >= 1 && /lỗi/.test(z29nh.b || ""), z29nh);
+  check("1.29 Nhắc hạn: bật mặc định, đã lên lịch thông báo 7:00", z29nh && z29nh.on && z29nh.plugin && z29nh.n >= 1 && /lỗi/.test(z29nh.b || ""), z29nh);
   await tapDev("#nhSw"); await sleep(800);
   const z29nh2 = await ev(`const pd=await LN().getPending(); return {on: document.getElementById("nhSw").classList.contains("on"), n: pd.notifications.length}`);
-  check("1.29 Chạm thật tắt z29nhắc hạn: hủy hết lịch", z29nh2 && !z29nh2.on && z29nh2.n === 0, z29nh2);
+  check("1.29 Chạm thật tắt nhắc hạn: hủy hết lịch", z29nh2 && !z29nh2.on && z29nh2.n === 0, z29nh2);
   await tapDev("#nhSw"); await sleep(800); await ev(`tab(0); return 1`);
   // 1.26.1: xóa hết lỗi thì thanh Xuất/Xóa phải ẩn
   await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); SEL.clear(); ITEMS.forEach(i=>SEL.add(i.id)); renderList(); document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,600)); const ok=[...document.querySelectorAll(".sheet .mi")].find(x=>/^Xóa \\d+ lỗi/.test(x.textContent.trim())); if(ok) ok.click(); return !!ok`);
