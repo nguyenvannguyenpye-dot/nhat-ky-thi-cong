@@ -493,6 +493,18 @@ const addPhoto = (btn, color) => `
   check("Thử tải: biên bản PDF 300 ảnh lập, xem trước và ghi file được, app không văng", xp && !xp.err && xp.ghi && xp.trang > 60 && xp.ve >= 1 && xp.ve <= 8 && sh(`adb shell pidof ${PKG}`) === pid0, xp);
   const xb = await chay(`PL.bakSet({files:[]}); const ok=await PL.autoBackup(true); const i=PL.bakInfo(); const st=await Capacitor.Plugins.Filesystem.stat({path:"PunchList/"+i.files.slice(-1)[0], directory:"DOCUMENTS"}); return {ok, mb:Math.round(st.size/1e6), loi:i.err}`, 240);
   check("Thử tải: sao lưu 300 ảnh xong, app không văng", xb && xb.ok && xb.mb > 40 && sh(`adb shell pidof ${PKG}`) === pid0, xb);
+  // 1.28: chuyển lỗi sang gói khác (chạm thật nút Chuyển gói), rồi chuyển về từ màn chi tiết
+  const mv0 = await ev(`tab(0); await new Promise(r=>setTimeout(r,400)); SEL.clear(); const it=ITEMS[0]; SEL.add(it.id); renderList(); await new Promise(r=>setTimeout(r,400)); return {id: it.id, g: gOf(it), n: CFG.goiList.length, vis: !document.getElementById("selMv").hidden}`);
+  await tapDev("#selMv"); await sleep(600);
+  await tapDev(".sheet .mi"); await sleep(1500);
+  const mv1 = await ev(`const r=(await rawItems()).find(i=>i.id==="${mv0.id}"); return {g: r && gOf(r), inList: ITEMS.some(i=>i.id==="${mv0.id}"), h: r && (r.hist||[]).slice(-1)[0].a}`);
+  check("Chạm thật Chuyển gói: lỗi sang gói khác, có ghi lịch sử", mv0 && mv0.vis && mv0.n >= 2 && mv1 && mv1.g !== mv0.g && !mv1.inList && /^Chuyển từ/.test(mv1.h || ""), { mv0, mv1 });
+  await ev(`await switchGoi("${mv1.g}"); await new Promise(r=>setTimeout(r,800)); openDetail("${mv0.id}"); await new Promise(r=>setTimeout(r,800)); return 1`);
+  await tapDev("#dMove"); await sleep(600); await tapDev(".sheet .mi"); await sleep(1500);
+  const mv2 = await ev(`const r=(await rawItems()).find(i=>i.id==="${mv0.id}"); return {g: r && gOf(r), cur}`);
+  shot("16b-chuyen-goi");
+  check("Chuyển về gói cũ từ nút ở màn chi tiết", mv2 && mv2.g === mv0.g && mv2.cur === "sList", mv2);
+  await ev(`await switchGoi("${mv0.g}"); await new Promise(r=>setTimeout(r,800)); return 1`);
   // 1.26.1: xóa hết lỗi thì thanh Xuất/Xóa phải ẩn
   await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); SEL.clear(); ITEMS.forEach(i=>SEL.add(i.id)); renderList(); document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,600)); const ok=[...document.querySelectorAll(".sheet .mi")].find(x=>/^Xóa \\d+ lỗi/.test(x.textContent.trim())); if(ok) ok.click(); return !!ok`);
   let dx = null; for (let k = 0; k < 60; k++) { await sleep(2000); dx = await ev(`return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`); if (dx && dx.n === 0) break; }
