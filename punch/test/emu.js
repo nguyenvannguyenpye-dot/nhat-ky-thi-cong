@@ -506,7 +506,7 @@ const addPhoto = (btn, color) => `
   shot("16b-chuyen-goi");
   check("Chuyển về gói cũ bằng thanh chọn, giữ nguyên ghim mặt bằng", mv2 && mv2.g === mv0.g && mv2.cur === "sList" && mv2.p === mv0.p, { mv0, mv2 });
   await ev(`await switchGoi("${mv0.g}"); await new Promise(r=>setTimeout(r,800)); return 1`);
-  // 1.29: ô Quá hạn, Chưa đạt có lý do, hạn nhanh, biên bản nghiệm thu, tổng hợp PDF, z29nhắc hạn
+  // 1.29: ô Quá hạn, Chưa đạt có lý do, hạn nhanh, biên bản nghiệm thu, tổng hợp PDF, nhắc hạn
   await ev(`tab(0); SEL.clear(); F.st="all"; renderList(); await new Promise(r=>setTimeout(r,400)); return 1`);
   await tapDev('#lStats [data-st="late"]'); await sleep(700);
   const z29q1 = await ev(`return {st: F.st, n: [...document.querySelectorAll("#lItems .card[data-id]")].length, late: ITEMS.filter(isLate).length, chips: document.getElementById("lChips").hidden}`);
