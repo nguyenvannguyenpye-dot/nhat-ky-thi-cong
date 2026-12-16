@@ -301,7 +301,7 @@ const addPhoto = (btn, color) => `
   check("Ghim hiện trên mặt bằng", await ev(`return document.querySelectorAll("#plPins .pin[data-pin]").length >= 1`));
   sh("adb shell input keyevent 4"); await sleep(800); sh("adb shell input keyevent 4"); await sleep(800);
   // 10. Ghim hàng loạt: từ lỗi đã ghim, chạm THẬT thêm 2 vị trí → 2 lỗi mới cùng loạt
-  await ev(`const it=PL.items.find(i=>i.pin); openDetail(it.id); await new Promise(r=>setTimeout(r,500)); document.getElementById("dMulti").click(); return 1`); await sleep(3500);
+  await ev(`const it=PL.items.find(i=>i.pin); openDetail(it.id); await new Promise(r=>setTimeout(r,500)); document.getElementById("dMore").click(); await new Promise(r=>setTimeout(r,400)); [...document.querySelectorAll(".sheet .mi")].find(b=>/Ghim thêm/.test(b.textContent)).click(); return 1`); await sleep(3500);
   check("Mở chế độ Ghim hàng loạt", await ev(`return PV && PV.mode==="multi" && !document.getElementById("plCard").hidden`));
   for (const [px, py] of [[220, 595 - 420], [420, 595 - 210]]) { const [mx, my] = await pscr(px, py); sh(`adb shell input tap ${Math.round(mx * gr.dpr)} ${Math.round(my * gr.dpr + offY)}`); await sleep(1000); }
   const mres = await ev(`const t=PV.tpl; return {n: PL.items.filter(i=>(i.grp||i.id)===(t.grp||t.id)).length, locs: PL.items.filter(i=>i.grp===t.grp).map(i=>i.viTri), codes: PL.items.filter(i=>i.grp===t.grp).map(i=>i.code)}`);
@@ -506,6 +506,48 @@ const addPhoto = (btn, color) => `
   shot("16b-chuyen-goi");
   check("Chuyển về gói cũ bằng thanh chọn", mv2 && mv2.g === mv0.g && mv2.cur === "sList", mv2);
   await ev(`await switchGoi("${mv0.g}"); await new Promise(r=>setTimeout(r,800)); return 1`);
+  // 1.29: ô Quá hạn, Chưa đạt có lý do, hạn nhanh, biên bản nghiệm thu, tổng hợp PDF, z29nhắc hạn
+  await ev(`tab(0); SEL.clear(); F.st="all"; renderList(); await new Promise(r=>setTimeout(r,400)); return 1`);
+  await tapDev('#lStats [data-st="late"]'); await sleep(700);
+  const z29q1 = await ev(`return {st: F.st, n: [...document.querySelectorAll("#lItems .card[data-id]")].length, late: ITEMS.filter(isLate).length, chips: document.getElementById("lChips").hidden}`);
+  check("1.29 Chạm thật ô Quá hạn: lọc lỗi quá hạn, bỏ hàng nút lọc", z29q1 && z29q1.st === "late" && z29q1.chips, z29q1);
+  await ev(`F.st="all"; renderList(); return 1`);
+  const z29k29 = await ev(`const it=ITEMS.find(i=>i.status==="mo"); await setStatus(it,"dasua","Nhà thầu báo đã khắc phục"); openDetail(it.id); await new Promise(r=>setTimeout(r,600)); return it.id`);
+  await tapDev("#aRe"); await sleep(700);
+  await tapDev('[data-ko="Chưa khắc phục hết"]'); await sleep(300);
+  await tapDev("#koOk"); await sleep(1200);
+  const z29k1 = await ev(`const it=ITEMS.find(i=>i.id==="${z29k29}"); const h=(it.hist||[]).slice(-1)[0]; return {st: it.status, ly: it.lyDo, hly: h && h.ly, ui: /Lý do: Chưa khắc phục hết/.test(document.getElementById("dBody").textContent), bb: stLine(it)}`);
+  shot("17-chua-dat-ly-do");
+  check("1.29 Chạm thật Chưa đạt: ghi lý do, mở lại, hiện trong lịch sử và biên bản", z29k1 && z29k1.st === "mo" && z29k1.ly === "Chưa khắc phục hết" && z29k1.hly === z29k1.ly && z29k1.ui && /chưa đạt: Chưa khắc phục hết/.test(z29k1.bb), z29k1);
+  await ev(`back(); await new Promise(r=>setTimeout(r,300)); openForm(); await new Promise(r=>setTimeout(r,600)); return 1`);
+  await tapDev('#fHanQ [data-d="7"]'); await sleep(400);
+  const z29hq = await ev(`const v=document.getElementById("fHan").value; const e=iso(new Date(Date.now()+7*864e5)); back(); await new Promise(r=>setTimeout(r,300)); document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); return {v, e}`);
+  check("1.29 Chạm thật nút +7: hạn xử lý = hôm nay + 7 ngày", z29hq && z29hq.v === z29hq.e, z29hq);
+  await ev(`document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); if (cur !== "sList") { tab(0); } const a=ITEMS.filter(i=>i.status==="mo").slice(0,2); for (const it of a) { await setStatus(it,"dasua","Nhà thầu báo đã khắc phục"); await setStatus(it,"nghiemthu","Kiểm tra, nghiệm thu đạt"); } tab(0); SEL.clear(); ITEMS.slice(0,6).forEach(i=>SEL.add(i.id)); a.forEach(i=>SEL.add(i.id)); renderList(); await new Promise(r=>setTimeout(r,500)); return 1`);
+  await tapDev("#exPdf"); await sleep(900);
+  const z29bk = await ev(`return [...document.querySelectorAll(".sheet .mi")].map(b=>b.textContent)`);
+  check("1.29 Xuất khi có lỗi đã NT: hỏi chọn loại biên bản", z29bk && z29bk.length === 2 && /nghiệm thu khắc phục/.test(z29bk[1]), z29bk);
+  await tapDev(".sheet .mi:nth-of-type(2)"); await sleep(9000);
+  const z29nt = await ev(`return {n: document.getElementById("fsName").textContent, s: document.getElementById("fsSt").textContent, cur}`);
+  for (let k = 0; k < 20 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
+  shot("18-bien-ban-nghiem-thu");
+  check("1.29 Lập Biên bản nghiệm thu khắc phục (chỉ lỗi đã NT)", z29nt && /^Bien-ban-nghiem-thu-khac-phuc_/.test(z29nt.n) && z29nt.cur === "sPrev", z29nt);
+  await ev(`back(); await new Promise(r=>setTimeout(r,300)); SEL.clear(); renderList(); tab(1); await new Promise(r=>setTimeout(r,600)); return 1`);
+  await tapDev("#sumPdf"); await sleep(7000);
+  const z29sp = await ev(`return {n: document.getElementById("fsName").textContent, cur}`);
+  for (let k = 0; k < 15 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
+  const z29spn = await ev(`return document.querySelectorAll("#pvBody .pvp").length`);
+  shot("19-tong-hop-pdf");
+  check("1.29 Chạm thật Xuất PDF tổng hợp: 1 trang", z29sp && /^Tong-hop-ton-tai_/.test(z29sp.n) && z29spn === 1, { z29sp, z29spn });
+  await ev(`back(); await new Promise(r=>setTimeout(r,300)); return 1`);
+  sh(`adb shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); await sleep(500);
+  const z29nh = await ev(`const it=ITEMS.find(i=>i.status==="mo"); it.han=iso(new Date(Date.now()+864e5)); await putItem(it); tab(3); await new Promise(r=>setTimeout(r,500)); const on=document.getElementById("nhSw").classList.contains("on"); await nhApply(); const ln=LN(); const pd=ln ? await ln.getPending() : null; return {on, plugin: !!ln, n: pd && pd.notifications.length, b: pd && pd.notifications[0] && pd.notifications[0].body}`);
+  shot("20-cai-dat-nhac-han");
+  check("1.29 Nhắc hạn: bật mặc địz29nh, đã lên lịch thông báo 7:00", z29nh && z29nh.on && z29nh.plugin && z29nh.n >= 1 && /lỗi/.test(z29nh.b || ""), z29nh);
+  await tapDev("#nhSw"); await sleep(800);
+  const z29nh2 = await ev(`const pd=await LN().getPending(); return {on: document.getElementById("nhSw").classList.contains("on"), n: pd.notifications.length}`);
+  check("1.29 Chạm thật tắt z29nhắc hạn: hủy hết lịch", z29nh2 && !z29nh2.on && z29nh2.n === 0, z29nh2);
+  await tapDev("#nhSw"); await sleep(800); await ev(`tab(0); return 1`);
   // 1.26.1: xóa hết lỗi thì thanh Xuất/Xóa phải ẩn
   await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); SEL.clear(); ITEMS.forEach(i=>SEL.add(i.id)); renderList(); document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,600)); const ok=[...document.querySelectorAll(".sheet .mi")].find(x=>/^Xóa \\d+ lỗi/.test(x.textContent.trim())); if(ok) ok.click(); return !!ok`);
   let dx = null; for (let k = 0; k < 60; k++) { await sleep(2000); dx = await ev(`return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`); if (dx && dx.n === 0) break; }
