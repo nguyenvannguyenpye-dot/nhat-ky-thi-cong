@@ -301,7 +301,7 @@ const addPhoto = (btn, color) => `
   check("Ghim hiện trên mặt bằng", await ev(`return document.querySelectorAll("#plPins .pin[data-pin]").length >= 1`));
   sh("adb shell input keyevent 4"); await sleep(800); sh("adb shell input keyevent 4"); await sleep(800);
   // 10. Ghim hàng loạt: từ lỗi đã ghim, chạm THẬT thêm 2 vị trí → 2 lỗi mới cùng loạt
-  await ev(`const it=PL.items.find(i=>i.pin); openDetail(it.id); await new Promise(r=>setTimeout(r,500)); document.getElementById("dMore").click(); await new Promise(r=>setTimeout(r,400)); [...document.querySelectorAll(".sheet .mi")].find(b=>/Ghim thêm/.test(b.textContent)).click(); return 1`); await sleep(3500);
+  await ev(`const it=PL.items.find(i=>i.pin); openDetail(it.id); await new Promise(r=>setTimeout(r,500)); document.getElementById("dMulti").click(); return 1`); await sleep(3500);
   check("Mở chế độ Ghim hàng loạt", await ev(`return PV && PV.mode==="multi" && !document.getElementById("plCard").hidden`));
   for (const [px, py] of [[220, 595 - 420], [420, 595 - 210]]) { const [mx, my] = await pscr(px, py); sh(`adb shell input tap ${Math.round(mx * gr.dpr)} ${Math.round(my * gr.dpr + offY)}`); await sleep(1000); }
   const mres = await ev(`const t=PV.tpl; return {n: PL.items.filter(i=>(i.grp||i.id)===(t.grp||t.id)).length, locs: PL.items.filter(i=>i.grp===t.grp).map(i=>i.viTri), codes: PL.items.filter(i=>i.grp===t.grp).map(i=>i.code)}`);
