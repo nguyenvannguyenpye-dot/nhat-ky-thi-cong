@@ -343,6 +343,16 @@ const addPhoto = (btn, color) => `
   // 1.18: chạm thật nút lọc giữa thanh sau khi có thông báo, nút Vừa màn hình, vẽ đám mây
   await ev(`toast("Thông báo thử dài để kiểm tra không che nút lọc ở giữa thanh phía trên"); return 1`); await sleep(3200);
   const tapDev = async sel => { const q = await ev(`const r=document.querySelector('${sel}').getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]`); sh(`adb shell input tap ${Math.round(q[0] * gr.dpr)} ${Math.round(q[1] * gr.dpr + offY)}`); await sleep(700); };
+  // 1.27: nhiều mặt bằng chọn bằng nút sổ xuống (chạm thật)
+  await ev(`const a=PLANS[0]; PLANS.push(Object.assign({}, a, {id:"tmpPl", name:"Tầng 9 thử"})); renderPlChips(); return 1`); await sleep(400);
+  check("Có từ 2 mặt bằng: hiện nút sổ xuống chọn mặt bằng", await ev(`return !document.getElementById("plChips").hidden && !!document.getElementById("plDD")`));
+  await tapDev("#plDD"); await sleep(500);
+  const pk = await ev(`return document.querySelectorAll(".plpk [data-pl]").length`);
+  await tapDev('.plpk [data-pl="tmpPl"]'); await sleep(3500);
+  const pk2 = await ev(`return {n: ${pk}, cur: PV.pl.name, dd: document.getElementById("plDD").innerText}`);
+  shot("11e-chon-mat-bang");
+  check("Chạm thật nút sổ xuống rồi chọn mặt bằng khác", pk2 && pk2.n === 2 && pk2.cur === "Tầng 9 thử" && /Tầng 9 thử/.test(pk2.dd), pk2);
+  await ev(`PLANS = PLANS.filter(p=>p.id!=="tmpPl"); localStorage.setItem("pl-plan", PLANS[0].id); await showPlan(PLANS[0]); return 1`); await sleep(1500);
   await tapDev('[data-pst="dasua"]');
   const f1 = await ev(`return PF.st`);
   await tapDev('[data-pst="all"]');
