@@ -2676,7 +2676,7 @@ function koBox(i) {
   return new Promise(res => {
     const bg = sheet("Kiểm tra chưa đạt", i.code + " · tồn tại sẽ trở về trạng thái Mở", []), sh = bg.querySelector(".sheet");
     sh.insertAdjacentHTML("beforeend", '<div class="kochips">' + ["Chưa khắc phục hết", "Khắc phục chưa đúng yêu cầu", "Phát sinh lỗi mới tại vị trí", "Thiếu ảnh / hồ sơ"].map(t => '<button class="chip" data-ko="' + t + '">' + t + "</button>").join("") + '</div><textarea class="inp" id="koIn" rows="2" style="margin:6px 0 10px;min-height:64px" placeholder="Lý do chưa đạt (in lên lịch sử và biên bản)"></textarea><div style="display:flex;gap:8px"><button class="btn o" id="koCam" style="flex:1">Lưu + chụp ảnh</button><button class="btn r" id="koOk" style="flex:1">Chưa đạt – mở lại</button></div>');
-    const t = $("koIn"); setTimeout(() => t.focus(), 100);
+    const t = $("koIn");
     sh.querySelectorAll("[data-ko]").forEach(b => b.onclick = () => { t.value = (t.value.trim() ? t.value.trim() + "; " : "") + b.dataset.ko; });
     const done = v => { bg.remove(); res(v); };
     const go = cam => { const ly = t.value.trim(); if (!ly) { toast("Ghi lý do chưa đạt"); t.focus(); return; } done({ ly, cam }); };
