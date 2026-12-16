@@ -965,7 +965,7 @@ $("selMv").onclick = () => moveMany(ITEMS.filter(i => SEL.has(i.id)));
 async function doMove(it, g, keepGrp) {
   const old = it.code, from = curG();
   it.code = nextCodeG(it.cn, null, (await rawItems()).filter(x => gOf(x) === g.id));
-  it.goi = g.id; delete it.pin; if (!keepGrp) delete it.grp;
+  it.goi = g.id; if (!keepGrp) delete it.grp;
   if (!g.hm.includes(it.hm)) it.hm = g.hm[0];
   if (!g.dv.includes(it.dv)) it.dv = g.dv[0];
   it.hist = (it.hist || []).concat({ t: Date.now(), a: "Chuyển từ " + from.ten + " (mã " + old + ") sang " + g.ten, st: "chuyen", n: CFG.gs ? "Giám sát " + CFG.gs : "" });

@@ -494,7 +494,7 @@ const addPhoto = (btn, color) => `
   const xb = await chay(`PL.bakSet({files:[]}); const ok=await PL.autoBackup(true); const i=PL.bakInfo(); const st=await Capacitor.Plugins.Filesystem.stat({path:"PunchList/"+i.files.slice(-1)[0], directory:"DOCUMENTS"}); return {ok, mb:Math.round(st.size/1e6), loi:i.err}`, 240);
   check("Thử tải: sao lưu 300 ảnh xong, app không văng", xb && xb.ok && xb.mb > 40 && sh(`adb shell pidof ${PKG}`) === pid0, xb);
   // 1.28: chuyển lỗi sang gói khác (chạm thật nút Chuyển gói), rồi chuyển về từ màn chi tiết
-  const mv0 = await ev(`tab(0); await new Promise(r=>setTimeout(r,400)); SEL.clear(); const it=ITEMS[0]; SEL.add(it.id); renderList(); await new Promise(r=>setTimeout(r,400)); return {id: it.id, g: gOf(it), n: CFG.goiList.length, vis: !document.getElementById("selMv").hidden}`);
+  const mv0 = await ev(`tab(0); await new Promise(r=>setTimeout(r,400)); SEL.clear(); const it=ITEMS.find(i=>i.pin)||ITEMS[0]; SEL.add(it.id); renderList(); await new Promise(r=>setTimeout(r,400)); return {id: it.id, g: gOf(it), n: CFG.goiList.length, vis: !document.getElementById("selMv").hidden, p: JSON.stringify(it.pin||null)}`);
   await tapDev("#selMv"); await sleep(600);
   await tapDev(".sheet .mi"); await sleep(1500);
   const mv1 = await ev(`const r=(await rawItems()).find(i=>i.id==="${mv0.id}"); return {g: r && gOf(r), inList: ITEMS.some(i=>i.id==="${mv0.id}"), h: r && (r.hist||[]).slice(-1)[0].a}`);
@@ -502,9 +502,9 @@ const addPhoto = (btn, color) => `
   const dt = await ev(`await switchGoi("${mv1.g}"); await new Promise(r=>setTimeout(r,800)); openDetail("${mv0.id}"); await new Promise(r=>setTimeout(r,800)); const t=document.getElementById("dBody").textContent; const o={btn: !!document.getElementById("dMove"), line: /Chuyển từ/.test(t)}; back(); await new Promise(r=>setTimeout(r,500)); tab(0); SEL.clear(); SEL.add("${mv0.id}"); renderList(); await new Promise(r=>setTimeout(r,400)); return o`);
   check("1.28.1: màn chi tiết không còn nút Chuyển gói và dòng Chuyển từ", dt && !dt.btn && !dt.line, dt);
   await tapDev("#selMv"); await sleep(600); await tapDev(".sheet .mi"); await sleep(1500);
-  const mv2 = await ev(`const r=(await rawItems()).find(i=>i.id==="${mv0.id}"); return {g: r && gOf(r), cur}`);
+  const mv2 = await ev(`const r=(await rawItems()).find(i=>i.id==="${mv0.id}"); return {g: r && gOf(r), cur, p: JSON.stringify(r && r.pin || null)}`);
   shot("16b-chuyen-goi");
-  check("Chuyển về gói cũ bằng thanh chọn", mv2 && mv2.g === mv0.g && mv2.cur === "sList", mv2);
+  check("Chuyển về gói cũ bằng thanh chọn, giữ nguyên ghim mặt bằng", mv2 && mv2.g === mv0.g && mv2.cur === "sList" && mv2.p === mv0.p, { mv0, mv2 });
   await ev(`await switchGoi("${mv0.g}"); await new Promise(r=>setTimeout(r,800)); return 1`);
   // 1.29: ô Quá hạn, Chưa đạt có lý do, hạn nhanh, biên bản nghiệm thu, tổng hợp PDF, z29nhắc hạn
   await ev(`tab(0); SEL.clear(); F.st="all"; renderList(); await new Promise(r=>setTimeout(r,400)); return 1`);
