@@ -225,7 +225,7 @@ const addPhoto = (btn, color) => `
   await ev(`document.querySelector('.card[data-id]:not(.on) .pck').click(); await new Promise(r=>setTimeout(r,300)); return 1`);
   check("Chọn thêm từng lỗi", (await ev(`return document.getElementById("selN").textContent`)) === "Đã chọn 2 lỗi");
   shot("07-chon-loi");
-  await ev(`document.getElementById("exXlsx").click(); return 1`); await sleep(5000);
+  await ev(`document.getElementById("exXlsx").click(); await new Promise(r=>setTimeout(r,800)); const h=document.querySelector(".sheet h3"); if (h && /Lập biên bản/.test(h.textContent)) document.querySelector(".sheet .mi").click(); return 1`); await sleep(5000);
   const xl = await ev(`return document.getElementById("fsName") && document.getElementById("fsName").textContent`);
   check("Xuất Excel", /^Bien-ban-ton-tai_Dot-1_\d\d-\d\d-\d{4}\.xlsx$/.test(xl || ""), xl);
   for (let k = 0; k < 20 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
@@ -238,7 +238,7 @@ const addPhoto = (btn, color) => `
   sh("adb shell input keyevent 4"); await sleep(2000);
   if (!TOP().includes(PKG)) await backToApp();
   await connect();
-  await ev(`document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); document.getElementById("exPdf").click(); return 1`); await sleep(9000);
+  await ev(`document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); document.getElementById("exPdf").click(); await new Promise(r=>setTimeout(r,800)); const h=document.querySelector(".sheet h3"); if (h && /Lập biên bản/.test(h.textContent)) document.querySelector(".sheet .mi").click(); return 1`); await sleep(9000);
   const pdf = await ev(`return document.getElementById("fsName") && document.getElementById("fsName").textContent`);
   check("Xuất PDF", /\.pdf$/.test(pdf || ""), pdf);
   for (let k = 0; k < 20 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);

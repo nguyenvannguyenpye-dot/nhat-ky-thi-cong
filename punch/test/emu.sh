@@ -3,6 +3,7 @@
 OUT=test-out; mkdir -p $OUT
 PKG=vn.baixep.punchlist
 adb install -r PunchList.apk > $OUT/install.txt 2>&1
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell settings put global window_animation_scale 0
 adb shell am start -n $PKG/.MainActivity
 sleep 12
