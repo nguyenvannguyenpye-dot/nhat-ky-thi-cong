@@ -852,7 +852,7 @@ async function renderDetail() {
   const pill = $("dPill"); pill.textContent = "● " + (i.status === "dasua" ? "Chờ NT" : ST[i.status]); pill.style.color = STC[i.status];
   const ph = (arr, kind) => (arr || []).map(id => '<div class="ph" data-view="' + id + '" data-kind="' + kind + '"><span class="lb ' + (kind === "TRƯỚC" ? "b" : "a") + '">' + kind + "</span></div>").join("");
   const canAfter = i.status !== "nghiemthu";
-  const rows = (CFG.goiList.length > 1 ? [["Gói thầu", esc(gName(curG())) + ' <button class="seepl" id="dMove">⇄ Chuyển sang gói khác</button>', "", true]] : []).concat([["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ?  ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : "") + (PLANS.length ? ' <button class="seepl gold" id="dMulti">＋ Ghim thêm vị trí cùng lỗi' + (sameSer(i) > 1 ? " (đang có " + sameSer(i) + ")" : "") + "</button>" : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
+  const rows = (CFG.goiList.length > 1 ? [["Gói thầu", esc(gName(curG())), "", true]] : []).concat([["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ?  ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : "") + (PLANS.length ? ' <button class="seepl gold" id="dMulti">＋ Ghim thêm vị trí cùng lỗi' + (sameSer(i) > 1 ? " (đang có " + sameSer(i) + ")" : "") + "</button>" : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
     ["Yêu cầu xử lý", i.yeuCau || "—"], ["Đơn vị thực hiện", i.dv], ["Hạn xử lý", dmy(i.han) + (d.late ? ' · <span class="late">' + d.t + "</span>" : ""), "", true],
     ["Ngày ghi nhận", dmy(iso(new Date(i.created)))]]).concat(stDate(i, "dasua") && i.status !== "mo" ? [["Ngày báo khắc phục", dmy(stDate(i, "dasua"))]] : []).concat(i.status === "nghiemthu" ? [["Ngày nghiệm thu", dmy(stDate(i, "nghiemthu"))]] : []);
   const hist = (i.hist || []).filter(h => h.st !== "chuyen");
@@ -869,7 +869,6 @@ async function renderDetail() {
     p.onclick = () => viewPhoto(p.dataset.view, i.code + " · Ảnh " + p.dataset.kind, () => openDetail(i.id));
   });
   if ($("dMulti")) $("dMulti").onclick = () => openPlan("multi", { plan: i.pin && i.pin.plan, tpl: i.id });
-  if ($("dMove")) $("dMove").onclick = () => moveGoi(i);
   if ($("dSeePl")) $("dSeePl").onclick = () => openPlan("view", { plan: i.pin.plan, focus: i.id });
   if ($("dAddAfter")) $("dAddAfter").onclick = () => pickPhotos(async ids => { i.after = (i.after || []).concat(ids); await putItem(i); renderDetail(); toast("Đã thêm " + ids.length + " ảnh SAU"); }, "Thêm ảnh SAU khi khắc phục");
   if ($("dAddBefore")) $("dAddBefore").onclick = () => pickPhotos(async ids => { i.before = (i.before || []).concat(ids); await putItem(i); renderDetail(); }, "Thêm ảnh TRƯỚC");

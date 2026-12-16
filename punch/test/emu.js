@@ -499,11 +499,12 @@ const addPhoto = (btn, color) => `
   await tapDev(".sheet .mi"); await sleep(1500);
   const mv1 = await ev(`const r=(await rawItems()).find(i=>i.id==="${mv0.id}"); return {g: r && gOf(r), inList: ITEMS.some(i=>i.id==="${mv0.id}"), h: r && (r.hist||[]).slice(-1)[0].a}`);
   check("Chạm thật Chuyển gói: lỗi sang gói khác, có ghi lịch sử", mv0 && mv0.vis && mv0.n >= 2 && mv1 && mv1.g !== mv0.g && !mv1.inList && /^Chuyển từ/.test(mv1.h || ""), { mv0, mv1 });
-  await ev(`await switchGoi("${mv1.g}"); await new Promise(r=>setTimeout(r,800)); openDetail("${mv0.id}"); await new Promise(r=>setTimeout(r,800)); return 1`);
-  await tapDev("#dMove"); await sleep(600); await tapDev(".sheet .mi"); await sleep(1500);
+  const dt = await ev(`await switchGoi("${mv1.g}"); await new Promise(r=>setTimeout(r,800)); openDetail("${mv0.id}"); await new Promise(r=>setTimeout(r,800)); const t=document.getElementById("dBody").textContent; const o={btn: !!document.getElementById("dMove"), line: /Chuyển từ/.test(t)}; back(); await new Promise(r=>setTimeout(r,500)); tab(0); SEL.clear(); SEL.add("${mv0.id}"); renderList(); await new Promise(r=>setTimeout(r,400)); return o`);
+  check("1.28.1: màn chi tiết không còn nút Chuyển gói và dòng Chuyển từ", dt && !dt.btn && !dt.line, dt);
+  await tapDev("#selMv"); await sleep(600); await tapDev(".sheet .mi"); await sleep(1500);
   const mv2 = await ev(`const r=(await rawItems()).find(i=>i.id==="${mv0.id}"); return {g: r && gOf(r), cur}`);
   shot("16b-chuyen-goi");
-  check("Chuyển về gói cũ từ nút ở màn chi tiết", mv2 && mv2.g === mv0.g && mv2.cur === "sList", mv2);
+  check("Chuyển về gói cũ bằng thanh chọn", mv2 && mv2.g === mv0.g && mv2.cur === "sList", mv2);
   await ev(`await switchGoi("${mv0.g}"); await new Promise(r=>setTimeout(r,800)); return 1`);
   // 1.26.1: xóa hết lỗi thì thanh Xuất/Xóa phải ẩn
   await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); SEL.clear(); ITEMS.forEach(i=>SEL.add(i.id)); renderList(); document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,600)); const ok=[...document.querySelectorAll(".sheet .mi")].find(x=>/^Xóa \\d+ lỗi/.test(x.textContent.trim())); if(ok) ok.click(); return !!ok`);
