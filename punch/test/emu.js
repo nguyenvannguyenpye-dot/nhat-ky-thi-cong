@@ -389,6 +389,16 @@ const addPhoto = (btn, color) => `
     const rr = await ev(`const s=window.__drw.shapes; const o={n: s.length, t: s.length && s[s.length-1].t, on: document.querySelector('.drb [data-t="r"]').classList.contains("on")}; document.getElementById("dwX").click(); return o`);
     shot("11d-o-vuong");
     check("1.31 Chạm thật công cụ Ô vuông, kéo chéo trên ảnh vẽ được ô vuông", rr && rr.on && rr.n === 1 && rr.t === "r", rr);
+    // 1.32: giữ nửa giây trên hình rồi kéo để dời; Lưu đóng ngay
+    await ev(`const it=PL.items.find(i=>i.before&&i.before.length); drawPhoto(it.before[0]); await new Promise(r=>setTimeout(r,1500)); const D=window.__drw; D.add({t:"r",x0:D.W*.3,y0:D.H*.3,x1:D.W*.6,y1:D.H*.6}); return 1`);
+    sh(`adb shell input motionevent DOWN ${X(.45)} ${Y(.45)}`); await sleep(800);
+    for (let k = 1; k <= 6; k++) { sh(`adb shell input motionevent MOVE ${X(.45 - k * .025)} ${Y(.45 - k * .025)}`); await sleep(60); }
+    sh(`adb shell input motionevent UP ${X(.3)} ${Y(.3)}`); await sleep(500);
+    const mvd = await ev(`const D=window.__drw, s=D.shapes; return {n: s.length, x0: +(s[0].x0/D.W).toFixed(2), y0: +(s[0].y0/D.H).toFixed(2)}`);
+    shot("11e-doi-hinh");
+    check("1.32 Giữ ngón tay trên hình rồi kéo: hình dời đi, không vẽ thêm hình", mvd && mvd.n === 1 && mvd.x0 < 0.24 && mvd.y0 < 0.24, mvd);
+    const sv = await ev(`const t0=performance.now(); document.getElementById("dwOk").click(); await new Promise(r=>setTimeout(r,30)); const v=document.querySelector(".drw"); const hid=!v || getComputedStyle(v).visibility==="hidden"; for(let k=0;k<100&&document.querySelector(".drw");k++) await new Promise(r=>setTimeout(r,50)); return {hid, ms: Math.round(performance.now()-t0)}`);
+    check("1.32 Bấm Lưu: màn khoanh đóng ngay, lưu xong dưới 3 giây", sv && sv.hid && sv.ms < 3000, sv);
   }
   // 1.21: quản lý theo gói thầu — thêm gói và ghi lỗi qua giao diện, dữ liệu tách riêng
   const g2 = await ev(`tab(0); await new Promise(r=>setTimeout(r,500)); const before=ITEMS.length; document.querySelector("#lSub [data-gpick]").click(); await new Promise(r=>setTimeout(r,600)); document.getElementById("gAdd").click(); await new Promise(r=>setTimeout(r,300)); document.getElementById("gTen").value="Gói 2"; document.getElementById("gNT").value="Nhà thầu B"; document.getElementById("gHM").value="HM10, HM11"; document.getElementById("gOk").click(); await new Promise(r=>setTimeout(r,1500)); return {before, n: ITEMS.length, pl: PLANS.length, next: nextCodeG("Kết cấu"), hm: (()=>{document.getElementById("lHm").click(); const sb=[...document.querySelectorAll(".sheetbg")].pop(); const t=sb.textContent; sb.remove(); return t})(), sub: document.getElementById("lSub").textContent}`);

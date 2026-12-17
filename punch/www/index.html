@@ -394,7 +394,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.31 (17/12/2026)";
+const VER = "1.32 (17/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -610,7 +610,7 @@ async function drawPhoto(id, done) {
   const hasO = !!(await getPhoto("o_" + id));
   const bmp = await createImageBitmap(blob), W = bmp.width, H = bmp.height, lw = Math.max(6, Math.round(Math.max(W, H) / 110));
   const v = document.createElement("div"); v.className = "drw";
-  v.innerHTML = '<div class="drt"><button id="dwX">Hủy</button><b>Khoanh lỗi trên ảnh</b><button id="dwOk" class="ok">Lưu</button></div><div class="drc"><canvas id="dwCv"></canvas></div><div class="drb"><button data-t="o" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg>Khoanh</button><button data-t="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14"/></svg>Ô vuông</button><button data-t="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L19 5M10 5h9v9"/></svg>Mũi tên</button><button id="dwU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Hoàn tác</button>' + (hasO ? '<button id="dwO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 15l5-5 5 5 3-3 3 3"/></svg>Ảnh gốc</button>' : "") + '</div><div class="drh">Chọn Khoanh hoặc Ô vuông rồi kéo chéo ngón tay qua chỗ lỗi. Mũi tên: kéo từ ngoài vào chỗ lỗi.</div>';
+  v.innerHTML = '<div class="drt"><button id="dwX">Hủy</button><b>Khoanh lỗi trên ảnh</b><button id="dwOk" class="ok">Lưu</button></div><div class="drc"><canvas id="dwCv"></canvas></div><div class="drb"><button data-t="o" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg>Khoanh</button><button data-t="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14"/></svg>Ô vuông</button><button data-t="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L19 5M10 5h9v9"/></svg>Mũi tên</button><button id="dwU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Hoàn tác</button>' + (hasO ? '<button id="dwO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 15l5-5 5 5 3-3 3 3"/></svg>Ảnh gốc</button>' : "") + '</div><div class="drh">Kéo chéo ngón tay qua chỗ lỗi để vẽ. Giữ ngón tay trên hình đã vẽ nửa giây rồi kéo để dời hình.</div>';
   document.body.append(v);
   const cv = v.querySelector("#dwCv"), ctx = cv.getContext("2d"); cv.width = W; cv.height = H;
   let base = bmp, tool = "o", shapes = [], cur = null;
@@ -620,28 +620,45 @@ async function drawPhoto(id, done) {
     else if (sh.t === "r") { c.lineCap = "square"; c.lineJoin = "miter"; c.strokeRect(Math.min(sh.x0, sh.x1), Math.min(sh.y0, sh.y1), Math.abs(sh.x1 - sh.x0), Math.abs(sh.y1 - sh.y0)); }
     else { const a = Math.atan2(sh.y1 - sh.y0, sh.x1 - sh.x0), L = lw * 4.2; c.moveTo(sh.x0, sh.y0); c.lineTo(sh.x1, sh.y1); c.moveTo(sh.x1 - L * Math.cos(a - .45), sh.y1 - L * Math.sin(a - .45)); c.lineTo(sh.x1, sh.y1); c.lineTo(sh.x1 - L * Math.cos(a + .45), sh.y1 - L * Math.sin(a + .45)); c.stroke(); }
   };
-  const paint = () => { ctx.drawImage(base, 0, 0, W, H); shapes.concat(cur ? [cur] : []).forEach(sh => { shape(ctx, sh, "rgba(255,255,255,.9)", lw + Math.max(3, lw * .6)); shape(ctx, sh, "#e01b1b", lw); }); };
+  let sel = -1, pend = null, mode = "", hT = null;
+  const box = sh => { const t = sh.t === "a" ? lw * 4.2 : 0; return [Math.min(sh.x0, sh.x1) - t, Math.min(sh.y0, sh.y1) - t, Math.max(sh.x0, sh.x1) + t, Math.max(sh.y0, sh.y1) + t]; };
+  const hit = (x, y) => { const tol = lw * 5;
+    for (let k = shapes.length - 1; k >= 0; k--) { const sh = shapes[k];
+      if (sh.t === "a") { const dx = sh.x1 - sh.x0, dy = sh.y1 - sh.y0, L = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((x - sh.x0) * dx + (y - sh.y0) * dy) / L)); if (Math.hypot(x - sh.x0 - u * dx, y - sh.y0 - u * dy) < tol) return k; }
+      else { const b = box(sh); if (x > b[0] - tol && x < b[2] + tol && y > b[1] - tol && y < b[3] + tol) return k; } }
+    return -1; };
+  const paint = () => { ctx.drawImage(base, 0, 0, W, H); shapes.concat(cur ? [cur] : []).forEach(sh => { shape(ctx, sh, "rgba(255,255,255,.9)", lw + Math.max(3, lw * .6)); shape(ctx, sh, "#e01b1b", lw); });
+    if (sel >= 0 && shapes[sel]) { const b = box(shapes[sel]), m = lw * 2.5; ctx.save(); ctx.setLineDash([lw * 2, lw * 1.4]); ctx.lineWidth = Math.max(3, lw * .55); ctx.strokeStyle = "#2f8cff"; ctx.strokeRect(b[0] - m, b[1] - m, b[2] - b[0] + 2 * m, b[3] - b[1] + 2 * m); ctx.restore(); } };
   paint();
   const P = e => { const r = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] || e.changedTouches[0] : e; return [(t.clientX - r.left) / r.width * W, (t.clientY - r.top) / r.height * H]; };
-  const st = e => { e.preventDefault(); const [x, y] = P(e); cur = { t: tool, x0: x, y0: y, x1: x, y1: y }; };
-  const mv = e => { if (!cur) return; e.preventDefault(); const [x, y] = P(e); cur.x1 = x; cur.y1 = y; paint(); };
-  const en = () => { if (!cur) return; if (Math.hypot(cur.x1 - cur.x0, cur.y1 - cur.y0) > lw * 2) shapes.push(cur); cur = null; paint(); };
+  // giữ ~0,45 giây trên một hình đã vẽ = chọn hình (khung xanh), kéo để dời; chạm chỗ trống = vẽ hình mới
+  const st = e => { e.preventDefault(); if (e.touches && e.touches.length > 1) return; const [x, y] = P(e); pend = { x, y, lx: x, ly: y }; mode = ""; cur = null;
+    const k = hit(x, y); clearTimeout(hT);
+    if (k >= 0) hT = setTimeout(() => { if (pend && !cur) { mode = "move"; sel = k; try { navigator.vibrate && navigator.vibrate(25); } catch (x) {} paint(); } }, 450); };
+  const mv = e => { if (!pend) return; e.preventDefault(); const [x, y] = P(e);
+    if (mode === "move") { const sh = shapes[sel], dx = x - pend.lx, dy = y - pend.ly; sh.x0 += dx; sh.x1 += dx; sh.y0 += dy; sh.y1 += dy; pend.lx = x; pend.ly = y; paint(); return; }
+    if (!cur) { if (Math.hypot(x - pend.x, y - pend.y) < lw * 1.5) return; clearTimeout(hT); sel = -1; cur = { t: tool, x0: pend.x, y0: pend.y, x1: x, y1: y }; }
+    cur.x1 = x; cur.y1 = y; paint(); };
+  const en = () => { clearTimeout(hT); if (!pend) return; pend = null;
+    if (mode === "move") { mode = ""; paint(); return; }
+    if (cur && Math.hypot(cur.x1 - cur.x0, cur.y1 - cur.y0) > lw * 2) shapes.push(cur); cur = null; sel = -1; paint(); };
   cv.addEventListener("touchstart", st, { passive: false }); cv.addEventListener("touchmove", mv, { passive: false }); cv.addEventListener("touchend", en);
   cv.addEventListener("mousedown", st); window.addEventListener("mousemove", mv); window.addEventListener("mouseup", en);
   v.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tool = b.dataset.t; v.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); });
   const close = () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", en); v.remove(); };
-  v.querySelector("#dwU").onclick = () => { shapes.pop(); paint(); };
+  v.querySelector("#dwU").onclick = () => { shapes.pop(); sel = -1; paint(); };
   if (v.querySelector("#dwO")) v.querySelector("#dwO").onclick = async () => { const o = await getPhoto("o_" + id); if (o) { base = await createImageBitmap(o); shapes = []; PV_RESTORE = o; paint(); toast("Đã về ảnh gốc, bấm Lưu để giữ"); } };
   let PV_RESTORE = null;
   v.querySelector("#dwX").onclick = close;
   v.querySelector("#dwOk").onclick = async () => {
     if (!shapes.length && !PV_RESTORE) { close(); return; }
+    sel = -1; paint(); v.style.visibility = "hidden";
     const nb = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.88));
     if (!hasO) await putPhoto("o_" + id, blob);
     await putPhoto(id, nb); if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; }
     close(); toast(shapes.length ? "Đã lưu nét khoanh vào ảnh" : "Đã khôi phục ảnh gốc"); done && done();
   };
-  window.__drw = { shapes, add: sh => { shapes.push(sh); paint(); }, W, H };
+  window.__drw = { shapes, add: sh => { shapes.push(sh); paint(); }, W, H, sel: () => sel };
 }
 
 // ---------- photos ----------
@@ -2306,7 +2323,7 @@ async function doBackup(force) {
 }
 let lastTouch = Date.now();
 ["pointerdown", "keydown", "touchstart"].forEach(n => document.addEventListener(n, () => { lastTouch = Date.now(); }, { capture: true, passive: true }));
-setInterval(() => { if (!document.hidden && Date.now() - lastTouch > 15000 && cur === "sList" && !document.querySelector(".sheetbg")) autoBackup(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) autoBackup(); });
 function renderBak() {
   const i = bakInfo();
   $("bakSw").classList.toggle("on", !i.off);
