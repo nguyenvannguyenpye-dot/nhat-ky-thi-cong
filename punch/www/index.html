@@ -263,6 +263,7 @@ textarea.inp{overflow:hidden}
   <div class="body">
     <div class="gban" id="fGoi" hidden></div>
     <div class="fld"><label>Ảnh hiện trạng (TRƯỚC)</label><div class="phs" id="fPhotos" style="padding:0"></div></div>
+    <div class="fld" id="fAfterW" hidden><label>Ảnh SAU khi khắc phục</label><div class="phs" id="fAfter" style="padding:0"></div></div>
     <div class="fld"><label>Mô tả tồn tại <i>*</i> <span style="font-weight:400;color:#6b7c90">(bấm micro để nói)</span></label><div style="position:relative"><textarea class="inp" id="fMoTa" style="padding-right:52px;min-height:76px" placeholder="Ghi cả vị trí. VD: Dầm cao độ +4.300 trục B, thép không đủ lớp bê tông bảo vệ"></textarea><button class="mic" id="fMic" aria-label="Nói"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div><div class="aisug" id="aiSug" hidden></div></div>
     <div class="fld"><label>Hạn xử lý <i>*</i></label><div class="hanr"><input class="inp" id="fHan" type="date"><div class="hanq" id="fHanQ"><button type="button" data-d="3">+3 ngày</button><button type="button" data-d="7">+7</button><button type="button" data-d="14">+14</button></div></div></div>
     <div class="aibox">
@@ -393,7 +394,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.29.1 (16/12/2026)";
+const VER = "1.30 (17/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -979,10 +980,10 @@ function pickHm() {
 }
 
 // ---------- form ----------
-let E = null, ephotos = [], emd = "Trung bình";
+let E = null, ephotos = [], eafter = [], emd = "Trung bình";
 function fillSel(sel, arr, v) { sel.innerHTML = arr.map(x => "<option>" + esc(x) + "</option>").join(""); if (v != null) { if (!arr.includes(v)) sel.insertAdjacentHTML("beforeend", "<option>" + esc(v) + "</option>"); sel.value = v; } }
 function openForm(it) {
-  E = it; EPIN = it && it.pin ? Object.assign({}, it.pin) : null; setTimeout(updPinRow, 0); ephotos = it ? (it.before || []).slice() : []; emd = it ? it.mucDo : "Trung bình";
+  E = it; EPIN = it && it.pin ? Object.assign({}, it.pin) : null; setTimeout(updPinRow, 0); ephotos = it ? (it.before || []).slice() : []; eafter = it ? (it.after || []).slice() : []; emd = it ? it.mucDo : "Trung bình";
   const last = ITEMS.slice().sort((a, b) => b.created - a.created)[0];
   fillSel($("fHM"), CFG.hm, it ? it.hm : F.hm !== "all" ? F.hm : last ? last.hm : CFG.hm[0]);
   $("fGoi").hidden = CFG.goiList.length < 2; $("fGoi").innerHTML = (it ? "Lỗi thuộc " : "Đang ghi vào ") + "<b>" + esc(gName(curG())) + "</b>";
@@ -1042,12 +1043,17 @@ document.addEventListener("input", e => grow(e.target));
 function renderMD() { $("fMD").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === emd)); }
 $("fMD").onclick = e => { const b = e.target.closest("button"); if (b) { emd = b.dataset.v; renderMD(); } };
 async function renderFPhotos() {
-  const box = $("fPhotos");
-  box.innerHTML = ephotos.map(id => '<div class="ph" data-id="' + id + '" style="width:118px;height:96px"><span class="lb b">TRƯỚC</span><button class="x" data-x="' + id + '">×</button></div>').join("") +
-    '<button class="ph add" id="fAdd" style="width:118px;height:96px"><div>' + IC.cam + "Chụp / chọn ảnh</div></button>";
-  box.querySelectorAll("[data-id]").forEach(async p => { const u = await photoURL(p.dataset.id); if (u) p.style.backgroundImage = "url(" + u + ")"; p.onclick = e => { if (e.target.closest("[data-x]")) return; viewPhoto(p.dataset.id, "Ảnh hiện trạng", renderFPhotos); }; });
-  $("fAdd").onclick = () => pickPhotos(ids => { ephotos = ephotos.concat(ids); renderFPhotos(); }, "Ảnh hiện trạng");
-  box.querySelectorAll("[data-x]").forEach(b => b.onclick = e => { e.stopPropagation(); ephotos = ephotos.filter(x => x !== b.dataset.x); renderFPhotos(); });
+  const one = (boxId, arr, set, lb, lc, title) => {
+    const box = $(boxId);
+    box.innerHTML = arr.map(id => '<div class="ph" data-id="' + id + '" style="width:118px;height:96px"><span class="lb ' + lc + '">' + lb + '</span><button class="x" data-x="' + id + '">×</button></div>').join("") +
+      '<button class="ph add" data-add id="' + (boxId === "fPhotos" ? "fAdd" : "fAddA") + '" style="width:118px;height:96px"><div>' + IC.cam + "Chụp / chọn ảnh</div></button>";
+    box.querySelectorAll("[data-id]").forEach(async p => { const u = await photoURL(p.dataset.id); if (u) p.style.backgroundImage = "url(" + u + ")"; p.onclick = e => { if (e.target.closest("[data-x]")) return; viewPhoto(p.dataset.id, title, renderFPhotos); }; });
+    box.querySelector("[data-add]").onclick = () => pickPhotos(ids => { set(arr.concat(ids)); renderFPhotos(); }, title);
+    box.querySelectorAll("[data-x]").forEach(b => b.onclick = e => { e.stopPropagation(); set(arr.filter(x => x !== b.dataset.x)); renderFPhotos(); });
+  };
+  one("fPhotos", ephotos, v => ephotos = v, "TRƯỚC", "b", "Ảnh hiện trạng (TRƯỚC)");
+  $("fAfterW").hidden = !E;
+  if (E) one("fAfter", eafter, v => eafter = v, "SAU", "a", "Ảnh SAU khi khắc phục");
 }
 async function saveForm(next) {
   const need = [["fMoTa", $("fMoTa").value.trim()], ["fHan", $("fHan").value]];
@@ -1056,8 +1062,9 @@ async function saveForm(next) {
   const hm = $("fHM").value;
   const it = E || { id: uid(), created: Date.now(), status: "mo", hist: [{ t: Date.now(), a: "Ghi nhận tồn tại", st: "mo", n: CFG.gs ? "Giám sát " + CFG.gs : "" }], dot: CFG.dot, after: [] };
   if (!E || !E.code.startsWith(codePre($("fCN").value))) it.code = nextCodeG($("fCN").value, E);
-  const removed = E ? (E.before || []).filter(x => !ephotos.includes(x)) : [];
+  const removed = E ? (E.before || []).filter(x => !ephotos.includes(x)).concat((E.after || []).filter(x => !eafter.includes(x))) : [];
   Object.assign(it, { hm, cn: $("fCN").value, viTri: $("fViTri").value.trim() || "—", moTa: $("fMoTa").value.trim(), mucDo: emd, dv: $("fDV").value, han: $("fHan").value, yeuCau: $("fYC").value.trim(), before: ephotos.slice(), updated: Date.now() });
+  if (E) it.after = eafter.slice();
   if (EPIN) it.pin = Object.assign({}, EPIN); else delete it.pin;
   await putItem(it); for (const p of removed) await delPhoto(p);
   if (!E) ITEMS.push(it);

@@ -506,6 +506,18 @@ const addPhoto = (btn, color) => `
   shot("16b-chuyen-goi");
   check("Chuyển về gói cũ bằng thanh chọn, giữ nguyên ghim mặt bằng", mv2 && mv2.g === mv0.g && mv2.cur === "sList" && mv2.p === mv0.p, { mv0, mv2 });
   await ev(`await switchGoi("${mv0.g}"); await new Promise(r=>setTimeout(r,800)); return 1`);
+  // 1.30: Sửa thông tin có ảnh TRƯỚC và SAU, thêm/xóa tùy ý
+  const e30 = await ev(`tab(0); const it=ITEMS.find(i=>(i.before||[]).length); if(!it) return null; openForm(it); await new Promise(r=>setTimeout(r,700)); return {id: it.id, b: it.before.length, a: (it.after||[]).length, sau: !document.getElementById("fAfterW").hidden}`);
+  check("1.30 Màn Sửa thông tin có khu ảnh SAU", e30 && e30.sau, e30);
+  if (e30) {
+    await ev(addPhoto("#fAddA", "#6a8f5a"));
+    await tapDev('#fPhotos [data-x]'); await sleep(600);
+    await ev(`document.getElementById("fSave").click(); await new Promise(r=>setTimeout(r,1500)); return 1`);
+    const e31 = await ev(`const it=ITEMS.find(i=>i.id==="${e30.id}"); return {b: (it.before||[]).length, a: (it.after||[]).length}`);
+    shot("21-sua-anh-truoc-sau");
+    check("1.30 Thêm ảnh SAU và chạm thật xóa ảnh TRƯỚC trong Sửa thông tin, lưu đúng", e31 && e31.a === e30.a + 1 && e31.b === e30.b - 1, { e30, e31 });
+    await ev(`if (cur !== "sList") back(); await new Promise(r=>setTimeout(r,300)); tab(0); return 1`);
+  }
   // 1.29: ô Quá hạn, Chưa đạt có lý do, hạn nhanh, biên bản nghiệm thu, tổng hợp PDF, nhắc hạn
   await ev(`tab(0); SEL.clear(); F.st="all"; renderList(); await new Promise(r=>setTimeout(r,400)); return 1`);
   await tapDev('#lStats [data-st="late"]'); await sleep(700);
