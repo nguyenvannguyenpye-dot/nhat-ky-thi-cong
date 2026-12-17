@@ -540,6 +540,19 @@ const addPhoto = (btn, color) => `
     check("1.30 Thêm ảnh SAU và chạm thật xóa ảnh TRƯỚC trong Sửa thông tin, lưu đúng", e31 && e31.a === e30.a + 1 && e31.b === e30.b - 1, { e30, e31 });
     await ev(`if (cur !== "sList") back(); await new Promise(r=>setTimeout(r,300)); tab(0); return 1`);
   }
+  // 1.33: lỗi chưa ghim có nút Ghim trên mặt bằng, chạm thật ghim rồi lưu luôn
+  const g33 = await ev(`tab(0); const it=ITEMS.find(i=>!i.pin); if(!it || !PLANS.length) return null; openDetail(it.id); await new Promise(r=>setTimeout(r,700)); const b=document.getElementById("dPinNow"); if(b) b.scrollIntoView({block:"center"}); await new Promise(r=>setTimeout(r,300)); return {id: it.id, btn: !!b}`);
+  check("1.33 Lỗi chưa ghim: màn chi tiết có nút Ghim trên mặt bằng", g33 && g33.btn, g33);
+  if (g33 && g33.btn) {
+    await tapDev("#dPinNow"); await sleep(3500);
+    const pv = await ev(`const r=document.getElementById("plView").getBoundingClientRect(); return [r.left+r.width*.45, r.top+r.height*.45]`);
+    sh(`adb shell input tap ${Math.round(pv[0] * gr.dpr)} ${Math.round(pv[1] * gr.dpr + offY)}`); await sleep(1000);
+    await tapDev("#plUse"); await sleep(1200);
+    const g34 = await ev(`const it=ITEMS.find(i=>i.id==="${g33.id}"); return {pin: !!it.pin, cur, see: !!document.getElementById("dSeePl")}`);
+    shot("22-ghim-ngay");
+    check("1.33 Chạm thật Ghim trên mặt bằng → Dùng vị trí này: lỗi có ghim, về màn chi tiết", g34 && g34.pin && g34.cur === "sDetail" && g34.see, g34);
+    await ev(`back(); await new Promise(r=>setTimeout(r,300)); tab(0); return 1`);
+  }
   // 1.29: ô Quá hạn, Chưa đạt có lý do, hạn nhanh, biên bản nghiệm thu, tổng hợp PDF, nhắc hạn
   await ev(`tab(0); SEL.clear(); F.st="all"; renderList(); await new Promise(r=>setTimeout(r,400)); return 1`);
   await tapDev('#lStats [data-st="late"]'); await sleep(700);
@@ -561,7 +574,10 @@ const addPhoto = (btn, color) => `
   await tapDev("#exPdf"); await sleep(900);
   const z29bk = await ev(`return [...document.querySelectorAll(".sheet .mi")].map(b=>b.textContent)`);
   check("1.29 Xuất khi có lỗi đã NT: hỏi chọn loại biên bản", z29bk && z29bk.length === 2 && /nghiệm thu khắc phục/.test(z29bk[1]), z29bk);
-  await tapDev(".sheet .mi:nth-of-type(2)"); await sleep(9000);
+  await tapDev(".sheet .mi:nth-of-type(2)"); await sleep(900);
+  const z29w = await ev(`const h=document.querySelector(".sheet h3"); const t=h ? h.textContent : ""; if (/chưa ghim mặt bằng/.test(t)) document.querySelector(".sheet .mi").click(); return t`);
+  check("1.33 Xuất khi có lỗi chưa ghim: báo trước số lỗi chưa ghim mặt bằng", /\d+\/\d+ lỗi chưa ghim mặt bằng/.test(z29w || ""), z29w);
+  await sleep(8000);
   const z29nt = await ev(`return {n: document.getElementById("fsName").textContent, s: document.getElementById("fsSt").textContent, cur}`);
   for (let k = 0; k < 20 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
   shot("18-bien-ban-nghiem-thu");

@@ -394,7 +394,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.32 (17/12/2026)";
+const VER = "1.33 (17/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -877,7 +877,7 @@ async function renderDetail() {
   const pill = $("dPill"); pill.textContent = "● " + (i.status === "dasua" ? "Chờ NT" : ST[i.status]); pill.style.color = STC[i.status];
   const ph = (arr, kind) => (arr || []).map(id => '<div class="ph" data-view="' + id + '" data-kind="' + kind + '"><span class="lb ' + (kind === "TRƯỚC" ? "b" : kind === "CHƯA ĐẠT" ? "k" : "a") + '">' + kind + "</span></div>").join("");
   const canAfter = i.status !== "nghiemthu";
-  const rows = (CFG.goiList.length > 1 ? [["Gói thầu", esc(gName(curG())), "", true]] : []).concat([["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ?  ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : "") + (PLANS.length ? ' <button class="seepl gold" id="dMulti">＋ Ghim thêm vị trí cùng lỗi' + (sameSer(i) > 1 ? " (đang có " + sameSer(i) + ")" : "") + "</button>" : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
+  const rows = (CFG.goiList.length > 1 ? [["Gói thầu", esc(gName(curG())), "", true]] : []).concat([["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ?  ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : (PLANS.length ? ' <button class="seepl" id="dPinNow">📍 Ghim trên mặt bằng</button>' : "")) + (PLANS.length ? ' <button class="seepl gold" id="dMulti">＋ Ghim thêm vị trí cùng lỗi' + (sameSer(i) > 1 ? " (đang có " + sameSer(i) + ")" : "") + "</button>" : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
     ["Yêu cầu xử lý", i.yeuCau || "—"], ["Đơn vị thực hiện", i.dv], ["Hạn xử lý", dmy(i.han) + (d.late ? ' · <span class="late">' + d.t + "</span>" : ""), "", true],
     ["Ngày ghi nhận", dmy(iso(new Date(i.created)))]]).concat(stDate(i, "dasua") && i.status !== "mo" ? [["Ngày báo khắc phục", dmy(stDate(i, "dasua"))]] : []).concat(i.status === "nghiemthu" ? [["Ngày nghiệm thu", dmy(stDate(i, "nghiemthu"))]] : []);
   const hist = (i.hist || []).filter(h => h.st !== "chuyen");
@@ -893,6 +893,7 @@ async function renderDetail() {
     const u = await photoURL(p.dataset.view); if (u) p.style.backgroundImage = "url(" + u + ")";
     p.onclick = () => viewPhoto(p.dataset.view, i.code + " · Ảnh " + p.dataset.kind, () => openDetail(i.id));
   });
+  if ($("dPinNow")) $("dPinNow").onclick = () => openPlan("pick", { item: i.id });
   if ($("dMulti")) $("dMulti").onclick = () => openPlan("multi", { plan: i.pin && i.pin.plan, tpl: i.id });
   if ($("dSeePl")) $("dSeePl").onclick = () => openPlan("view", { plan: i.pin.plan, focus: i.id });
   if ($("dAddAfter")) $("dAddAfter").onclick = () => pickPhotos(async ids => { i.after = (i.after || []).concat(ids); await putItem(i); renderDetail(); toast("Đã thêm " + ids.length + " ảnh SAU"); }, "Thêm ảnh SAU khi khắc phục");
@@ -1628,6 +1629,12 @@ async function doExport(kind) {
   if (nNT) {
     const k = await new Promise(res => { const bg = sheet("Lập biên bản", "Đã chọn " + arr.length + " lỗi, trong đó " + nNT + " lỗi đã nghiệm thu", [["doc", "Biên bản kiểm tra tồn tại (" + arr.length + " lỗi)", () => res("kt")], ["doc", "Biên bản nghiệm thu khắc phục (" + nNT + " lỗi đã NT)", () => res("nt")]]); bg.addEventListener("click", e => { if (e.target === bg) { bg.remove(); res(null); } }); });
     if (!k) return; BBK = k; if (k === "nt") arr = arr.filter(i => i.status === "nghiemthu");
+  }
+  const noPin = PLANS.length && WITHPL ? arr.filter(i => !(i.pin && PLANS.some(p => p.id === i.pin.plan))) : [];
+  if (noPin.length) {
+    const go = await new Promise(res => { const bg = sheet(noPin.length + "/" + arr.length + " lỗi chưa ghim mặt bằng", "Các lỗi này sẽ không có trong phụ lục mặt bằng của biên bản.", [["doc", "Vẫn xuất biên bản", () => res(1)], ["map", "Xem các lỗi chưa ghim", () => res(2)]]); bg.addEventListener("click", e => { if (e.target === bg) { bg.remove(); res(0); } }); });
+    if (go === 2) { sheet("Lỗi chưa ghim mặt bằng", "Chạm vào lỗi để mở, rồi bấm Ghim trên mặt bằng", noPin.map(i => ["map", i.code + " · " + i.moTa, () => openDetail(i.id)])); return; }
+    if (go !== 1) return;
   }
   const btn = $(kind === "pdf" ? "exPdf" : "exXlsx"), old = btn.textContent; btn.disabled = true; btn.textContent = "Đang lập…";
   try {
@@ -2556,7 +2563,7 @@ async function openPlan(mode, opt) {
     return;
   }
   const pl = PLANS.find(p => p.id === opt.plan) || PLANS.find(p => p.id === lastPlanId()) || PLANS[0];
-  PV = { pl: null, mode, pin: opt.pin || null, focus: opt.focus || null, tpl: opt.tpl ? ITEMS.find(i => i.id === opt.tpl) : null, made: [] };
+  PV = { pl: null, mode, pin: opt.pin || null, focus: opt.focus || null, tpl: opt.tpl ? ITEMS.find(i => i.id === opt.tpl) : null, item: opt.item ? ITEMS.find(i => i.id === opt.item) : null, made: [] };
   $("plTitle").textContent = mode === "pick" ? "Chạm vào vị trí lỗi" : mode === "multi" ? "Ghim hàng loạt" : "Mặt bằng";
   $("plCard").hidden = true; show("sPlan"); $("plCloudB").hidden = mode === "multi"; if (PV) { PV.cloud = null; $("plCloudB").classList.remove("on"); $("plCloudB").lastChild.textContent = "Khoanh vùng lỗi"; $("plTmp").innerHTML = ""; }
   await showPlan(pl);
@@ -2693,7 +2700,8 @@ function locCard(x, y, cloud) {
     (PV.mode === "pick" ? (cloud ? '<button class="btn o" id="plRe">Vẽ lại</button>' : "") + '<button class="btn p" id="plUse">Dùng vị trí này</button>' : '<button class="btn o" id="plX">' + (cloud ? "Bỏ" : "Đóng") + '</button><button class="btn p" id="plNew">' + (cloud ? "Ghi lỗi cho vùng này" : "Ghi lỗi tại đây") + "</button>") + "</div>";
   if ($("plRe")) $("plRe").onclick = () => { PV.pin = null; drawPins(); cloudOn(null); };
   PV.loc = t;
-  if ($("plUse")) $("plUse").onclick = () => { EPIN = PV.pin; $("fViTri").value = PV.loc; $("fViTri").classList.add("ai"); setTimeout(() => grow($("fViTri")), 50); updPinRow(); back(); toast("Đã ghim vị trí trên " + PV.pl.name); };
+  if ($("plUse") && PV.item) $("plUse").onclick = async () => { const it = PV.item; it.pin = Object.assign({}, PV.pin); if (PV.loc) it.viTri = PV.loc; it.updated = Date.now(); await putItem(it); back(); D = it; renderDetail(); toast("Đã ghim " + it.code + " trên " + PV.pl.name); };
+  else if ($("plUse")) $("plUse").onclick = () => { EPIN = PV.pin; $("fViTri").value = PV.loc; $("fViTri").classList.add("ai"); setTimeout(() => grow($("fViTri")), 50); updPinRow(); back(); toast("Đã ghim vị trí trên " + PV.pl.name); };
   if ($("plNew")) $("plNew").onclick = () => newAtPin();
   if ($("plX")) $("plX").onclick = () => { PV.pin = null; drawPins(); $("plCard").hidden = true; };
 }
