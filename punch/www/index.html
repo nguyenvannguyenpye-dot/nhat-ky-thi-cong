@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="theme-color" content="#143757">
-<title>Punch list</title>
+<title>Defect list</title>
 <script src="exceljs.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
 <script src="jspdf.plugin.autotable.min.js"></script>
@@ -394,7 +394,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.33 (17/12/2026)";
+const VER = "1.34 (17/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -1056,7 +1056,7 @@ $("pMenu").onclick = e => { const b = e.target.closest("[data-open]"); if (b) op
 function renderSet() {
   renderNh();
   bubApply(); renderBak();
-  rawItems().then(a => $("pVer").textContent = "Punch list " + VER + " · " + a.length + " tồn tại lưu trên máy (" + CFG.goiList.length + " gói)");
+  rawItems().then(a => $("pVer").textContent = "Defect list " + VER + " · " + a.length + " tồn tại lưu trên máy (" + CFG.goiList.length + " gói)");
 }
 document.addEventListener("input", e => grow(e.target));
 function renderMD() { $("fMD").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === emd)); }
@@ -1509,7 +1509,7 @@ function nhPlan(all) {
     const d = iso(at), open = all.filter(i => i.status === "mo" && i.han);
     const due = open.filter(i => i.han === d).length, late = open.filter(i => i.han < d).length;
     if (!due && !late) continue;
-    out.push({ id: 7100 + k, title: "Punch list · nhắc hạn xử lý", body: [due ? due + " lỗi đến hạn hôm nay" : "", late ? late + " lỗi quá hạn chưa báo sửa" : ""].filter(Boolean).join(" · "), schedule: { at, allowWhileIdle: true }, extra: { go: "late" } });
+    out.push({ id: 7100 + k, title: "Defect list · nhắc hạn xử lý", body: [due ? due + " lỗi đến hạn hôm nay" : "", late ? late + " lỗi quá hạn chưa báo sửa" : ""].filter(Boolean).join(" · "), schedule: { at, allowWhileIdle: true }, extra: { go: "late" } });
     if (out.length >= 7) break;
   }
   return out;
@@ -1529,7 +1529,7 @@ function renderNh() { const sw = $("nhSw"); if (sw) sw.classList.toggle("on", nh
 $("nhSw").onclick = async () => {
   if (nhOn()) { CFG.nhac = false; saveCfg(); renderNh(); await nhApply(); toast("Đã tắt nhắc hạn"); return; }
   CFG.nhac = true; saveCfg(); renderNh();
-  const ln = LN(); if (ln) { try { const r = await ln.requestPermissions(); if (r.display !== "granted") toast("Chưa cho phép thông báo: vào Cài đặt điện thoại > Ứng dụng > Punch list > Thông báo", 6000); } catch (e) {} }
+  const ln = LN(); if (ln) { try { const r = await ln.requestPermissions(); if (r.display !== "granted") toast("Chưa cho phép thông báo: vào Cài đặt điện thoại > Ứng dụng > Defect list > Thông báo", 6000); } catch (e) {} }
   await nhApply(); toast("Đã bật nhắc hạn lúc 7:00 sáng");
 };
 (async () => { const ln = LN(); if (!ln) return; try {
@@ -1800,7 +1800,7 @@ function bbHead(arr) {
   return {
     so: "Số: " + String(t.getFullYear()).slice(2) + pad(t.getMonth() + 1) + pad(t.getDate()) + (CFG.so ? "/" + CFG.so : ""),
     date: CFG.dd + ", ngày " + pad(t.getDate()) + " tháng " + pad(t.getMonth() + 1) + " năm " + t.getFullYear(),
-    title: BBK === "nt" ? "BIÊN BẢN NGHIỆM THU KHẮC PHỤC TỒN TẠI" : "BIÊN BẢN KIỂM TRA TỒN TẠI", en: BBK === "nt" ? "Punch List – Defects Rectification Acceptance Record" : "Punch List – Outstanding Defects Inspection Record",
+    title: BBK === "nt" ? "BIÊN BẢN NGHIỆM THU KHẮC PHỤC TỒN TẠI" : "BIÊN BẢN KIỂM TRA TỒN TẠI", en: BBK === "nt" ? "Defect List – Defects Rectification Acceptance Record" : "Defect List – Outstanding Defects Inspection Record",
     info: [["Dự án / Project", CFG.ct, "Gói thầu / Package", CFG.goi || [CFG.ten, CFG.nt].filter(Boolean).join(" – ")], ["Hạng mục / Section", hms, "Hợp đồng / Contract", CFG.hd],
       ["Khu vực / Area", CFG.kv || hms, "Đợt kiểm tra / Inspection round", CFG.dot + " – " + dmy(today())], ["Căn cứ / References", CFG.cc, "Người kiểm tra / Inspector", CFG.gs]]
   };
@@ -1949,7 +1949,7 @@ async function addPlanSheets(wb, arr) {
 }
 // ---------- excel ----------
 async function buildXlsx(arr) {
-  const wb = new ExcelJS.Workbook(); wb.creator = "Punch list"; wb.created = new Date();
+  const wb = new ExcelJS.Workbook(); wb.creator = "Defect list"; wb.created = new Date();
   const TNR = "Times New Roman", NAVY = "FF1D4971";
   const thin = { style: "thin", color: { argb: "FF555555" } }, B4 = { top: thin, left: thin, bottom: thin, right: thin };
   const ws = wb.addWorksheet("Danh mục tồn tại", { pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 }, horizontalCentered: true }, views: [{ showGridLines: false }] });
@@ -2080,7 +2080,7 @@ async function bubOn() {
   CFG.bub = true; saveCfg();
   if (!Bubble) { toast("Bong bóng nổi chỉ có trên app Android"); CFG.bub = false; saveCfg(); bubApply(); return; }
   if ((await bubStatus()).granted) { await bubApply(); toast("Đã bật bong bóng chat nổi"); return; }
-  const bg = sheet("Cho phép hiển thị trên ứng dụng khác", "Android cần quyền này để bong bóng nổi trên các app khác. Ở màn tiếp theo, tìm Punch list và bật công tắc, rồi quay lại app.", [
+  const bg = sheet("Cho phép hiển thị trên ứng dụng khác", "Android cần quyền này để bong bóng nổi trên các app khác. Ở màn tiếp theo, tìm Defect list và bật công tắc, rồi quay lại app.", [
     ["cog", "Mở cài đặt quyền", async () => { BUBW = true; try { await Bubble.requestPermission(); } catch (e) {} }], ["", "Để sau", () => { CFG.bub = false; saveCfg(); bubApply(); }]]);
   bg.id = "bubAsk";
 }
@@ -2283,7 +2283,7 @@ $("pDelG").onclick = async () => {
   CFG.goiList = CFG.goiList.filter(x => x.id !== g.id); useG(CFG.goiList[0].id); saveCfg(); await switchGoi(CFG.cur);
 };
 // File sao lưu ghi TỪNG DÒNG (mỗi ảnh, mỗi mặt bằng, mỗi lỗi một dòng JSON) để vài trăm ảnh không tràn bộ nhớ.
-const BDIR = "PunchList";
+const BDIR = "DefectList";
 const stamp = t => { const d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "_" + pad(d.getHours()) + "-" + pad(d.getMinutes()) + "-" + pad(d.getSeconds()); };
 const when = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + " ngày " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); };
 async function backupLines(emit) {
@@ -2308,7 +2308,7 @@ async function writeBackup(path, directory) {
   return (await FS.getUri({ path, directory })).uri;
 }
 let bakRun = null;
-// tự sao lưu vào Documents/PunchList: lần đầu khi đã có dữ liệu, sau đó chỉ khi có thay đổi và cách nhau ít nhất 4 giờ; giữ 3 bản
+// tự sao lưu vào Documents/DefectList: lần đầu khi đã có dữ liệu, sau đó chỉ khi có thay đổi và cách nhau ít nhất 4 giờ; giữ 3 bản
 async function autoBackup(force) {
   while (bakRun) await bakRun;
   bakRun = doBackup(force);
@@ -2320,10 +2320,10 @@ async function doBackup(force) {
   if (!(await rawItems()).length && !(await rawPlans()).length) return false;
   const started = Date.now();
   try {
-    const name = "PunchList_tu-dong_" + stamp(started) + ".json";
+    const name = "DefectList_tu-dong_" + stamp(started) + ".json";
     await writeBackup(BDIR + "/" + name, "DOCUMENTS");
     const files = (i.files || []).concat(name);
-    while (files.length > 3) { try { await FS.deleteFile({ path: BDIR + "/" + files.shift(), directory: "DOCUMENTS" }); } catch (e) {} }
+    while (files.length > 3) { try { const fo = files.shift(); await FS.deleteFile({ path: (/^PunchList_/.test(fo) ? "PunchList" : BDIR) + "/" + fo, directory: "DOCUMENTS" }); } catch (e) {} }
     bakSet({ at: Date.now(), files, err: "", dirty: (bakInfo().dirty || 0) > started ? bakInfo().dirty : 0 });
     return true;
   } catch (e) { bakSet({ err: String(e && e.message || e), at: Date.now() - 3 * 3600e3 }); return false; }
@@ -2335,7 +2335,7 @@ function renderBak() {
   const i = bakInfo();
   $("bakSw").classList.toggle("on", !i.off);
   const last = !FS ? "Chỉ chạy trên điện thoại." : i.off ? "Đang tắt." : i.err ? '<b style="color:#b42318">✕ Lần tự lưu vừa rồi thất bại: ' + esc(i.err) + "</b>" : i.files && i.files.length ? "Bản gần nhất: " + when(i.at) : "Chưa có bản nào.";
-  $("bakAuto").innerHTML = "Chỉ lưu vào Documents/PunchList trên máy này, không tự gửi đi.<br>" + last;
+  $("bakAuto").innerHTML = "Chỉ lưu vào Documents/DefectList trên máy này, không tự gửi đi.<br>" + last;
   const box = $("bakSend"), old = i.send && Date.now() - i.send > 7 * 864e5;
   const [kind, head, more] = i.fail ? ["bad", "✕ Sao lưu thất bại", esc(i.fail)]
     : !i.send ? ["warn", "⚠ Chưa sao lưu ra ngoài máy", "Bấm Sao lưu rồi gửi qua Zalo hoặc Drive."]
@@ -2347,7 +2347,7 @@ $("bakSw").onclick = async () => { const off = !bakInfo().off; bakSet({ off }); 
 $("pBackup").onclick = async () => {
   const b = $("pBackup"); b.disabled = true; b.textContent = "Đang tạo…";
   try {
-    const name = "PunchList_sao-luu_" + stamp(Date.now()) + ".json";
+    const name = "DefectList_sao-luu_" + stamp(Date.now()) + ".json";
     if (FS && Share) {
       if (bakInfo().cache) try { await FS.deleteFile({ path: bakInfo().cache, directory: "CACHE" }); } catch (e) {}
       const uri = await writeBackup(name, "CACHE"); bakSet({ cache: name });
@@ -2379,7 +2379,7 @@ $("inBak").onchange = async e => {
     let head = null; if (first.length > 1) try { const h = JSON.parse(first[0]); if (h.v === 3) head = h; } catch (x) {}
     let d, n;
     if (head) { // kiểm tra đủ file trước, rồi mới ghi vào máy
-      if (head.app !== "punch-list") throw new Error("Không phải file sao lưu Punch list");
+      if (head.app !== "punch-list") throw new Error("Không phải file sao lưu Defect list");
       toast("Đang kiểm tra file…", 6000);
       const c = { item: 0, photo: 0, plan: 0 }; let end = null, i = 0;
       try { for await (const l of fileLines(f)) { if (!i++ || !l) continue; const r = JSON.parse(l); if (r.k === "end") end = r; else c[r.k]++; } } catch (x) { end = null; }
@@ -2387,7 +2387,7 @@ $("inBak").onchange = async e => {
       d = { cfg: head.cfg }; n = c;
     } else {
       try { d = JSON.parse(await f.text()); } catch (x) { throw new Error("File sao lưu bị thiếu hoặc hỏng, chưa khôi phục gì"); }
-      if (d.app !== "punch-list" || !Array.isArray(d.items)) throw new Error("Không phải file sao lưu Punch list");
+      if (d.app !== "punch-list" || !Array.isArray(d.items)) throw new Error("Không phải file sao lưu Defect list");
       n = { item: d.items.length, photo: Object.keys(d.photos || {}).length, plan: (d.plans || []).length };
     }
     const at = head ? head.at : d.at;
@@ -2929,7 +2929,7 @@ $("inPlan").onchange = async e => {
 bubApply();
 if (CFG.bub === undefined && Bubble) setTimeout(async () => {
   CFG.bub = false; saveCfg();
-  if (await confirmBox("Bật bong bóng chat nổi?", "Giống Zalo, Messenger: thoát app sẽ có bong bóng tròn nổi trên màn hình, chạm vào là quay lại Punch list ngay. Bật/tắt lại ở tab Cài đặt.", "Bật bong bóng", "#1d4971")) bubOn();
+  if (await confirmBox("Bật bong bóng chat nổi?", "Giống Zalo, Messenger: thoát app sẽ có bong bóng tròn nổi trên màn hình, chạm vào là quay lại Defect list ngay. Bật/tắt lại ở tab Cài đặt.", "Bật bong bóng", "#1d4971")) bubOn();
 }, 1200);
 window.PL = { writeNative, autoBackup, bakInfo, bakSet, voiceFix, planLoc, analyzeText, get plans() { return PLANS; },  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
 </script>

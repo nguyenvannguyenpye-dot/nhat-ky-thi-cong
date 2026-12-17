@@ -70,7 +70,7 @@ public class AiPlugin extends Plugin {
     public void writeClip(PluginCall call) {
         try {
             ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("Punch list", call.getString("text", "")));
+            cm.setPrimaryClip(ClipData.newPlainText("Defect list", call.getString("text", "")));
             call.resolve();
         } catch (Exception e) { call.reject("Không chép được"); }
     }

@@ -1,4 +1,4 @@
-name: Build Punch list APK
+name: Build Defect list APK
 on:
   push:
     paths: ["punch/**", ".github/workflows/punch.yml"]
@@ -23,7 +23,7 @@ jobs:
       - name: App icon
         run: |
           mkdir -p assets && cp icon.png assets/icon-only.png && cp icon.png assets/icon-foreground.png && cp icon-bg.png assets/icon-background.png
-          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#FFFFFF' || echo "icon step skipped"
+          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#051D32' || echo "icon step skipped"
       - run: npx cap sync android
       - run: |
           cp MainActivity.java AiPlugin.java BubblePlugin.java BubbleService.java android/app/src/main/java/vn/baixep/punchlist/
@@ -45,16 +45,16 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../../PunchList.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../../DefectList.apk
       - uses: actions/upload-artifact@v4
-        with: { name: punch-apk, path: PunchList.apk }
+        with: { name: punch-apk, path: DefectList.apk }
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: punch-latest
-          name: App Punch list (APK)
-          body: "Tải file PunchList.apk bên dưới để cài trên Android."
-          files: PunchList.apk
+          name: App Defect list (APK)
+          body: "Tải file DefectList.apk bên dưới để cài trên Android."
+          files: DefectList.apk
           make_latest: false
   emulator:
     needs: build
@@ -84,7 +84,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: punch-emulator-test
-          name: Punch list – kết quả thử trên máy giả lập
+          name: Defect list – kết quả thử trên máy giả lập
           body: "Ảnh chụp và nhật ký thử tự động (commit ${{ github.sha }})."
           files: test-out/*
           prerelease: true

@@ -1,4 +1,4 @@
-// Điều khiển app Punch list trong máy giả lập qua WebView DevTools + adb.
+// Điều khiển app Defect list trong máy giả lập qua WebView DevTools + adb.
 const { execSync } = require("child_process");
 const fs = require("fs");
 const WebSocket = require("./node_modules/ws");
@@ -427,10 +427,10 @@ const addPhoto = (btn, color) => `
   await backToApp(); await connect();
   const FSX = `const F=Capacitor.Plugins.Filesystem;`;
   const bk = await ev(`PL.bakSet({files:[]}); const ok=await PL.autoBackup(true); const i=PL.bakInfo(); return {ok, err:i.err, name:(i.files||[]).slice(-1)[0]}`);
-  const lsBk = sh("adb shell ls -l /sdcard/Documents/PunchList/");
-  check("Sao lưu tự động: file nằm ở Documents/PunchList, không còn file tạm", bk && bk.ok && bk.name && lsBk.includes(bk.name) && !/\.tmp/.test(lsBk), { bk, lsBk });
+  const lsBk = sh("adb shell ls -l /sdcard/Documents/DefectList/");
+  check("Sao lưu tự động: file nằm ở Documents/DefectList, không còn file tạm", bk && bk.ok && bk.name && lsBk.includes(bk.name) && !/\.tmp/.test(lsBk), { bk, lsBk });
   const feed = (id, name, type) => `const dt=new DataTransfer(); dt.items.add(new File([data],"${name}",{type:"${type}"})); const inp=document.getElementById("${id}"); inp.files=dt.files; inp.dispatchEvent(new Event("change")); for(let k=0;k<60 && !document.querySelector(".sheet h3");k++) await new Promise(r=>setTimeout(r,250));`;
-  const rs = await ev(`${FSX} const data=(await F.readFile({path:"PunchList/"+PL.bakInfo().files.slice(-1)[0], directory:"DOCUMENTS", encoding:"utf8"})).data; const n0=(await rawItems()).length; await delItem(PL.items[0].id); const n1=(await rawItems()).length; ${feed("inBak", "bk.json", "application/json")}
+  const rs = await ev(`${FSX} const data=(await F.readFile({path:"DefectList/"+PL.bakInfo().files.slice(-1)[0], directory:"DOCUMENTS", encoding:"utf8"})).data; const n0=(await rawItems()).length; await delItem(PL.items[0].id); const n1=(await rawItems()).length; ${feed("inBak", "bk.json", "application/json")}
     const hoi=document.querySelector(".sheet").innerText; [...document.querySelectorAll(".sheet .mi")].find(x=>x.textContent==="Khôi phục").click(); await new Promise(r=>setTimeout(r,4000)); return {n0, n1, n2:(await rawItems()).length, pl:PL.plans.length, pin:PL.items.filter(i=>i.pin).length, hoi}`);
   check("Khôi phục từ file sao lưu trên máy: lỗi đã xóa trở lại, đủ mặt bằng và ghim", rs && /BỊ THAY/.test(rs.hoi) && rs.n1 === rs.n0 - 1 && rs.n2 === rs.n0 && rs.pl === 1 && rs.pin === 3, rs);
   const wr = await ev(`${FSX} const b=new Blob([new Uint8Array(2500000).map((_,i)=>i%251)]); await PL.writeNative("thu.bin", b, "CACHE"); const st=await F.stat({path:"thu.bin", directory:"CACHE"}); const s=atob((await F.readFile({path:"thu.bin", directory:"CACHE"})).data); let ok=s.length===b.size; for(let i=0;ok&&i<s.length;i+=4999) ok=s.charCodeAt(i)===i%251; return {size:st.size, ok}`);
@@ -513,7 +513,7 @@ const addPhoto = (btn, color) => `
     await PL.writeNative(f.name, bl, "CACHE"); const st=await Capacitor.Plugins.Filesystem.stat({path:f.name, directory:"CACHE"}); return {mb:+(bl.size/1e6).toFixed(1), ghi:st.size===bl.size, trang:document.querySelectorAll("#pvBody .pvp").length, ve:document.querySelectorAll("#pvBody canvas").length}`, 300);
   shot("16-xem-truoc-nhieu-anh");
   check("Thử tải: biên bản PDF 300 ảnh lập, xem trước và ghi file được, app không văng", xp && !xp.err && xp.ghi && xp.trang > 60 && xp.ve >= 1 && xp.ve <= 8 && sh(`adb shell pidof ${PKG}`) === pid0, xp);
-  const xb = await chay(`PL.bakSet({files:[]}); const ok=await PL.autoBackup(true); const i=PL.bakInfo(); const st=await Capacitor.Plugins.Filesystem.stat({path:"PunchList/"+i.files.slice(-1)[0], directory:"DOCUMENTS"}); return {ok, mb:Math.round(st.size/1e6), loi:i.err}`, 240);
+  const xb = await chay(`PL.bakSet({files:[]}); const ok=await PL.autoBackup(true); const i=PL.bakInfo(); const st=await Capacitor.Plugins.Filesystem.stat({path:"DefectList/"+i.files.slice(-1)[0], directory:"DOCUMENTS"}); return {ok, mb:Math.round(st.size/1e6), loi:i.err}`, 240);
   check("Thử tải: sao lưu 300 ảnh xong, app không văng", xb && xb.ok && xb.mb > 40 && sh(`adb shell pidof ${PKG}`) === pid0, xb);
   // 1.28: chuyển lỗi sang gói khác (chạm thật nút Chuyển gói), rồi chuyển về từ màn chi tiết
   const mv0 = await ev(`tab(0); await new Promise(r=>setTimeout(r,400)); SEL.clear(); const it=ITEMS.find(i=>i.pin)||ITEMS[0]; SEL.add(it.id); renderList(); await new Promise(r=>setTimeout(r,400)); return {id: it.id, g: gOf(it), n: CFG.goiList.length, vis: !document.getElementById("selMv").hidden, p: JSON.stringify(it.pin||null)}`);
@@ -608,8 +608,8 @@ const addPhoto = (btn, color) => `
   check("Không có lỗi JavaScript ở phần thử 1.23", Array.isArray(jsErr2) && jsErr2.length === 0, jsErr2);
   // 11. Gỡ app: bản sao lưu trong Documents vẫn còn
   sh(`adb uninstall ${PKG}`); await sleep(3000);
-  const ls2 = sh("adb shell ls /sdcard/Documents/PunchList/");
-  check("Gỡ app rồi file sao lưu trong Documents/PunchList vẫn còn", /PunchList_tu-dong_.*\.json/.test(ls2), ls2);
+  const ls2 = sh("adb shell ls /sdcard/Documents/DefectList/");
+  check("Gỡ app rồi file sao lưu trong Documents/DefectList vẫn còn", /DefectList_tu-dong_.*\.json/.test(ls2), ls2);
   fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results, null, 1));
   process.exit(0);
 })().catch(e => { console.log("FAIL lỗi bài thử " + e.stack); results.push({ name: "crash", ok: false }); fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results)); process.exit(0); });

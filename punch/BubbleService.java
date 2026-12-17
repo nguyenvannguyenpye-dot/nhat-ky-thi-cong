@@ -102,7 +102,7 @@ public class BubbleService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new NotificationCompat.Builder(this, "bubble")
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("Punch list")
+                .setContentTitle("Defect list")
                 .setContentText("Bong bóng nổi · chạm để quay lại app")
                 .setContentIntent(pi)
                 .setOngoing(true)
@@ -138,7 +138,7 @@ public class BubbleService extends Service {
                 public void getOutline(View view, android.graphics.Outline o) { o.setOval(0, 0, view.getWidth(), view.getHeight()); }
             });
             v.setClipToOutline(true);
-            v.setContentDescription("Quay lại Punch list");
+            v.setContentDescription("Quay lại Defect list");
             v.setElevation(8 * dm.density);
             int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
             final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(size, size, type,
