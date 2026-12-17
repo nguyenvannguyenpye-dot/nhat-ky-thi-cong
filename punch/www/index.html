@@ -394,7 +394,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.30 (17/12/2026)";
+const VER = "1.31 (17/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -610,13 +610,14 @@ async function drawPhoto(id, done) {
   const hasO = !!(await getPhoto("o_" + id));
   const bmp = await createImageBitmap(blob), W = bmp.width, H = bmp.height, lw = Math.max(6, Math.round(Math.max(W, H) / 110));
   const v = document.createElement("div"); v.className = "drw";
-  v.innerHTML = '<div class="drt"><button id="dwX">Hủy</button><b>Khoanh lỗi trên ảnh</b><button id="dwOk" class="ok">Lưu</button></div><div class="drc"><canvas id="dwCv"></canvas></div><div class="drb"><button data-t="o" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg>Khoanh</button><button data-t="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L19 5M10 5h9v9"/></svg>Mũi tên</button><button id="dwU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Hoàn tác</button>' + (hasO ? '<button id="dwO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 15l5-5 5 5 3-3 3 3"/></svg>Ảnh gốc</button>' : "") + '</div><div class="drh">Kéo ngón tay quanh chỗ lỗi để khoanh, hoặc chọn Mũi tên rồi kéo từ ngoài vào chỗ lỗi.</div>';
+  v.innerHTML = '<div class="drt"><button id="dwX">Hủy</button><b>Khoanh lỗi trên ảnh</b><button id="dwOk" class="ok">Lưu</button></div><div class="drc"><canvas id="dwCv"></canvas></div><div class="drb"><button data-t="o" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg>Khoanh</button><button data-t="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14"/></svg>Ô vuông</button><button data-t="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L19 5M10 5h9v9"/></svg>Mũi tên</button><button id="dwU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Hoàn tác</button>' + (hasO ? '<button id="dwO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 15l5-5 5 5 3-3 3 3"/></svg>Ảnh gốc</button>' : "") + '</div><div class="drh">Chọn Khoanh hoặc Ô vuông rồi kéo chéo ngón tay qua chỗ lỗi. Mũi tên: kéo từ ngoài vào chỗ lỗi.</div>';
   document.body.append(v);
   const cv = v.querySelector("#dwCv"), ctx = cv.getContext("2d"); cv.width = W; cv.height = H;
   let base = bmp, tool = "o", shapes = [], cur = null;
   const shape = (c, sh, col, w) => {
     c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath();
     if (sh.t === "o") { const cx = (sh.x0 + sh.x1) / 2, cy = (sh.y0 + sh.y1) / 2; c.ellipse(cx, cy, Math.max(4, Math.abs(sh.x1 - sh.x0) / 2), Math.max(4, Math.abs(sh.y1 - sh.y0) / 2), 0, 0, 2 * Math.PI); c.stroke(); }
+    else if (sh.t === "r") { c.lineCap = "square"; c.lineJoin = "miter"; c.strokeRect(Math.min(sh.x0, sh.x1), Math.min(sh.y0, sh.y1), Math.abs(sh.x1 - sh.x0), Math.abs(sh.y1 - sh.y0)); }
     else { const a = Math.atan2(sh.y1 - sh.y0, sh.x1 - sh.x0), L = lw * 4.2; c.moveTo(sh.x0, sh.y0); c.lineTo(sh.x1, sh.y1); c.moveTo(sh.x1 - L * Math.cos(a - .45), sh.y1 - L * Math.sin(a - .45)); c.lineTo(sh.x1, sh.y1); c.lineTo(sh.x1 - L * Math.cos(a + .45), sh.y1 - L * Math.sin(a + .45)); c.stroke(); }
   };
   const paint = () => { ctx.drawImage(base, 0, 0, W, H); shapes.concat(cur ? [cur] : []).forEach(sh => { shape(ctx, sh, "rgba(255,255,255,.9)", lw + Math.max(3, lw * .6)); shape(ctx, sh, "#e01b1b", lw); }); };
