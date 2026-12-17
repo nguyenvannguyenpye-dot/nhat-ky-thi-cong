@@ -378,6 +378,18 @@ const addPhoto = (btn, color) => `
   const dr = await ev(`tab(0); const it=PL.items.find(i=>i.before&&i.before.length); if(!it) return {skip:1}; const id=it.before[0]; const b0=(await getPhoto(id)).size; drawPhoto(id); await new Promise(r=>setTimeout(r,1500)); const D=window.__drw; D.add({t:"o",x0:D.W*.3,y0:D.H*.3,x1:D.W*.6,y1:D.H*.6}); D.add({t:"a",x0:D.W*.9,y0:D.H*.9,x1:D.W*.62,y1:D.H*.62}); document.getElementById("dwOk").click(); await new Promise(r=>setTimeout(r,1500)); const b1=await getPhoto(id), o=await getPhoto("o_"+id); return {b0, b1: b1&&b1.size, o: o&&o.size}`);
   shot("11c-khoanh-anh");
   check("Khoanh lỗi trên ảnh: lưu ảnh mới, giữ ảnh gốc", dr && (dr.skip || (dr.b1 && dr.o === dr.b0 && dr.b1 !== dr.b0)), dr);
+  // 1.31: công cụ Ô vuông, chạm thật chọn công cụ và kéo chéo trên ảnh
+  const rq = await ev(`const it=PL.items.find(i=>i.before&&i.before.length); if(!it) return null; drawPhoto(it.before[0]); await new Promise(r=>setTimeout(r,1500)); const r=document.getElementById("dwCv").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]`);
+  if (rq) {
+    await tapDev('.drb [data-t="r"]'); await sleep(300);
+    const X = f => Math.round((rq[0] + rq[2] * f) * gr.dpr), Y = f => Math.round((rq[1] + rq[3] * f) * gr.dpr + offY);
+    sh(`adb shell input motionevent DOWN ${X(.25)} ${Y(.25)}`); await sleep(80);
+    for (let k = 1; k <= 6; k++) { sh(`adb shell input motionevent MOVE ${X(.25 + k * .07)} ${Y(.25 + k * .07)}`); await sleep(60); }
+    sh(`adb shell input motionevent UP ${X(.67)} ${Y(.67)}`); await sleep(600);
+    const rr = await ev(`const s=window.__drw.shapes; const o={n: s.length, t: s.length && s[s.length-1].t, on: document.querySelector('.drb [data-t="r"]').classList.contains("on")}; document.getElementById("dwX").click(); return o`);
+    shot("11d-o-vuong");
+    check("1.31 Chạm thật công cụ Ô vuông, kéo chéo trên ảnh vẽ được ô vuông", rr && rr.on && rr.n === 1 && rr.t === "r", rr);
+  }
   // 1.21: quản lý theo gói thầu — thêm gói và ghi lỗi qua giao diện, dữ liệu tách riêng
   const g2 = await ev(`tab(0); await new Promise(r=>setTimeout(r,500)); const before=ITEMS.length; document.querySelector("#lSub [data-gpick]").click(); await new Promise(r=>setTimeout(r,600)); document.getElementById("gAdd").click(); await new Promise(r=>setTimeout(r,300)); document.getElementById("gTen").value="Gói 2"; document.getElementById("gNT").value="Nhà thầu B"; document.getElementById("gHM").value="HM10, HM11"; document.getElementById("gOk").click(); await new Promise(r=>setTimeout(r,1500)); return {before, n: ITEMS.length, pl: PLANS.length, next: nextCodeG("Kết cấu"), hm: (()=>{document.getElementById("lHm").click(); const sb=[...document.querySelectorAll(".sheetbg")].pop(); const t=sb.textContent; sb.remove(); return t})(), sub: document.getElementById("lSub").textContent}`);
   shot("12a-goi-moi");
