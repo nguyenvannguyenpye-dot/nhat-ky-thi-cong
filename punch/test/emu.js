@@ -399,6 +399,19 @@ const addPhoto = (btn, color) => `
     check("1.32 Giữ ngón tay trên hình rồi kéo: hình dời đi, không vẽ thêm hình", mvd && mvd.n === 1 && mvd.x0 < 0.24 && mvd.y0 < 0.24, mvd);
     const sv = await ev(`const t0=performance.now(); document.getElementById("dwOk").click(); await new Promise(r=>setTimeout(r,30)); const v=document.querySelector(".drw"); const hid=!v || getComputedStyle(v).visibility==="hidden"; for(let k=0;k<100&&document.querySelector(".drw");k++) await new Promise(r=>setTimeout(r,50)); return {hid, ms: Math.round(performance.now()-t0)}`);
     check("1.32 Bấm Lưu: màn khoanh đóng ngay, lưu xong dưới 3 giây", sv && sv.hid && sv.ms < 3000, sv);
+    // 1.35: chọn hình rồi kéo nút tròn xanh để xoay (chạm thật)
+    await ev(`const it=PL.items.find(i=>i.before&&i.before.length); drawPhoto(it.before[0]); await new Promise(r=>setTimeout(r,1500)); const D=window.__drw; D.add({t:"r",x0:D.W*.3,y0:D.H*.4,x1:D.W*.7,y1:D.H*.62}); return 1`);
+    sh(`adb shell input motionevent DOWN ${X(.5)} ${Y(.51)}`); await sleep(800); sh(`adb shell input motionevent UP ${X(.5)} ${Y(.51)}`); await sleep(400);
+    const hd = await ev(`const D=window.__drw; const h=D.handle(); return h ? {sel: D.sel(), x: h[0]/D.W, y: h[1]/D.H} : {sel: D.sel()}`);
+    if (hd && hd.x != null) {
+      const cx = .5, cy = .51, R = cy - hd.y;
+      sh(`adb shell input motionevent DOWN ${X(hd.x)} ${Y(hd.y)}`); await sleep(80);
+      for (let k = 1; k <= 8; k++) { const a = -Math.PI / 2 + k * 0.09; sh(`adb shell input motionevent MOVE ${X(cx + R * Math.cos(a) * rq[3] / rq[2])} ${Y(cy + R * Math.sin(a))}`); await sleep(60); }
+      const a = -Math.PI / 2 + 0.72; sh(`adb shell input motionevent UP ${X(cx + R * Math.cos(a) * rq[3] / rq[2])} ${Y(cy + R * Math.sin(a))}`); await sleep(500);
+    }
+    const ro = await ev(`const D=window.__drw, s=D.shapes; const o={n: s.length, rot: +(s[0].rot||0).toFixed(2)}; document.getElementById("dwX").click(); return o`);
+    shot("11f-xoay-hinh");
+    check("1.35 Giữ chọn hình, kéo nút tròn xanh: hình xoay, không vẽ thêm hình", hd && hd.sel === 0 && ro && ro.n === 1 && Math.abs(ro.rot) > 0.3, { hd, ro });
   }
   // 1.21: quản lý theo gói thầu — thêm gói và ghi lỗi qua giao diện, dữ liệu tách riêng
   const g2 = await ev(`tab(0); await new Promise(r=>setTimeout(r,500)); const before=ITEMS.length; document.querySelector("#lSub [data-gpick]").click(); await new Promise(r=>setTimeout(r,600)); document.getElementById("gAdd").click(); await new Promise(r=>setTimeout(r,300)); document.getElementById("gTen").value="Gói 2"; document.getElementById("gNT").value="Nhà thầu B"; document.getElementById("gHM").value="HM10, HM11"; document.getElementById("gOk").click(); await new Promise(r=>setTimeout(r,1500)); return {before, n: ITEMS.length, pl: PLANS.length, next: nextCodeG("Kết cấu"), hm: (()=>{document.getElementById("lHm").click(); const sb=[...document.querySelectorAll(".sheetbg")].pop(); const t=sb.textContent; sb.remove(); return t})(), sub: document.getElementById("lSub").textContent}`);
@@ -581,6 +594,11 @@ const addPhoto = (btn, color) => `
   const z29nt = await ev(`return {n: document.getElementById("fsName").textContent, s: document.getElementById("fsSt").textContent, cur}`);
   for (let k = 0; k < 20 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
   shot("18-bien-ban-nghiem-thu");
+  // 1.35: bảng thống kê tổng lỗi và lỗi từng nhóm trong biên bản PDF và Excel
+  const z35 = await ev(`const a=PL.items.slice(); const S=statRows(a); const L=await pdfLib(); const d=await L.getDocument({data:await (await buildPdf(a)).arrayBuffer()}).promise; let t=""; for(let k=1;k<=d.numPages;k++){ t+=(await (await d.getPage(k)).getTextContent()).items.map(x=>x.str).join(" ")+" "; }
+    const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await (await buildXlsx(a)).arrayBuffer()); const ws=wb.getWorksheet("Danh mục tồn tại"); let xr=0, xt=null; ws.eachRow((r,n)=>{ if(String(r.getCell(1).value||"").indexOf("Thống kê tồn tại")===0) xr=n; if(r.getCell(1).value==="Tổng cộng") xt=r.getCell(3).value; });
+    return {n: a.length, tot: S.tot[2], groups: S.rows.length, pdf: /Thống kê tồn tại/.test(t) && /Tổng cộng/.test(t), xr, xt}`);
+  check("1.35 Biên bản có bảng Thống kê tồn tại theo nhóm + Tổng cộng (PDF và Excel)", z35 && z35.tot === z35.n && z35.groups >= 1 && z35.pdf && z35.xr > 0 && z35.xt === z35.n, z35);
   check("1.29 Lập Biên bản nghiệm thu khắc phục (chỉ lỗi đã NT)", z29nt && /^Bien-ban-nghiem-thu-khac-phuc_/.test(z29nt.n) && z29nt.cur === "sPrev", z29nt);
   await ev(`back(); await new Promise(r=>setTimeout(r,300)); SEL.clear(); renderList(); tab(1); await new Promise(r=>setTimeout(r,600)); return 1`);
   await tapDev("#sumPdf"); await sleep(7000);
