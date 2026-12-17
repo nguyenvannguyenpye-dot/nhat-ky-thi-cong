@@ -1,0 +1,6 @@
+{
+  "appId": "vn.baixep.punchlist",
+  "appName": "Punch list",
+  "webDir": "www",
+  "android": { "adjustMarginsForEdgeToEdge": "disable" }
+}
