@@ -394,7 +394,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.34 (17/12/2026)";
+const VER = "1.35 (17/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -610,37 +610,56 @@ async function drawPhoto(id, done) {
   const hasO = !!(await getPhoto("o_" + id));
   const bmp = await createImageBitmap(blob), W = bmp.width, H = bmp.height, lw = Math.max(6, Math.round(Math.max(W, H) / 110));
   const v = document.createElement("div"); v.className = "drw";
-  v.innerHTML = '<div class="drt"><button id="dwX">Hủy</button><b>Khoanh lỗi trên ảnh</b><button id="dwOk" class="ok">Lưu</button></div><div class="drc"><canvas id="dwCv"></canvas></div><div class="drb"><button data-t="o" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg>Khoanh</button><button data-t="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14"/></svg>Ô vuông</button><button data-t="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L19 5M10 5h9v9"/></svg>Mũi tên</button><button id="dwU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Hoàn tác</button>' + (hasO ? '<button id="dwO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 15l5-5 5 5 3-3 3 3"/></svg>Ảnh gốc</button>' : "") + '</div><div class="drh">Kéo chéo ngón tay qua chỗ lỗi để vẽ. Giữ ngón tay trên hình đã vẽ nửa giây rồi kéo để dời hình.</div>';
+  v.innerHTML = '<div class="drt"><button id="dwX">Hủy</button><b>Khoanh lỗi trên ảnh</b><button id="dwOk" class="ok">Lưu</button></div><div class="drc"><canvas id="dwCv"></canvas></div><div class="drb"><button data-t="o" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg>Khoanh</button><button data-t="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14"/></svg>Ô vuông</button><button data-t="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L19 5M10 5h9v9"/></svg>Mũi tên</button><button id="dwU"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Hoàn tác</button>' + (hasO ? '<button id="dwO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 15l5-5 5 5 3-3 3 3"/></svg>Ảnh gốc</button>' : "") + '</div><div class="drh">Kéo chéo ngón tay qua chỗ lỗi để vẽ. Giữ ngón tay trên hình đã vẽ nửa giây để chọn, kéo để dời, kéo nút tròn xanh để xoay.</div>';
   document.body.append(v);
   const cv = v.querySelector("#dwCv"), ctx = cv.getContext("2d"); cv.width = W; cv.height = H;
   let base = bmp, tool = "o", shapes = [], cur = null;
   const shape = (c, sh, col, w) => {
     c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath();
-    if (sh.t === "o") { const cx = (sh.x0 + sh.x1) / 2, cy = (sh.y0 + sh.y1) / 2; c.ellipse(cx, cy, Math.max(4, Math.abs(sh.x1 - sh.x0) / 2), Math.max(4, Math.abs(sh.y1 - sh.y0) / 2), 0, 0, 2 * Math.PI); c.stroke(); }
-    else if (sh.t === "r") { c.lineCap = "square"; c.lineJoin = "miter"; c.strokeRect(Math.min(sh.x0, sh.x1), Math.min(sh.y0, sh.y1), Math.abs(sh.x1 - sh.x0), Math.abs(sh.y1 - sh.y0)); }
+    if (sh.t === "o") { const cx = (sh.x0 + sh.x1) / 2, cy = (sh.y0 + sh.y1) / 2; c.ellipse(cx, cy, Math.max(4, Math.abs(sh.x1 - sh.x0) / 2), Math.max(4, Math.abs(sh.y1 - sh.y0) / 2), sh.rot || 0, 0, 2 * Math.PI); c.stroke(); }
+    else if (sh.t === "r") { c.lineCap = "square"; c.lineJoin = "miter"; const cx = (sh.x0 + sh.x1) / 2, cy = (sh.y0 + sh.y1) / 2, hw = Math.abs(sh.x1 - sh.x0) / 2, hh = Math.abs(sh.y1 - sh.y0) / 2; c.save(); c.translate(cx, cy); c.rotate(sh.rot || 0); c.strokeRect(-hw, -hh, 2 * hw, 2 * hh); c.restore(); }
     else { const a = Math.atan2(sh.y1 - sh.y0, sh.x1 - sh.x0), L = lw * 4.2; c.moveTo(sh.x0, sh.y0); c.lineTo(sh.x1, sh.y1); c.moveTo(sh.x1 - L * Math.cos(a - .45), sh.y1 - L * Math.sin(a - .45)); c.lineTo(sh.x1, sh.y1); c.lineTo(sh.x1 - L * Math.cos(a + .45), sh.y1 - L * Math.sin(a + .45)); c.stroke(); }
   };
   let sel = -1, pend = null, mode = "", hT = null;
   const box = sh => { const t = sh.t === "a" ? lw * 4.2 : 0; return [Math.min(sh.x0, sh.x1) - t, Math.min(sh.y0, sh.y1) - t, Math.max(sh.x0, sh.x1) + t, Math.max(sh.y0, sh.y1) + t]; };
+  // khung cục bộ của hình: tâm, nửa rộng/cao, góc xoay (mũi tên xoay thẳng 2 đầu nên góc = 0)
+  const frame = sh => { const cx = (sh.x0 + sh.x1) / 2, cy = (sh.y0 + sh.y1) / 2;
+    if (sh.t === "a") { const b = box(sh); return { cx, cy, hw: (b[2] - b[0]) / 2, hh: (b[3] - b[1]) / 2, r: 0 }; }
+    return { cx, cy, hw: Math.abs(sh.x1 - sh.x0) / 2, hh: Math.abs(sh.y1 - sh.y0) / 2, r: sh.rot || 0 }; };
+  let RH = Math.max(14, lw * 2.8); const fitRH = () => { const w = cv.getBoundingClientRect().width; if (w) RH = Math.max(lw * 1.6, 17 * W / w); };
+  const handle = sh => { const f = frame(sh), d = f.hh + lw * 2.5 + RH * 2.2; return [f.cx + d * Math.sin(f.r), f.cy - d * Math.cos(f.r)]; };
   const hit = (x, y) => { const tol = lw * 5;
     for (let k = shapes.length - 1; k >= 0; k--) { const sh = shapes[k];
       if (sh.t === "a") { const dx = sh.x1 - sh.x0, dy = sh.y1 - sh.y0, L = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((x - sh.x0) * dx + (y - sh.y0) * dy) / L)); if (Math.hypot(x - sh.x0 - u * dx, y - sh.y0 - u * dy) < tol) return k; }
-      else { const b = box(sh); if (x > b[0] - tol && x < b[2] + tol && y > b[1] - tol && y < b[3] + tol) return k; } }
+      else { const f = frame(sh), c = Math.cos(-f.r), s2 = Math.sin(-f.r), lx = (x - f.cx) * c - (y - f.cy) * s2, ly = (x - f.cx) * s2 + (y - f.cy) * c; if (Math.abs(lx) < f.hw + tol && Math.abs(ly) < f.hh + tol) return k; } }
     return -1; };
-  const paint = () => { ctx.drawImage(base, 0, 0, W, H); shapes.concat(cur ? [cur] : []).forEach(sh => { shape(ctx, sh, "rgba(255,255,255,.9)", lw + Math.max(3, lw * .6)); shape(ctx, sh, "#e01b1b", lw); });
-    if (sel >= 0 && shapes[sel]) { const b = box(shapes[sel]), m = lw * 2.5; ctx.save(); ctx.setLineDash([lw * 2, lw * 1.4]); ctx.lineWidth = Math.max(3, lw * .55); ctx.strokeStyle = "#2f8cff"; ctx.strokeRect(b[0] - m, b[1] - m, b[2] - b[0] + 2 * m, b[3] - b[1] + 2 * m); ctx.restore(); } };
+  const paint = () => { fitRH(); ctx.drawImage(base, 0, 0, W, H); shapes.concat(cur ? [cur] : []).forEach(sh => { shape(ctx, sh, "rgba(255,255,255,.9)", lw + Math.max(3, lw * .6)); shape(ctx, sh, "#e01b1b", lw); });
+    if (sel >= 0 && shapes[sel]) { const f = frame(shapes[sel]), m = lw * 2.5, [hx, hy] = handle(shapes[sel]);
+      ctx.save(); ctx.translate(f.cx, f.cy); ctx.rotate(f.r); ctx.setLineDash([lw * 2, lw * 1.4]); ctx.lineWidth = Math.max(3, lw * .55); ctx.strokeStyle = "#2f8cff"; ctx.strokeRect(-f.hw - m, -f.hh - m, 2 * (f.hw + m), 2 * (f.hh + m));
+      ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(0, -f.hh - m); ctx.lineTo(0, -f.hh - m - RH * 1.2); ctx.stroke(); ctx.restore();
+      // nút xoay: vòng tròn xanh có mũi tên cong
+      ctx.save(); ctx.fillStyle = "#2f8cff"; ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(2, RH * .16); ctx.beginPath(); ctx.arc(hx, hy, RH, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = Math.max(2, RH * .18); ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(hx, hy, RH * .5, -Math.PI * .9, Math.PI * .45); ctx.stroke();
+      const ex = hx + RH * .5 * Math.cos(Math.PI * .45), ey = hy + RH * .5 * Math.sin(Math.PI * .45); ctx.beginPath(); ctx.moveTo(ex - RH * .32, ey - RH * .02); ctx.lineTo(ex, ey); ctx.lineTo(ex + RH * .05, ey - RH * .34); ctx.stroke(); ctx.restore(); } };
   paint();
   const P = e => { const r = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] || e.changedTouches[0] : e; return [(t.clientX - r.left) / r.width * W, (t.clientY - r.top) / r.height * H]; };
-  // giữ ~0,45 giây trên một hình đã vẽ = chọn hình (khung xanh), kéo để dời; chạm chỗ trống = vẽ hình mới
+  // giữ ~0,45 giây trên một hình đã vẽ = chọn hình (khung xanh), kéo để dời; kéo nút tròn xanh phía trên khung = xoay; chạm chỗ trống = vẽ hình mới
   const st = e => { e.preventDefault(); if (e.touches && e.touches.length > 1) return; const [x, y] = P(e); pend = { x, y, lx: x, ly: y }; mode = ""; cur = null;
+    if (sel >= 0 && shapes[sel]) { const [hx, hy] = handle(shapes[sel]);
+      if (Math.hypot(x - hx, y - hy) < RH * 1.9) { const sh = shapes[sel], f = frame(sh); mode = "rot"; pend.c = [f.cx, f.cy]; pend.a0 = Math.atan2(y - f.cy, x - f.cx); pend.r0 = sh.rot || 0; pend.p0 = [sh.x0, sh.y0, sh.x1, sh.y1]; return; }
+      if (hit(x, y) === sel) { mode = "move"; return; } }
     const k = hit(x, y); clearTimeout(hT);
     if (k >= 0) hT = setTimeout(() => { if (pend && !cur) { mode = "move"; sel = k; try { navigator.vibrate && navigator.vibrate(25); } catch (x) {} paint(); } }, 450); };
   const mv = e => { if (!pend) return; e.preventDefault(); const [x, y] = P(e);
+    if (mode === "rot") { const sh = shapes[sel], [cx, cy] = pend.c; let d = Math.atan2(y - cy, x - cx) - pend.a0;
+      if (sh.t === "a") { const c = Math.cos(d), s2 = Math.sin(d), q = pend.p0; sh.x0 = cx + (q[0] - cx) * c - (q[1] - cy) * s2; sh.y0 = cy + (q[0] - cx) * s2 + (q[1] - cy) * c; sh.x1 = cx + (q[2] - cx) * c - (q[3] - cy) * s2; sh.y1 = cy + (q[2] - cx) * s2 + (q[3] - cy) * c; }
+      else { let r = pend.r0 + d; const q = Math.round(r / (Math.PI / 2)) * (Math.PI / 2); if (Math.abs(r - q) < 0.06) r = q; sh.rot = r; }
+      paint(); return; }
     if (mode === "move") { const sh = shapes[sel], dx = x - pend.lx, dy = y - pend.ly; sh.x0 += dx; sh.x1 += dx; sh.y0 += dy; sh.y1 += dy; pend.lx = x; pend.ly = y; paint(); return; }
     if (!cur) { if (Math.hypot(x - pend.x, y - pend.y) < lw * 1.5) return; clearTimeout(hT); sel = -1; cur = { t: tool, x0: pend.x, y0: pend.y, x1: x, y1: y }; }
     cur.x1 = x; cur.y1 = y; paint(); };
   const en = () => { clearTimeout(hT); if (!pend) return; pend = null;
-    if (mode === "move") { mode = ""; paint(); return; }
+    if (mode === "move" || mode === "rot") { mode = ""; paint(); return; }
     if (cur && Math.hypot(cur.x1 - cur.x0, cur.y1 - cur.y0) > lw * 2) shapes.push(cur); cur = null; sel = -1; paint(); };
   cv.addEventListener("touchstart", st, { passive: false }); cv.addEventListener("touchmove", mv, { passive: false }); cv.addEventListener("touchend", en);
   cv.addEventListener("mousedown", st); window.addEventListener("mousemove", mv); window.addEventListener("mouseup", en);
@@ -658,7 +677,7 @@ async function drawPhoto(id, done) {
     await putPhoto(id, nb); if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; }
     close(); toast(shapes.length ? "Đã lưu nét khoanh vào ảnh" : "Đã khôi phục ảnh gốc"); done && done();
   };
-  window.__drw = { shapes, add: sh => { shapes.push(sh); paint(); }, W, H, sel: () => sel };
+  window.__drw = { shapes, add: sh => { shapes.push(sh); paint(); }, W, H, sel: () => sel, handle: () => sel >= 0 ? handle(shapes[sel]) : null };
 }
 
 // ---------- photos ----------
@@ -1397,6 +1416,15 @@ async function buildPdf(arr) {
     didParseCell: h => { if (h.section === "body" && h.column.index === 8) { const it = TR[h.row.index]; h.cell.styles.textColor = it.status === "nghiemthu" ? [10, 122, 61] : (it.status === "mo" || isLate(it)) ? [180, 35, 24] : 0; } }
   });
   y = doc.lastAutoTable.finalY + 8;
+  { const SR = statRows(arr); if (y + 12 + 7.5 * Math.min(SR.rows.length + 2, 4) > 285) { doc.addPage("a4", "portrait"); y = 20; }
+    doc.setFont("LS", "bold"); doc.setFontSize(12); doc.setTextColor(0); doc.text(N("Thống kê tồn tại / Defect summary"), M, y);
+    doc.autoTable({ startY: y + 2.5, head: [STAT_H.map(N)], body: SR.rows.map(r => r.map(x => N(x === 0 ? "–" : x))).concat([SR.tot.map(N)]), theme: "grid", margin: { left: M, right: M },
+      styles: { font: "LS", fontSize: 9.5, textColor: 0, lineColor: [85, 85, 85], lineWidth: 0.2, valign: "middle", halign: "center", cellPadding: 1.3 },
+      headStyles: { fillColor: [220, 227, 234], textColor: [29, 73, 113], fontStyle: "bold" },
+      columnStyles: Object.assign({ 0: { cellWidth: 8 }, 1: { halign: "left", cellWidth: 44 } }, ...[2, 3, 4, 5, 6, 7, 8].map(k => ({ [k]: { cellWidth: (W - 2 * M - 52) / 7 } }))),
+      didParseCell: h => { if (h.section === "body" && h.row.index === SR.rows.length) { h.cell.styles.fontStyle = "bold"; h.cell.styles.fillColor = [238, 241, 245]; }
+        if (h.section === "body" && h.column.index === 3 && h.row.index < SR.rows.length && SR.rows[h.row.index][3]) h.cell.styles.textColor = [180, 35, 24]; } });
+    y = doc.lastAutoTable.finalY + 8; }
   if (y > 240) { doc.addPage("a4", "portrait"); y = 20; }
   doc.setFont("LS", "bold"); doc.setFontSize(12); doc.text(N("Kết luận: "), M, y); const kw = doc.getTextWidth(N("Kết luận: "));
   doc.setFont("LS", "normal"); const kl = doc.splitTextToSize(N(KLUAN()), W - 2 * M - kw); doc.text(kl, M + kw, y);
@@ -1601,6 +1629,16 @@ function compactLoc(ms) {
     const short = /^(Trục|Ô sàn|Nút|Ngoài|Dầm)/.test(r) ? r : r.split(", trục")[0];
     if (!(f in fl)) { fl[f] = []; order.push(f); } if (!fl[f].includes(short)) fl[f].push(short); });
   return order.map(f => (f ? f + ": " : "") + fl[f].join("; ")).join("\n");
+}
+// bảng thống kê tồn tại theo nhóm cho biên bản (đếm từng lỗi, kể cả khi gộp vị trí)
+const STAT_H = ["TT", "Nhóm tồn tại", "Tổng số", "Nghiêm trọng", "Trung bình", "Nhẹ", "Chưa khắc phục", "Chờ nghiệm thu", "Đã nghiệm thu"];
+function statRows(arr) {
+  const g = {}; arr.forEach(i => { const k = i.cn || "Khác"; const o = g[k] = g[k] || [0, 0, 0, 0, 0, 0, 0];
+    o[0]++; o[i.mucDo === "Nghiêm trọng" ? 1 : i.mucDo === "Nhẹ" ? 3 : 2]++; o[i.status === "nghiemthu" ? 6 : i.status === "dasua" ? 5 : 4]++; });
+  const keys = CFG.cn.filter(k => g[k]).concat(Object.keys(g).filter(k => !CFG.cn.includes(k)));
+  const rows = keys.map((k, n) => [n + 1, k, ...g[k]]);
+  const tot = [0, 0, 0, 0, 0, 0, 0]; keys.forEach(k => g[k].forEach((v, j) => tot[j] += v));
+  return { rows, tot: ["", "Tổng cộng", ...tot] };
 }
 function tblRows(arr) {
   if (!GOP) return arr;
@@ -1991,6 +2029,21 @@ async function buildXlsx(arr) {
   });
   ws.pageSetup.printTitlesRow = head + ":" + head;
   r++;
+  { const SR = statRows(arr);
+    put(r, 1, N, "Thống kê tồn tại / Defect summary", { font: { bold: true }, al: { horizontal: "left" } }); ws.getRow(r).height = 20; r++;
+    const sh = ws.getRow(r); sh.height = 30;
+    // Excel: bỏ cột TT, tên nhóm gộp 2 cột đầu
+    ws.mergeCells(r, 1, r, 2);
+    STAT_H.slice(1).forEach((h, k) => { const c = sh.getCell(k ? k + 2 : 1); c.value = h; ws.getCell(r, 2).border = B4; c.font = { name: TNR, size: 11, bold: true, color: { argb: NAVY } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDCE3EA" } }; c.border = B4; c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; });
+    r++;
+    SR.rows.concat([SR.tot]).forEach((v, n) => { const tot = n === SR.rows.length, row = ws.getRow(r); row.height = Math.max(20, Math.ceil(String(v[1]).length / 15) * 15 + 4);
+      ws.mergeCells(r, 1, r, 2); ws.getCell(r, 2).border = B4;
+      v.forEach((x, j) => { if (!j) return; const c = row.getCell(j === 1 ? 1 : j + 1); c.value = x === 0 ? "–" : x; c.border = B4;
+        c.font = { name: TNR, size: 11, bold: tot, color: !tot && j === 3 && x ? { argb: "FFB42318" } : undefined };
+        c.alignment = { vertical: "middle", horizontal: j === 1 ? "left" : "center", wrapText: true, indent: j === 1 ? 1 : 0 };
+        if (tot) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GREY } }; });
+      r++; });
+    r++; }
   put(r, 1, N, { richText: [{ text: "Kết luận: ", font: { name: TNR, size: 12, bold: true } }, { text: KLUAN(), font: { name: TNR, size: 12 } }] }, { al: { horizontal: "left" } });
   ws.getRow(r).height = 34; r += 2;
   const ky = CFG.ky.slice(0, 3); while (ky.length < 3) ky.push("");
