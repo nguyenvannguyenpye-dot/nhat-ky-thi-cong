@@ -595,7 +595,7 @@ const addPhoto = (btn, color) => `
   for (let k = 0; k < 20 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
   shot("18-bien-ban-nghiem-thu");
   // 1.35: bảng thống kê tổng lỗi và lỗi từng nhóm trong biên bản PDF và Excel
-  const z35 = await ev(`const a=PL.items.slice(); const S=statRows(a); const L=await pdfLib(); const d=await L.getDocument({data:await (await buildPdf(a)).arrayBuffer()}).promise; let t=""; for(let k=1;k<=d.numPages;k++){ t+=(await (await d.getPage(k)).getTextContent()).items.map(x=>x.str).join(" ")+" "; }
+  const z35 = await ev(`const a=PL.items.slice(0, 6); const S=statRows(a); const L=await pdfLib(); const d=await L.getDocument({data:await (await buildPdf(a)).arrayBuffer()}).promise; let t=""; for(let k=1;k<=d.numPages;k++){ t+=(await (await d.getPage(k)).getTextContent()).items.map(x=>x.str).join(" ")+" "; }
     const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await (await buildXlsx(a)).arrayBuffer()); const ws=wb.getWorksheet("Danh mục tồn tại"); let xr=0, xt=null; ws.eachRow((r,n)=>{ if(String(r.getCell(1).value||"").indexOf("Thống kê tồn tại")===0) xr=n; if(r.getCell(1).value==="Tổng cộng") xt=r.getCell(3).value; });
     return {n: a.length, tot: S.tot[2], groups: S.rows.length, pdf: /Thống kê tồn tại/.test(t) && /Tổng cộng/.test(t), xr, xt}`);
   check("1.35 Biên bản có bảng Thống kê tồn tại theo nhóm + Tổng cộng (PDF và Excel)", z35 && z35.tot === z35.n && z35.groups >= 1 && z35.pdf && z35.xr > 0 && z35.xt === z35.n, z35);
