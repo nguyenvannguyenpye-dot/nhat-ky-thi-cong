@@ -450,7 +450,7 @@ const addPhoto = (btn, color) => `
   check("Ghi file lớn theo từng phần đúng từng byte", wr && wr.size === 2500000 && wr.ok, wr);
   const da = await ev(`tab(2); await new Promise(r=>setTimeout(r,800)); return {muc: document.querySelectorAll("#pMenu .prow").length, tab: [...document.querySelectorAll("#sProjS .nav button")].map(b=>b.textContent).join()}`);
   shot("13-du-an");
-  check("Tab Dự án: đủ 5 mục riêng, có tab Cài đặt", da && da.muc === 5 && da.tab === "Danh sách,Tổng hợp,Dự án,Cài đặt", da);
+  check("Tab Dự án: đủ 6 mục riêng (có Mẫu biên bản), có tab Cài đặt", da && da.muc === 6 && da.tab === "Danh sách,Tổng hợp,Dự án,Cài đặt", da);
   const sua = await ev(`document.querySelector('[data-open="bb"]').click(); await new Promise(r=>setTimeout(r,400)); const cu=CFG.dot; document.getElementById("pDot").value="Đợt thử"; window.nkBack(); await new Promise(r=>setTimeout(r,400)); const hoi=(document.querySelector(".sheet h3")||{}).textContent; [...document.querySelectorAll(".sheet .mi")].find(x=>x.textContent==="Bỏ thay đổi").click(); await new Promise(r=>setTimeout(r,400)); return {hoi, giu: CFG.dot===cu, menu: !document.getElementById("pMenu").hidden}`);
   check("Sửa trong một mục rồi quay lại: hỏi lưu, bỏ thì giữ giá trị cũ", sua && /Chưa lưu/.test(sua.hoi) && sua.giu && sua.menu, sua);
   // 1.25: ký tay bằng ngón tay (vuốt thật trên màn hình)
