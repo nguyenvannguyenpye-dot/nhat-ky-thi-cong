@@ -125,7 +125,7 @@ public class BubbleService extends Service {
             final DisplayMetrics dm = getResources().getDisplayMetrics();
             final int size = Math.round(58 * dm.density);
             ImageView v = new ImageView(this);
-            v.setImageResource(R.mipmap.ic_launcher_round);
+            v.setImageResource(R.drawable.nk_bubble); // logo bong bóng riêng, không đổi theo biểu tượng app
             v.setScaleType(ImageView.ScaleType.CENTER_CROP);
             v.setContentDescription("Quay lại Nhật ký thi công");
             // Bong bóng tròn: nền trắng hình tròn + cắt ảnh theo hình tròn.

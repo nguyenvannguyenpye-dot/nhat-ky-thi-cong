@@ -9,3 +9,4 @@ main = rep(main, '  if ((!$("proj").hidden || !$("week").hidden) && $("pv").hidd
 head = rep(head, '</style>', '''.tabs button{font-size:13.5px;padding:10px 2px;white-space:nowrap}
 @media (max-width:380px){.tabs button{font-size:12.5px}}
 </style>''')
+body = rep(body, '<div class="pjcard"><h4>File tiến độ</h4>\n    <div class="tdinfo" id="tdInfo">', '<div class="pjcard"><h4>File tiến độ · dùng chung với báo cáo tháng</h4>\n    <div class="tdinfo" id="tdInfo">')

@@ -445,7 +445,7 @@
   sec.innerHTML = `<div class="pjcard"><h4>Chọn tháng</h4>
     <div class="wkbar"><button id="moPrev" type="button" aria-label="Tháng trước">‹</button><div><b id="moTitle">Tháng</b><small id="moRange"></small></div><button id="moNext" type="button" aria-label="Tháng sau">›</button></div>
     <p class="pjnote" id="moDiary"></p></div>
-  <div class="pjcard"><h4>File tiến độ</h4><div class="tdinfo" id="moTd"></div>
+  <div class="pjcard"><h4>File tiến độ · dùng chung với báo cáo tuần</h4><div class="tdinfo" id="moTd"></div>
     <div class="wkrow"><button class="pjadd" id="moTdDrive" type="button"${D ? "" : " hidden"}>Đọc lại từ Google Drive</button><button class="pjadd" id="moTdPick" type="button">Nhập file tiến độ (.xlsx)</button></div></div>
   <div class="pjcard"><h4>Số liệu nhập tay (ô vàng trong báo cáo)</h4>
     <div class="pj2"><label>Nhân lực yêu cầu (người/ngày)<input id="mo_yeuCau" inputmode="decimal"></label><label>CN bình quân lũy kế từ khởi công<input id="mo_lkCN" inputmode="decimal"></label></div>

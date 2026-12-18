@@ -28,6 +28,7 @@ jobs:
       - run: npx cap sync android
       - run: |
           cp MainActivity.java BubblePlugin.java BubbleService.java android/app/src/main/java/vn/baixep/nhatky/
+          mkdir -p android/app/src/main/res/drawable-nodpi && cp bubble.png android/app/src/main/res/drawable-nodpi/nk_bubble.png
           python3 patch-manifest.py android/app/src/main/AndroidManifest.xml
           grep -n 'launchMode\|SYSTEM_ALERT' android/app/src/main/AndroidManifest.xml
       - name: Giữ khóa ký cố định giữa các lần dựng (cài đè không cần gỡ app)
