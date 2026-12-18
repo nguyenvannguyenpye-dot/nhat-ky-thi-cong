@@ -395,14 +395,14 @@ textarea.inp{overflow:hidden}
 <input type="file" id="inLib" accept="image/*" multiple hidden>
 <input type="file" id="inBak" hidden>
 <input type="file" id="inPlan" accept="application/pdf,.pdf" hidden>
-<input type="file" id="inTpl" accept=".xlsx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<input type="file" id="inTpl" accept=".docx,.doc,.xlsx,.pdf,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 
 <script>
 "use strict";
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.36 (18/12/2026)";
+const VER = "1.37 (18/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -734,6 +734,7 @@ function renderHeader() {
   ["lProj", "sProj"].forEach(i => $(i).textContent = CFG.ct);
 }
 async function renderList() {
+  try { tplBtn(); } catch (e) {}
   renderHeader(); if (typeof nhSched === "function") nhSched();
   const c = counts(ITEMS);
   $("lStats").innerHTML = [["n", "all", c.all, "Tổng"], ["r", "mo", c.mo, "Mở"], ["a", "dasua", c.dasua, "Chờ NT"], ["g", "nghiemthu", c.nghiemthu, "Đã NT"], ["q" + (c.late ? "" : " z"), "late", c.late, "Quá hạn"]]
@@ -1398,7 +1399,7 @@ async function buildPdf(arr) {
   const W = 210, M = 12;
   const txt = (t, x, y, o) => { doc.setFont("LS", (o && o.st) || "normal"); doc.setFontSize((o && o.sz) || 12); if (o && o.col) doc.setTextColor(...o.col); else doc.setTextColor(0); doc.text(N(t), x, y, { align: (o && o.al) || "left" }); };
   const under = (t, x, y, sz) => { doc.setFontSize(sz || 12); const w = doc.getTextWidth(N(t)); doc.setLineWidth(0.3); doc.setDrawColor(0); doc.line(x - w / 2, y + 1, x + w / 2, y + 1); };
-  if (TPLUSE) await tplDrawPdf(doc, N, arr); else {
+  if (TPLUSE) { if (TPL().kind === "docx") await docxDrawPdf(doc, N, arr); else await tplDrawPdf(doc, N, arr); } else {
   const cL = M + 40, cR = W - M - 52;
   txt(CFG.donVi, cL, 16, { st: "bold", al: "center" }); doc.setFont("LS", "bold"); under(CFG.donVi, cL, 16);
   txt(HD.so, cL, 22, { al: "center" });
@@ -1681,7 +1682,7 @@ async function doExport(kind) {
   }
   TPLUSE = false;
   if (TPL() && TPL().scan) {
-    const k = await new Promise(res => { const bg = sheet("Mẫu biên bản", "Gói thầu này có mẫu biên bản riêng", [["doc", "Mẫu của dự án (" + TPL().name + ")", () => res("tpl")], ["doc", "Mẫu mặc định của app", () => res("app")]]); bg.addEventListener("click", e => { if (e.target === bg) res(null); }); });
+    const k = await new Promise(res => { const bg = sheet("Mẫu biên bản", "Gói thầu này có mẫu biên bản riêng", [["doc", "Mẫu của dự án (" + TPL().name + ")" + (TPL().kind === "docx" && kind !== "pdf" ? " – file Word" : ""), () => res("tpl")], ["doc", "Mẫu mặc định của app" + (TPL().kind === "docx" && kind !== "pdf" ? " – file Excel" : ""), () => res("app")]]); bg.addEventListener("click", e => { if (e.target === bg) res(null); }); });
     if (!k) return; TPLUSE = k === "tpl";
   }
   const noPin = PLANS.length && WITHPL ? arr.filter(i => !(i.pin && PLANS.some(p => p.id === i.pin.plan))) : [];
@@ -1693,9 +1694,10 @@ async function doExport(kind) {
   const btn = $(kind === "pdf" ? "exPdf" : "exXlsx"), old = btn.textContent; btn.disabled = true; btn.textContent = "Đang lập…";
   try {
     X.photos = WITHPH; X.plans = WITHPL;
-    const blob = kind === "pdf" ? await buildPdf(arr) : await buildXlsx(arr);
+    if (kind !== "pdf" && TPLUSE && TPL().kind === "docx") kind = "docx";
+    const blob = kind === "pdf" ? await buildPdf(arr) : kind === "docx" ? await buildTplDocx(arr) : await buildXlsx(arr);
     const name = (BBK === "nt" ? "Bien-ban-nghiem-thu-khac-phuc_" : "Bien-ban-ton-tai_") + (CFG.goiList.length > 1 ? ascii(CFG.ten) + "_" : "") + ascii(CFG.dot) + "_" + dmy(today()).replace(/\//g, "-") + "." + kind;
-    const f = { name, blob, kind, type: kind === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
+    const f = { name, blob, kind, type: kind === "pdf" ? "application/pdf" : kind === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
     X.last = f; await openPreview(f, arr);
   } catch (e) { console.error(e); toast("Lỗi lập biên bản: " + (e && e.message || e), 5000); }
   finally { btn.disabled = false; btn.textContent = old; }
@@ -1704,8 +1706,8 @@ let PVZ = 1, pvIO = null;
 async function openPreview(f, arr) {
   show("sPrev");
   $("fsName").textContent = f.name; $("fsSt").textContent = arr.length + " tồn tại · " + Math.max(1, Math.round(f.blob.size / 1024)) + " KB";
-  $("pvIc").textContent = f.kind === "pdf" ? "PDF" : "XLS"; $("pvIc").style.background = f.kind === "pdf" ? "#c62828" : "#107c41";
-  $("pvSub").textContent = (f.kind === "pdf" ? "Đúng như file PDF sẽ gửi" : "Bố cục như file Excel, khổ A4");
+  $("pvIc").textContent = f.kind === "pdf" ? "PDF" : f.kind === "docx" ? "DOC" : "XLS"; $("pvIc").style.background = f.kind === "pdf" ? "#c62828" : f.kind === "docx" ? "#185abd" : "#107c41";
+  $("pvSub").textContent = (f.kind === "pdf" ? "Đúng như file PDF sẽ gửi" : f.kind === "docx" ? "Bố cục gần đúng file Word, khổ A4" : "Bố cục như file Excel, khổ A4");
   const box = $("pvBody"); box.innerHTML = '<div class="pvl">Đang dựng bản xem trước…</div>'; PVZ = 1; zoomPv();
   try {
     const pdfBlob = f.kind === "pdf" ? f.blob : await buildPdf(arr);
@@ -2251,17 +2253,383 @@ async function tplDump(kind, buf) {
   for (let r = 1; r <= Math.min(ws.rowCount || 0, 90); r++) { const v = []; ws.getRow(r).eachCell((c, ci) => { const m = MI[r + ":" + ci]; if (m && (m.r !== r || m.c !== ci)) return; const t = cellTx(c).replace(/\s+/g, " ").trim(); if (t) v.push(colL(ci) + r + "=" + t.slice(0, 80)); }); if (v.length) out.push(v.join(" | ")); }
   return { text: "Sheet: " + ws.name + "\n" + out.join("\n") };
 }
+// ---------- mẫu Word (.docx): nạp, điền thông tin + bảng tồn tại, xuất Word và vẽ PDF cùng bố cục ----------
+const WN = "http://schemas.openxmlformats.org/wordprocessingml/2006/main", RN = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+async function jszip() {
+  if (window.JSZip) return window.JSZip;
+  await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "jszip.min.js"; s.onload = res; s.onerror = () => rej(new Error("Không nạp được thư viện đọc Word")); document.head.append(s); });
+  return window.JSZip;
+}
+const wq = (el, tag) => el ? Array.from(el.getElementsByTagNameNS(WN, tag)) : [];
+const wc = (el, tag) => el ? Array.from(el.childNodes).filter(n => n.nodeType === 1 && n.namespaceURI === WN && (!tag || n.localName === tag)) : [];
+const w1 = (el, tag) => wc(el, tag)[0] || null;
+const wa = (el, a) => el ? (el.getAttributeNS(WN, a) || el.getAttribute("w:" + a) || null) : null;
+const upTo = (n, tag) => { for (let x = n.parentNode; x; x = x.parentNode) if (x.localName === tag && x.namespaceURI === WN) return x; return null; };
+const pTs = p => wq(p, "t").filter(t => upTo(t, "p") === p && !upTo(t, "del"));
+const pText = p => pTs(p).map(t => t.textContent).join("");
+const xmlEsc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const setT = (t, s) => { t.textContent = s; t.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve"); };
+async function docxOpen(buf) {
+  const Z = await jszip(), z = await Z.loadAsync(buf), f = z.file("word/document.xml");
+  if (!f) throw new Error("File không phải Word .docx");
+  const P = new DOMParser(), get = async n => { const x = z.file(n); return x ? P.parseFromString(await x.async("string"), "application/xml") : null; };
+  return { z, dom: await get("word/document.xml"), styles: await get("word/styles.xml"), num: await get("word/numbering.xml"), rels: await get("word/_rels/document.xml.rels") || P.parseFromString('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>', "application/xml") };
+}
+// thay một đoạn chữ trong đoạn văn, giữ định dạng của từng đoạn chạy (run)
+function pRepl(p, re, rep) {
+  const ts = pTs(p), s = ts.map(t => t.textContent).join(""), m = re.exec(s); if (!m) return false;
+  const a = m.index, b = a + m[0].length, R = typeof rep === "function" ? rep(m) : rep; let pos = 0, done = false;
+  ts.forEach(t => { const tx = t.textContent, s0 = pos, s1 = pos + tx.length; pos = s1;
+    if (s1 <= a || s0 >= b) return;
+    setT(t, tx.slice(0, Math.max(0, a - s0)) + (done ? "" : R) + tx.slice(Math.min(tx.length, b - s0))); done = true; });
+  return true;
+}
+// ghi giá trị sau nhãn "Hạng mục:", bỏ các dấu tab/chấm chờ điền phía sau
+function pAppend(p, txt) {
+  const ts = pTs(p), last = ts[ts.length - 1]; const d = p.ownerDocument;
+  wq(p, "tab").filter(t => upTo(t, "p") === p && t.parentNode.localName === "r" && (!last || (last.compareDocumentPosition(t) & 4))).forEach(t => t.remove());
+  const r = d.createElementNS(WN, "w:r"), lr = last ? upTo(last, "r") : null, rp = lr && w1(lr, "rPr");
+  if (rp) { const c = rp.cloneNode(true); wc(c).filter(n => /^(b|bCs)$/.test(n.localName)).forEach(n => n.remove()); r.append(c); }
+  const t = d.createElementNS(WN, "w:t"); setT(t, txt); r.append(t);
+  if (lr && lr.parentNode) lr.parentNode.insertBefore(r, lr.nextSibling); else p.append(r);
+}
+const WLB = [["doi_tuong", "Đối tượng nghiệm thu", /^đối\s*tượng\s*(nghiệm\s*thu|kiểm\s*tra)/i], ["khu_vuc", "Vị trí thi công", /^(vị\s*trí\s*(thi\s*công|kiểm\s*tra)?|khu\s*vực|địa\s*điểm\s*kiểm\s*tra)\s*:/i]]
+  .concat(TV_LB.filter(x => x[0] !== "khu_vuc"));
+const stripNo = s => s.replace(/^\s*(?:\d{1,2}[.)]|[a-zđ][.)]|[-–•+*])?\s*/i, "").trim();
+const isBlankP = p => { const t = pText(p); return !t.replace(/[.…_\s]/g, "") && (wq(p, "tab").length || /[.…_]{3,}/.test(t)); };
+function docxBody(ctx) { return ctx.dom.getElementsByTagNameNS(WN, "body")[0]; }
+// tìm bảng tồn tại có sẵn trong mẫu (hàng tiêu đề khớp ≥3 cột)
+function docxFindTable(ctx) {
+  for (const tb of wq(docxBody(ctx), "tbl")) {
+    const rows = wc(tb, "tr");
+    for (let h = 0; h < Math.min(3, rows.length); h++) {
+      const cells = wc(rows[h], "tc"), cols = {};
+      cells.forEach((c, k) => { const t = wq(c, "p").map(pText).join(" ").replace(/\s+/g, " ").trim(); if (!t || t.length > 60) return; const f = TF.find(([key, , re]) => cols[key] == null && re.test(t)); if (f) cols[f[0]] = k; });
+      if (Object.keys(cols).length >= 3) return { tb, h, cols, heads: cells.map(c => wq(c, "p").map(pText).join(" ").trim()) };
+    }
+  }
+  return null;
+}
+function docxAnchor(ctx) {
+  const body = docxBody(ctx), top = wc(body).filter(n => n.localName === "p"), res = [/về\s*chất\s*lượng/i, /(danh\s*mục|nội\s*dung)\s*(các\s*)?tồn\s*tại/i, /tồn\s*tại|sai\s*sót|khiếm\s*khuyết/i, /đánh\s*giá/i];
+  for (const re of res) { const p = top.find(p => re.test(pText(p)) && pText(p).length < 120); if (p) return { p, after: true, t: pText(p).trim() }; }
+  const k = top.find(p => /kết\s*luận/i.test(pText(p))); if (k) return { p: k, after: false, t: pText(k).trim() };
+  return { p: null, after: false, t: "" };
+}
+// dò các ô thông tin; có V thì điền luôn
+function docxFields(ctx, V) {
+  const out = [], tbl = ctx.tbl && ctx.tbl.tb; let soDone = false, ngayDone = false;
+  for (const p of wq(docxBody(ctx), "p")) {
+    if (tbl && upTo(p, "tbl") === tbl) continue;
+    const t = pText(p); if (!t.trim()) continue;
+    if (!soDone && /s[ốỐ]\s*[:.]?\s*[.…_]{3,}/i.test(t) && !/ngày/i.test(t)) { soDone = true; out.push({ k: "so", t }); if (V) pRepl(p, /(s[ốỐ]\s*[:.]?\s*)[.…_]{3,}/i, m => m[1].replace(/\s+$/, "") + (/[:.]$/.test(m[1].trim()) ? " " : " ") + V.so); continue; }
+    const st = stripNo(t);
+    if (!ngayDone && /ngày\s*[.…_ ]*\d{0,2}\s*tháng\s*[.…_ ]*\d{0,2}\s*năm\s*[.…_ ]*\d{0,4}/i.test(t) && /[.…_]{2,}/.test(t) && !/^(bắt\s*đầu|kết\s*thúc|số|từ|đến)/i.test(st) && !/s[ốỐ]\s*:/i.test(t)) {
+      ngayDone = true; out.push({ k: "ngay", t }); if (V) pRepl(p, /ngày\s*[.…_ ]*\d{0,2}\s*tháng\s*[.…_ ]*\d{0,2}\s*năm\s*[.…_ ]*\d{0,4}[.…_]*/i, V.ngay.replace(/^.*?(ngày)/, "$1")); continue; }
+    if (!/[:：]/.test(st)) continue;
+    const lb = WLB.find(x => x[2].test(st)); if (!lb) continue;
+    const after = st.split(/[:：]/).slice(1).join(":").replace(/[.…_\s]/g, ""); if (after) continue;
+    out.push({ k: lb[0], t: st });
+    if (V && V[lb[0]]) { pRepl(p, /[.…_]+\s*$/, ""); pAppend(p, (/\s$/.test(pText(p)) ? "" : " ") + V[lb[0]]); const nx = p.nextSibling; if (lb[0] !== "ket_luan" && nx && nx.localName === "p" && isBlankP(nx)) nx.remove(); }
+  }
+  return out;
+}
+function docxScan(ctx) {
+  ctx.tbl = docxFindTable(ctx);
+  const an = ctx.tbl ? null : docxAnchor(ctx);
+  return { docx: true, fields: docxFields(ctx).map(f => ({ k: f.k, t: f.t.trim().replace(/[.…_]{4,}/g, "…").slice(0, 60) })), table: ctx.tbl ? { heads: ctx.tbl.heads, cols: ctx.tbl.cols } : null, anchor: an ? an.t.slice(0, 70) : "" };
+}
+// đoạn văn có chữ (xuống dòng bằng w:br)
+const wRun = (s, o) => { o = o || {}; const rp = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>' + (o.b ? "<w:b/>" : "") + (o.i ? "<w:i/>" : "") + (o.col ? '<w:color w:val="' + o.col + '"/>' : "") + '<w:sz w:val="' + (o.sz || 22) + '"/><w:szCs w:val="' + (o.sz || 22) + '"/></w:rPr>';
+  return String(s == null ? "" : s).split("\n").map((l, k) => "<w:r>" + rp + (k ? "<w:br/>" : "") + '<w:t xml:space="preserve">' + xmlEsc(l) + "</w:t></w:r>").join(""); };
+const wPara = (runs, o) => { o = o || {}; return "<w:p><w:pPr>" + (o.keep ? "<w:keepNext/>" : "") + (o.pb ? "<w:pageBreakBefore/>" : "") + '<w:spacing w:before="' + (o.bf || 0) + '" w:after="' + (o.af || 0) + '"/>' + (o.ind ? '<w:ind w:left="' + o.ind + '"/>' : "") + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : "") + "</w:pPr>" + runs + "</w:p>"; };
+const wNode = (ctx, xml) => { const d = new DOMParser().parseFromString('<w:root xmlns:w="' + WN + '" xmlns:r="' + RN + '" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' + xml + "</w:root>", "application/xml");
+  return Array.from(d.documentElement.childNodes).map(n => ctx.dom.importNode(n, true)); };
+function docxPageW(ctx) { const s = wq(docxBody(ctx), "sectPr").pop(), sz = w1(s, "pgSz"), mg = w1(s, "pgMar"); return { w: +(wa(sz, "w") || 11906), l: +(wa(mg, "left") || wa(mg, "start") || 1134), r: +(wa(mg, "right") || wa(mg, "end") || 1134) }; }
+function docxTblXml(ctx, rows, ind) {
+  const pw = docxPageW(ctx), W = pw.w - pw.l - pw.r - ind, nt = BBK === "nt";
+  const C = [["TT", 5, "center"], ["Mã", 11, "center"], ["Vị trí", 17, "left"], ["Nội dung tồn tại", 30, "left"], ["Mức độ", 11, "center"], [nt ? "Ngày NT" : "Hạn xử lý", 13, "center"], ["Tình trạng", 13, "center"]];
+  const ws = C.map(c => Math.round(W * c[1] / 100)), bd = '<w:tblBorders>' + ["top", "left", "bottom", "right", "insideH", "insideV"].map(s => '<w:' + s + ' w:val="single" w:sz="4" w:space="0" w:color="555555"/>').join("") + "</w:tblBorders>";
+  const cell = (k, s, o) => '<w:tc><w:tcPr><w:tcW w:w="' + ws[k] + '" w:type="dxa"/>' + (o && o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : "") + '<w:vAlign w:val="center"/></w:tcPr>' + wPara(wRun(s, o), { bf: 20, af: 20, jc: (o && o.jc) || C[k][2] }) + "</w:tc>";
+  let x = '<w:tbl><w:tblPr><w:tblW w:w="' + ws.reduce((a, b) => a + b, 0) + '" w:type="dxa"/>' + (ind ? '<w:tblInd w:w="' + ind + '" w:type="dxa"/>' : "") + bd + '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="57" w:type="dxa"/><w:right w:w="57" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + ws.map(w => '<w:gridCol w:w="' + w + '"/>').join("") + "</w:tblGrid>";
+  x += '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + C.map((c, k) => cell(k, c[0], { b: 1, fill: "DCE3EA", jc: "center", sz: 22 })).join("") + "</w:tr>";
+  rows.forEach((i, n) => { const v = [n + 1, i.code, i.viTri, i.moTa + (i.yeuCau ? "\nYêu cầu: " + i.yeuCau : ""), i.mucDo, nt ? dmy(stDate(i, "nghiemthu")) : dmy(i.han), (i._st || stLine(i))];
+    x += "<w:tr><w:trPr><w:cantSplit/></w:trPr>" + v.map((s, k) => cell(k, s, { sz: 21, col: k === 6 ? (i.status === "nghiemthu" ? "0A7A3D" : (i.status === "mo" || isLate(i)) ? "B42318" : "") : "" })).join("") + "</w:tr>"; });
+  return x + "</w:tbl>";
+}
+// điền bảng có sẵn trong mẫu: nhân bản hàng mẫu cho từng tồn tại
+function docxFillTable(ctx, rows) {
+  const { tb, h, cols } = ctx.tbl, trs = wc(tb, "tr"); let k = h + 1;
+  const numRow = r => { const v = wc(r, "tc").map(c => wq(c, "p").map(pText).join("").trim()).filter(Boolean); return v.length >= 3 && v.every(t => /^\(?[0-9a-zA-Z]{1,2}\)?$/.test(t)); };
+  if (trs[k] && numRow(trs[k])) k++;
+  const tpl = trs[k]; if (!tpl) return;
+  const blank = r => wc(r, "tc").every(c => !wq(c, "p").map(pText).join("").replace(/^\d{1,3}\.?$/, "").trim());
+  let nx = k; const old = []; while (trs[nx] && blank(trs[nx])) old.push(trs[nx++]);
+  const ref = trs[nx] || null, model = tpl.cloneNode(true);
+  old.forEach(r => r.remove());
+  rows.forEach((i, n) => {
+    const r = model.cloneNode(true), cells = wc(r, "tc"), val = { stt: n + 1, ma: i.code, viTri: i.viTri, moTa: i.moTa, mucDo: i.mucDo, yeuCau: i.yeuCau || "", dv: i.dv, han: dmy(i.han), tt: i._st || stLine(i), gc: "", anh: "" };
+    Object.entries(cols).forEach(([f, ci]) => { const c = cells[ci]; if (!c) return; const ps = wq(c, "p"), p = ps[0]; ps.slice(1).forEach(x => x.remove());
+      const r0 = wc(p, "r")[0], rp = r0 && w1(r0, "rPr"); wc(p).filter(n => n.localName !== "pPr").forEach(n => n.remove());
+      String(val[f] == null ? "" : val[f]).split("\n").forEach((l, j) => { const rr = ctx.dom.createElementNS(WN, "w:r"); if (rp) rr.append(rp.cloneNode(true)); if (j) rr.append(ctx.dom.createElementNS(WN, "w:br")); const t = ctx.dom.createElementNS(WN, "w:t"); setT(t, l); rr.append(t); p.append(rr); }); });
+    tb.insertBefore(r, ref);
+  });
+}
+// ảnh nhúng vào Word: lưu file vào word/media, thêm quan hệ, trả về đoạn run chứa ảnh
+async function docxImg(ctx, blob, wmm, hmm) {
+  const u8 = new Uint8Array(await blob.arrayBuffer()), png = u8[0] === 0x89, ext = png ? "png" : "jpeg";
+  ctx.nImg = (ctx.nImg || 0) + 1; const id = "rIdDL" + ctx.nImg, name = "media/dl_" + ctx.nImg + "." + ext;
+  ctx.z.file("word/" + name, u8);
+  const R = ctx.rels.documentElement, rel = ctx.rels.createElementNS(R.namespaceURI, "Relationship");
+  rel.setAttribute("Id", id); rel.setAttribute("Type", RN + "/image"); rel.setAttribute("Target", name); R.append(rel);
+  ctx.ext = ctx.ext || new Set(); ctx.ext.add(ext);
+  const cx = Math.round(wmm * 36000), cy = Math.round(hmm * 36000), n = 9000 + ctx.nImg;
+  return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + n + '" name="Anh ' + n + '"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
+    '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + n + '" name="Anh ' + n + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+    '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+}
+// phụ lục mặt bằng + ảnh trong file Word
+async function docxAppendix(ctx, arr) {
+  const HD = bbHead(arr), pw = docxPageW(ctx), Wmm = (pw.w - pw.l - pw.r) / 56.7 - 1; let x = "";
+  const figs = await planFigures(arr);
+  for (const f of figs) {
+    const k = Math.min(1, Wmm / f.w, 215 / f.h);
+    x += wPara(wRun("PHỤ LỤC MẶT BẰNG VỊ TRÍ TỒN TẠI", { b: 1, sz: 28, col: "1D4971" }), { pb: 1, af: 40 }) + wPara(wRun(f.title + " — " + HD.so, { i: 1, sz: 22 }), { af: 120 }) +
+      wPara(await docxImg(ctx, await (await fetch(f.url)).blob(), f.w * k, f.h * k), { jc: "center" }) +
+      wPara(wRun(f.legend.map(([st, n]) => ST[st] + " (" + n + ")").join("    ·    "), { sz: 20 }), { bf: 80 });
+  }
+  const withPh = arr.filter(i => (i.before && i.before.length) || (i.after && i.after.length));
+  if (X.photos && withPh.length) {
+    const many = manyPhotos(arr), FW = (Wmm - 4) / 2, FH = FW * 0.75;
+    x += wPara(wRun("PHỤ LỤC HÌNH ẢNH TỒN TẠI", { b: 1, sz: 28, col: "1D4971" }), { pb: 1, af: 40 }) + wPara(wRun("Kèm theo biên bản " + HD.so.replace(/^Số: /, "số ") + " ngày " + dmy(today()), { i: 1, sz: 22 }), { af: 160 });
+    for (const i of withPh) {
+      const no = arr.indexOf(i) + 1, pic = async id => { if (!id) return wPara(wRun("(không có ảnh)", { i: 1, sz: 20, col: "6B7C90" }), { jc: "center" }); const p = await exPhoto(id, many); if (!p) return wPara("", {}); const k = Math.min(FW / p.w, FH / p.h); return wPara(await docxImg(ctx, p.blob, p.w * k, p.h * k), { jc: "center" }); };
+      const b0 = i.before && i.before[0], a0 = i.after && i.after[0], cw = Math.round((pw.w - pw.l - pw.r) / 2);
+      const tc = (inner, cap) => '<w:tc><w:tcPr><w:tcW w:w="' + cw + '" w:type="dxa"/></w:tcPr>' + inner + wPara(wRun(cap, { i: 1, sz: 20 }), { jc: "center", af: 40 }) + "</w:tc>";
+      x += wPara(wRun("Tồn tại số " + no + " · " + i.code + (i.mucDo ? " · " + i.mucDo : "") + " · " + ST[i.status], { b: 1, sz: 24 }), { bf: 160, af: 40, keep: 1 }) +
+        wPara(wRun("Vị trí: " + (i.viTri || "—") + ".  Nội dung: " + (i.moTa || "—"), { sz: 22 }), { af: 60, keep: 1 }) +
+        '<w:tbl><w:tblPr><w:tblW w:w="' + cw * 2 + '" w:type="dxa"/><w:tblBorders>' + ["top", "left", "bottom", "right", "insideV"].map(s => '<w:' + s + ' w:val="single" w:sz="4" w:space="0" w:color="A9B7C6"/>').join("") + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + cw + '"/><w:gridCol w:w="' + cw + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' +
+        tc(await pic(b0), "Trước khắc phục") + tc(await pic(a0), a0 ? "Sau khắc phục" : "Sau khắc phục (chưa có)") + "</w:tr></w:tbl>";
+    }
+  }
+  if (!x) return;
+  const body = docxBody(ctx), sp = wc(body, "sectPr")[0] || null;
+  wNode(ctx, x).forEach(n => body.insertBefore(n, sp));
+}
+// điền mẫu Word: ô thông tin + bảng tồn tại (bảng có sẵn hoặc chèn bảng mới)
+async function docxFill(arr) {
+  const T = TPL(), b = await getPhoto(tplKey()); if (!T || !b) throw new Error("Chưa có mẫu biên bản");
+  const ctx = await docxOpen(await b.arrayBuffer()), HD = bbHead(arr);
+  const V = Object.assign(tplVals(arr), { doi_tuong: (BBK === "nt" ? "Công tác khắc phục các tồn tại" : "Kiểm tra các tồn tại cần khắc phục") + " (" + arr.length + " tồn tại, danh mục kèm theo)", khu_vuc: HD.info[2][1] });
+  ctx.tbl = docxFindTable(ctx);
+  docxFields(ctx, V);
+  const rows = tblRows(arr);
+  if (ctx.tbl) docxFillTable(ctx, rows);
+  else {
+    const an = docxAnchor(ctx), body = docxBody(ctx), sp = wc(body, "sectPr")[0] || null;
+    let ind = 0; if (an.p) { const id = w1(w1(an.p, "pPr"), "ind"); ind = Math.max(0, Math.min(1200, +(wa(id, "start") || wa(id, "left") || 0))); }
+    const ns = wNode(ctx, wPara(wRun((BBK === "nt" ? "Danh mục tồn tại đã khắc phục" : "Danh mục tồn tại") + " (" + arr.length + "):", { i: 1, sz: 22 }), { bf: 40, af: 40, ind }) + docxTblXml(ctx, rows, ind) + wPara("", { af: 60 }));
+    let ref = sp;
+    if (an.p && an.after) { ref = an.p.nextSibling; for (let k = 0; k < 3 && ref && ref.localName === "p" && isBlankP(ref); k++) { const nx = ref.nextSibling; ref.remove(); ref = nx; } }
+    else if (an.p) ref = an.p;
+    ns.forEach(n => body.insertBefore(n, ref));
+  }
+  return ctx;
+}
+async function buildTplDocx(arr) {
+  const ctx = await docxFill(arr);
+  await docxAppendix(ctx, arr);
+  const S = new XMLSerializer();
+  ctx.z.file("word/document.xml", S.serializeToString(ctx.dom));
+  if (ctx.nImg) {
+    ctx.z.file("word/_rels/document.xml.rels", S.serializeToString(ctx.rels));
+    const ctf = ctx.z.file("[Content_Types].xml"), ct = new DOMParser().parseFromString(await ctf.async("string"), "application/xml"), R = ct.documentElement;
+    ctx.ext.forEach(e => { if (Array.from(R.getElementsByTagName("Default")).some(d => (d.getAttribute("Extension") || "").toLowerCase() === e)) return; const d = ct.createElementNS(R.namespaceURI, "Default"); d.setAttribute("Extension", e); d.setAttribute("ContentType", "image/" + e); R.insertBefore(d, R.firstChild); });
+    ctx.z.file("[Content_Types].xml", S.serializeToString(ct));
+  }
+  return await ctx.z.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", compression: "DEFLATE" });
+}
+// ---- vẽ file Word đã điền ra PDF (gần đúng: lề trang, căn lề, thụt dòng, tab có dấu chấm, đánh số, bảng, viền, nền ô, ô vuông) ----
+const TW = 1 / 56.6929; // twip → mm
+function docxStyleSys(ctx) {
+  const S = {}, st = ctx.styles; wq(st, "style").forEach(s => S[wa(s, "styleId")] = s);
+  const def = { r: {}, p: {} }; if (st) { const dr = st.getElementsByTagNameNS(WN, "rPrDefault")[0], dp = st.getElementsByTagNameNS(WN, "pPrDefault")[0]; rpParse(w1(dr, "rPr"), def.r); ppParse(w1(dp, "pPr"), def.p); }
+  const cache = {};
+  const chain = id => { if (!id || !S[id]) return { r: {}, p: {}, tb: null }; if (cache[id]) return cache[id]; const s = S[id], base = chain(wa(w1(s, "basedOn"), "val"));
+    const o = { r: rpParse(w1(s, "rPr"), Object.assign({}, base.r)), p: ppParse(w1(s, "pPr"), Object.assign({}, base.p)), tb: w1(w1(s, "tblPr"), "tblBorders") || base.tb }; return cache[id] = o; };
+  let dflt = Object.values(S).find(s => wa(s, "type") === "paragraph" && /^(1|true)$/.test(wa(s, "default") || "")); 
+  const dflTbl = Object.values(S).find(s => wa(s, "type") === "table" && /^(1|true)$/.test(wa(s, "default") || ""));
+  return { def, chain, pDef: dflt ? wa(dflt, "styleId") : "Normal", tDef: dflTbl ? wa(dflTbl, "styleId") : null };
+}
+const onOff = el => el && !/^(0|false|off)$/i.test(wa(el, "val") || "");
+function rpParse(rp, o) {
+  o = o || {}; if (!rp) return o;
+  wc(rp).forEach(e => { const n = e.localName, v = wa(e, "val");
+    if (n === "b") o.b = onOff(e); else if (n === "i") o.i = onOff(e); else if (n === "caps") o.caps = onOff(e); else if (n === "vanish") o.hide = onOff(e);
+    else if (n === "u") o.u = v && v !== "none"; else if (n === "sz") o.sz = +v / 2; else if (n === "color") o.col = v && /^[0-9a-f]{6}$/i.test(v) ? v : null;
+    else if (n === "vertAlign") o.va = v; });
+  return o;
+}
+function ppParse(pp, o) {
+  o = o || {}; if (!pp) return o;
+  wc(pp).forEach(e => { const n = e.localName;
+    if (n === "jc") { const v = wa(e, "val"); o.jc = /center/.test(v) ? "c" : /right|end/.test(v) ? "r" : /both|distribute/.test(v) ? "j" : "l"; }
+    else if (n === "ind") { const g = a => wa(e, a); if (g("start") || g("left")) o.L = +(g("start") || g("left")); if (g("end") || g("right")) o.R = +(g("end") || g("right")); if (g("firstLine") != null) { o.F = +g("firstLine"); o.H = 0; } if (g("hanging") != null) { o.H = +g("hanging"); o.F = 0; } }
+    else if (n === "spacing") { if (wa(e, "before") != null) o.bf = +wa(e, "before"); if (wa(e, "after") != null) o.af = +wa(e, "after"); if (wa(e, "line") != null) { o.ln = +wa(e, "line"); o.lr = wa(e, "lineRule") || "auto"; } }
+    else if (n === "tabs") { const t = (o.tabs || []).slice(); wc(e, "tab").forEach(x => { const pos = +wa(x, "pos"), v = wa(x, "val"); const k = t.findIndex(y => y.pos === pos); if (k >= 0) t.splice(k, 1); if (v !== "clear") t.push({ pos, v, ld: wa(x, "leader") }); }); o.tabs = t.sort((a, b) => a.pos - b.pos); }
+    else if (n === "numPr") { const il = w1(e, "ilvl"), ni = w1(e, "numId"); if (ni) o.num = +wa(ni, "val"); if (il) o.lvl = +wa(il, "val"); }
+    else if (n === "rPr") o.mark = rpParse(e, {});
+    else if (n === "pageBreakBefore") o.pbb = onOff(e);
+    else if (n === "shd") { const f = wa(e, "fill"); o.shd = f && /^[0-9a-f]{6}$/i.test(f) ? f : null; }
+  });
+  return o;
+}
+function docxNumSys(ctx) {
+  const N = ctx.num, abs = {}, nums = {}, cnt = {};
+  wq(N, "abstractNum").forEach(a => { const L = {}; wc(a, "lvl").forEach(l => { L[+wa(l, "ilvl")] = { fmt: wa(w1(l, "numFmt"), "val") || "decimal", txt: wa(w1(l, "lvlText"), "val") || "", st: +(wa(w1(l, "start"), "val") || 1), suff: wa(w1(l, "suff"), "val") || "tab", p: ppParse(w1(l, "pPr"), {}), r: rpParse(w1(l, "rPr"), {}) }; }); abs[wa(a, "abstractNumId")] = L; });
+  wq(N, "num").forEach(n => nums[wa(n, "numId")] = wa(w1(n, "abstractNumId"), "val"));
+  const roman = n => { let s = "", v = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]]; v.forEach(([k, r]) => { while (n >= k) { s += r; n -= k; } }); return s; };
+  const fmt = (f, n) => f === "lowerLetter" ? String.fromCharCode(96 + ((n - 1) % 26) + 1) : f === "upperLetter" ? String.fromCharCode(64 + ((n - 1) % 26) + 1) : f === "lowerRoman" ? roman(n) : f === "upperRoman" ? roman(n).toUpperCase() : String(n);
+  return (numId, lvl) => { const aid = nums[numId], L = aid != null && abs[aid]; if (!L || !L[lvl]) return null; const lv = L[lvl], key = aid;
+    cnt[key] = cnt[key] || {}; cnt[key][lvl] = (cnt[key][lvl] == null ? lv.st - 1 : cnt[key][lvl]) + 1; Object.keys(cnt[key]).forEach(k => { if (+k > lvl) delete cnt[key][k]; });
+    let t; if (lv.fmt === "none") t = ""; else if (lv.fmt === "bullet") { const c = lv.txt || "•"; t = /[\uF000-\uF0FF]/.test(c) ? (c === "\uF02D" ? "-" : "•") : c; }
+    else t = lv.txt.replace(/%(\d)/g, (m, d) => { const l = +d - 1, v = cnt[key][l] != null ? cnt[key][l] : (L[l] ? L[l].st : 1); return fmt((L[l] || lv).fmt, v); });
+    return { t, suff: lv.suff, p: lv.p, r: lv.r }; };
+}
+async function docxDrawPdf(doc, N, arr) {
+  const ctx = await docxFill(arr), SS = docxStyleSys(ctx), NUM = docxNumSys(ctx);
+  const sect = wq(docxBody(ctx), "sectPr").pop(), pgM = w1(sect, "pgMar"), mg = a => +(wa(pgM, a) || 0) * TW;
+  const ML = Math.max(8, mg("left") || mg("start") || 20), MR = Math.max(8, mg("right") || mg("end") || 15), MT = Math.max(8, mg("top") || 20), MB = Math.max(8, mg("bottom") || 20), PW = 210, PH = 297;
+  // ảnh trong mẫu (logo): đọc trước
+  const IMG = {}; for (const rel of ctx.rels ? Array.from(ctx.rels.getElementsByTagName("Relationship")) : []) { const tg = rel.getAttribute("Target") || ""; if (!/\.(png|jpe?g)$/i.test(tg)) continue; const f = ctx.z.file("word/" + tg.replace(/^\/?word\//, "").replace(/^\.\//, "")); if (!f) continue; const b64s = await f.async("base64"); IMG[rel.getAttribute("Id")] = { url: "data:image/" + (/png$/i.test(tg) ? "png" : "jpeg") + ";base64," + b64s, fmt: /png$/i.test(tg) ? "PNG" : "JPEG" }; }
+  const font = s => { doc.setFont("LS", s.b ? "bold" : s.i ? "italic" : "normal"); doc.setFontSize(Math.max(5, (s.sz || 12) * (s.va === "superscript" || s.va === "subscript" ? 0.65 : 1))); };
+  const tw = (s, st) => { font(st); return doc.getTextWidth(N(s)); };
+  const hex = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  // một đoạn văn → các dòng {h, draw(y)}
+  const layoutP = (p, x0, x1) => {
+    const pPr = w1(p, "pPr"), sid = wa(w1(pPr, "pStyle"), "val") || SS.pDef, sc = SS.chain(sid);
+    let P = Object.assign({}, SS.def.p, sc.p); const pr0 = ppParse(pPr, {});
+    const numId = pr0.num != null ? pr0.num : P.num, lvl = pr0.lvl != null ? pr0.lvl : (P.lvl || 0); let nb = null;
+    if (numId) { nb = NUM(numId, lvl); if (nb) P = Object.assign(P, nb.p); }
+    P = Object.assign(P, pr0);
+    const baseR = Object.assign({}, SS.def.r, sc.r), markR = Object.assign({}, baseR, P.mark || {});
+    const toks = [];
+    if (nb && nb.t) { toks.push({ s: nb.t, st: Object.assign({}, markR, nb.r, { u: false }) }); if (nb.suff === "tab") toks.push({ tab: 1, st: markR }); else if (nb.suff === "space") toks.push({ s: " ", st: markR }); }
+    const anchors = [];
+    const walkRun = r => { const rp = w1(r, "rPr"), rs = wa(w1(rp, "rStyle"), "val"), st = rpParse(rp, Object.assign({}, baseR, rs ? SS.chain(rs).r : {})); if (st.hide) return;
+      Array.from(r.children).forEach(e => { const n = e.localName;
+        if (n === "t") { let s = e.textContent; if (st.caps) s = s.toUpperCase(); s.split(/( +)/).forEach(w => w && toks.push({ s: w, st })); }
+        else if (n === "tab") toks.push({ tab: 1, st }); else if (n === "br" || n === "cr") toks.push({ br: 1, st }); else if (n === "noBreakHyphen") toks.push({ s: "-", st });
+        else if (n === "sym") { toks.push({ s: "•", st }); }
+        else if (n === "drawing" || (n === "AlternateContent")) { const an = e.getElementsByTagNameNS("http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing", "anchor")[0], inl = e.getElementsByTagNameNS("http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing", "inline")[0];
+          const g = an || inl; if (!g) return; const ex = g.getElementsByTagNameNS(g.namespaceURI, "extent")[0], w = +(ex && ex.getAttribute("cx") || 0) / 36000, h = +(ex && ex.getAttribute("cy") || 0) / 36000;
+          const bl = g.getElementsByTagNameNS("http://schemas.openxmlformats.org/drawingml/2006/main", "blip")[0], rid = bl && (bl.getAttributeNS(RN, "embed") || bl.getAttribute("r:embed")), geo = g.getElementsByTagNameNS("http://schemas.openxmlformats.org/drawingml/2006/main", "prstGeom")[0];
+          if (an) { const off = (tag) => { const el = an.getElementsByTagNameNS(an.namespaceURI, tag)[0], o = el && el.getElementsByTagNameNS(an.namespaceURI, "posOffset")[0]; return { v: o ? +o.textContent / 36000 : 0, rel: el ? el.getAttribute("relativeFrom") : "" }; };
+            anchors.push({ w, h, x: off("positionH"), y: off("positionV"), img: rid && IMG[rid], rect: !rid && geo && geo.getAttribute("prst") === "rect" }); }
+          else if (rid && IMG[rid]) toks.push({ img: IMG[rid], w, h, st }); } }
+      );
+    };
+    const walk = el => wc(el).forEach(e => { const n = e.localName; if (n === "r") walkRun(e); else if (/^(hyperlink|ins|smartTag|fldSimple|sdt|sdtContent|customXml)$/.test(n)) walk(e); });
+    walk(p);
+    const L0 = x0 + (P.L || 0) * TW, R0 = x1 - (P.R || 0) * TW, first = L0 + ((P.F || 0) - (P.H || 0)) * TW;
+    const lines = []; let cur = { it: [], x: first, sz: 0 }, inLead = true;
+    const lineSz = st => st.sz || 12;
+    const newLine = br => { cur.br = br; lines.push(cur); cur = { it: [], x: L0, sz: 0 }; };
+    const tabStop = x => { const rel = (x - x0) / TW + 1; const t = (P.tabs || []).find(t => t.pos > rel && t.v !== "clear" && t.v !== "bar"); if (t) return t;
+      if (P.H && (L0 - x0) / TW > rel) return { pos: (L0 - x0) / TW, v: "left" }; const d = 720; return { pos: Math.ceil(rel / d) * d + (Math.ceil(rel / d) * d === rel ? d : 0), v: "left" }; };
+    toks.forEach(t => {
+      if (t.br) { cur.sz = Math.max(cur.sz, lineSz(t.st)); newLine(true); return; }
+      if (t.tab) { const ts = tabStop(cur.x), nx = Math.min(R0 + 2, x0 + ts.pos * TW); cur.sz = Math.max(cur.sz, lineSz(t.st)); if (ts.ld && ts.ld !== "none") cur.it.push({ lead: ts.ld, x: cur.x, x2: nx, st: t.st }); cur.it.push({ tabEnd: 1, x: nx }); cur.x = nx; return; }
+      if (t.img) { if (cur.x + t.w > R0 && cur.it.length) newLine(); cur.it.push({ img: t.img, x: cur.x, w: t.w, h: t.h }); cur.x += t.w; cur.ih = Math.max(cur.ih || 0, t.h); return; }
+      const w = tw(t.s, t.st), sp = /^ +$/.test(t.s);
+      if (!sp && cur.x + w > R0 + 0.3 && cur.it.some(i => i.s && !/^ +$/.test(i.s))) newLine();
+      if (sp && !cur.it.length && lines.length && !lines[lines.length - 1].br) return;
+      cur.it.push({ s: t.s, st: t.st, x: cur.x, w }); cur.x += w; cur.sz = Math.max(cur.sz, lineSz(t.st));
+    });
+    if (cur.it.length || !lines.length) { if (!cur.sz) cur.sz = lineSz(markR); cur.last = true; lines.push(cur); } else lines[lines.length - 1].last = true;
+    // căn lề từng dòng
+    lines.forEach(l => { if (!l.sz) l.sz = lineSz(markR); const words = l.it.filter(i => i.s != null); if (!words.length) return;
+      let end = words.length; while (end > 0 && /^ +$/.test(words[end - 1].s)) end--; const right = end ? words[end - 1].x + words[end - 1].w : L0;
+      const lastTab = l.it.map(i => !!i.tabEnd).lastIndexOf(true), free = R0 - right;
+      if ((P.jc === "c" || P.jc === "r") && lastTab < 0) { const d = P.jc === "c" ? free / 2 : free; l.it.forEach(i => i.x += d); }
+      else if (P.jc === "j" && !l.last && !l.br && free > 0) { const seg = l.it.slice(lastTab + 1).filter(i => i.s != null), sps = seg.filter((i, k) => /^ +$/.test(i.s) && k < seg.indexOf(words[end - 1])); if (sps.length && free < 40) { let acc = 0; seg.forEach(i => { i.x += acc; if (sps.includes(i)) acc += free / sps.length; }); } }
+    });
+    const lh = l => { const base = l.sz * 0.3528 * 1.15; let h = base; if (P.ln) { if (P.lr === "auto") h = base * P.ln / 240; else if (P.lr === "exact") h = P.ln * TW; else h = Math.max(base, P.ln * TW); } return Math.max(h, (l.ih || 0) + 0.5); };
+    const shd = P.shd && P.shd.toLowerCase() !== "ffffff" ? hex(P.shd) : null;
+    return lines.map((l, k) => { const h = lh(l) + (k === 0 ? (P.bf || 0) * TW : 0) + (k === lines.length - 1 ? (P.af || 0) * TW : 0), top = k === 0 ? (P.bf || 0) * TW : 0;
+      return { h, pbb: k === 0 && P.pbb, draw: y => {
+        const bl = y + top + l.sz * 0.3528 * 0.92 + (lh(l) - l.sz * 0.3528 * 1.15) * 0.5;
+        if (shd) { doc.setFillColor(...shd); doc.rect(x0, y + top, x1 - x0, lh(l), "F"); }
+        l.it.forEach(i => {
+          if (i.lead) { font(i.st); doc.setTextColor(0); const dw = doc.getTextWidth("."), n = Math.floor((i.x2 - i.x - 0.6) / dw); if (n > 0) doc.text(".".repeat(n), i.x2 - n * dw, bl); return; }
+          if (i.img) { try { doc.addImage(i.img.url, i.img.fmt, i.x, bl - i.h + 0.6, i.w, i.h); } catch (e) {} return; }
+          if (i.s == null || /^ +$/.test(i.s)) return;
+          font(i.st); const c = i.st.col && i.st.col !== "auto" ? hex(i.st.col) : [0, 0, 0]; doc.setTextColor(...c);
+          doc.text(N(i.s), i.x, bl + (i.st.va === "superscript" ? -i.st.sz * 0.12 : i.st.va === "subscript" ? i.st.sz * 0.06 : 0));
+          if (i.st.u) { doc.setDrawColor(...c); doc.setLineWidth(0.2); doc.line(i.x, bl + 0.7, i.x + i.w, bl + 0.7); }
+        });
+        if (k === 0) anchors.forEach(a => { const ax = (a.x.rel === "page" ? 0 : a.x.rel === "margin" ? ML : x0) + a.x.v, ay = (a.y.rel === "page" ? 0 : a.y.rel === "margin" ? MT : y + top) + a.y.v;
+          if (a.img) { try { doc.addImage(a.img.url, a.img.fmt, ax, ay, a.w, a.h); } catch (e) {} } else if (a.rect) { doc.setDrawColor(0); doc.setLineWidth(0.25); doc.rect(ax, ay, a.w, a.h); } });
+      } }; });
+  };
+  const bSpec = el => { if (!el) return null; const v = wa(el, "val"); if (!v || /^(nil|none)$/.test(v)) return { none: 1 }; const c = wa(el, "color"); return { w: Math.max(0.15, (+(wa(el, "sz") || 4)) / 8 * 0.3528), c: c && /^[0-9a-f]{6}$/i.test(c) ? hex(c) : [0, 0, 0], dbl: v === "double" }; };
+  const bOf = (el, s) => bSpec(w1(el, s) || w1(el, s === "left" ? "start" : s === "right" ? "end" : s));
+  // bảng → các hàng {h, draw(y)}
+  const layoutT = (tb, x0, x1) => {
+    const tp = w1(tb, "tblPr"), sid = wa(w1(tp, "tblStyle"), "val") || SS.tDef, stB = sid ? SS.chain(sid).tb : null, tB = w1(tp, "tblBorders") || stB;
+    let gw = wc(w1(tb, "tblGrid"), "gridCol").map(g => +(wa(g, "w") || 0) * TW); const rows = wc(tb, "tr");
+    if (!gw.length || gw.some(w => !w)) { const n = Math.max(...rows.map(r => wc(r, "tc").length)); gw = Array(n).fill((x1 - x0) / n); }
+    let tot = gw.reduce((a, b) => a + b, 0); const maxW = PW - x0 - Math.max(4, MR - 8); if (tot > maxW) { gw = gw.map(w => w * maxW / tot); tot = maxW; }
+    const jc = wa(w1(tp, "jc"), "val"), ind = +(wa(w1(tp, "tblInd"), "w") || 0) * TW;
+    const tx0 = jc === "center" ? x0 + ((x1 - x0) - tot) / 2 : /right|end/.test(jc || "") ? x1 - tot : x0 + ind;
+    const cm = w1(tp, "tblCellMar"), pad = s => { const e = w1(cm, s) || w1(cm, s === "left" ? "start" : "end"); return e ? +wa(e, "w") * TW : 1.9; }, pl = pad("left"), pr = pad("right");
+    const X = [tx0]; gw.forEach(w => X.push(X[X.length - 1] + w));
+    const out = [];
+    rows.forEach((tr, ri) => {
+      const trh = w1(w1(tr, "trPr"), "trHeight"), minH = trh ? +wa(trh, "val") * TW : 0, exact = trh && wa(trh, "hRule") === "exact";
+      let gi = +(wa(w1(w1(tr, "trPr"), "gridBefore"), "val") || 0); const cells = [];
+      wc(tr, "tc").forEach(tc => { const tcp = w1(tc, "tcPr"), sp = +(wa(w1(tcp, "gridSpan"), "val") || 1), vm = w1(tcp, "vMerge"), cont = vm && wa(vm, "val") !== "restart";
+        const c0 = X[Math.min(gi, X.length - 1)], c1 = X[Math.min(gi + sp, X.length - 1)]; gi += sp;
+        const items = cont ? [] : layoutBlock(wc(tc), c0 + pl, c1 - pr), ch = items.reduce((a, b) => a + b.h, 0) + 0.6;
+        const sh = w1(tcp, "shd"), fill = sh && wa(sh, "fill") && /^[0-9a-f]{6}$/i.test(wa(sh, "fill")) && wa(sh, "fill").toLowerCase() !== "ffffff" ? hex(wa(sh, "fill")) : null;
+        cells.push({ c0, c1, items, ch, cont, va: wa(w1(tcp, "vAlign"), "val"), fill, bd: w1(tcp, "tcBorders"), first: gi - sp === 0, lastC: gi >= gw.length }); });
+      const h = exact ? minH : Math.max(minH, ...cells.map(c => c.ch), 4);
+      out.push({ h, row: 1, draw: y => {
+        cells.forEach(c => {
+          if (c.fill) { doc.setFillColor(...c.fill); doc.rect(c.c0, y, c.c1 - c.c0, h, "F"); }
+          let yy = y + 0.3 + (c.va === "center" ? (h - c.ch) / 2 : c.va === "bottom" ? h - c.ch : 0); c.items.forEach(it => { it.draw(yy); yy += it.h; });
+          const side = (s, inner) => { const own = bOf(c.bd, s); if (own) return own.none ? null : own; const tbS = bOf(tB, inner ? (s === "top" || s === "bottom" ? "insideH" : "insideV") : s); return tbS && !tbS.none ? tbS : null; };
+          const ln = (b, a1, b1, a2, b2) => { if (!b) return; doc.setDrawColor(...b.c); doc.setLineWidth(b.w); doc.line(a1, b1, a2, b2); };
+          if (!c.cont) ln(side("top", ri > 0), c.c0, y, c.c1, y);
+          ln(side("bottom", ri < rows.length - 1), c.c0, y + h, c.c1, y + h);
+          ln(side("left", !c.first), c.c0, y, c.c0, y + h); ln(side("right", !c.lastC), c.c1, y, c.c1, y + h);
+        });
+      } });
+    });
+    return out;
+  };
+  const layoutBlock = (nodes, x0, x1) => { const out = []; nodes.forEach(n => { if (n.localName === "p") out.push(...layoutP(n, x0, x1)); else if (n.localName === "tbl") out.push(...layoutT(n, x0, x1)); else if (n.localName === "sdt") out.push(...layoutBlock(wc(w1(n, "sdtContent")), x0, x1)); }); return out; };
+  const items = layoutBlock(wc(docxBody(ctx)), ML, PW - MR);
+  let y = MT;
+  items.forEach(it => { if (it.pbb && y > MT + 1 || y + it.h > PH - MB && y > MT + 1) { doc.addPage("a4", "portrait"); y = MT; } it.draw(y); y += it.h; });
+}
 // ---------- mục "Mẫu biên bản" ở tab Dự án ----------
 let TAIP = null; // đang chờ AI đọc mẫu
-const fileKind = async b => { const h = new Uint8Array(await b.slice(0, 5).arrayBuffer()); return h[0] === 0x25 && h[1] === 0x50 ? "pdf" : h[0] === 0x50 && h[1] === 0x4b ? "xlsx" : ""; };
+const fileKind = async b => { const h = new Uint8Array(await b.slice(0, 5).arrayBuffer()); if (h[0] === 0x25 && h[1] === 0x50) return "pdf"; if (h[0] === 0xd0 && h[1] === 0xcf) return "doc";
+  if (h[0] === 0x50 && h[1] === 0x4b) { try { const z = await (await jszip()).loadAsync(await b.arrayBuffer()); if (z.file("word/document.xml")) return "docx"; } catch (e) {} return "xlsx"; } return ""; };
 async function tplSave(T, xbuf) {
   if (xbuf) await putPhoto(tplKey(), new Blob([xbuf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   CFG.tpls = CFG.tpls || {}; CFG.tpls[CFG.cur] = T; saveCfg(); renderTpl();
 }
 async function tplLoadFile(file) {
-  const kind = await fileKind(file); if (!kind) { toast("Chỉ nhận file Excel (.xlsx) hoặc PDF", 3500); return; }
+  const kind = await fileKind(file); if (!kind) { toast("Chỉ nhận file Word (.docx), Excel (.xlsx) hoặc PDF", 3500); return; }
+  if (kind === "doc") { sheet("File Word đời cũ (.doc)", "App đọc được file Word .docx. Mở file này bằng Word hoặc WPS Office trên điện thoại, chọn Lưu thành (Save as) → định dạng .docx, rồi nạp lại file mới.", [["doc", "Đã hiểu", () => {}]]); return; }
   toast("Đang đọc mẫu…");
   try {
+    if (kind === "docx") { await tplDelSrc(); const buf = await file.arrayBuffer(), ctx = await docxOpen(buf.slice(0)), scan = docxScan(ctx);
+      await putPhoto(tplKey(), new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+      await tplSave({ name: file.name || "Mẫu biên bản.docx", kind, at: Date.now(), scan });
+      toast(scan.table ? "Đã nạp mẫu Word, có sẵn bảng tồn tại." : "Đã nạp mẫu Word. App sẽ chèn bảng tồn tại vào mẫu.", 3500); return; }
     const buf = await file.arrayBuffer(); let wb;
     if (kind === "pdf") { await putPhoto("tplsrc_" + CFG.cur, new Blob([buf], { type: "application/pdf" })); wb = await tplFromPdf(buf.slice(0)); }
     else { await tplDelSrc(); wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf); }
@@ -2274,10 +2642,12 @@ async function tplLoadFile(file) {
   } catch (e) { console.error(e); toast("Không đọc được mẫu: " + (e && e.message || e), 5000); }
 }
 async function tplDelSrc() { try { await tx("photos", "readwrite", s => s.delete("tplsrc_" + CFG.cur)); } catch (e) {} }
-function tplSub() { const T = TPL(); return T ? T.name + " · " + (T.scan ? Object.keys(T.scan.cols).length + " cột tự điền" : "chưa nhận ra bảng") : "Đang dùng mẫu mặc định của app"; }
+function tplSub() { const T = TPL(); if (T && T.kind === "docx") return T.name + " · Word, " + T.scan.fields.length + " ô tự điền"; return T ? T.name + " · " + (T.scan ? Object.keys(T.scan.cols).length + " cột tự điền" : "chưa nhận ra bảng") : "Đang dùng mẫu mặc định của app"; }
 function renderTpl() {
   const T = TPL(), box = $("pTpl"); if (!box) return;
-  if (!T) { box.innerHTML = '<p class="tph">Biên bản đang dùng <b>mẫu mặc định của app</b>. Nếu dự án dùng mẫu riêng, nạp file biên bản của dự án (Excel hoặc PDF). App sẽ điền các lỗi vào đúng mẫu đó, giữ nguyên tiêu đề, logo, phần chữ ký.</p><button class="btn p" id="tplAdd" style="width:100%">+ Nạp file mẫu (Excel hoặc PDF)</button>'; $("tplAdd").onclick = tplPick; return; }
+  tplBtn();
+  if (T && T.kind === "docx") { renderTplDocx(T, box); return; }
+  if (!T) { box.innerHTML = '<p class="tph">Biên bản đang dùng <b>mẫu mặc định của app</b>. Nếu dự án dùng mẫu riêng, nạp file biên bản của dự án (Word, Excel hoặc PDF). App sẽ điền các lỗi vào đúng mẫu đó, giữ nguyên tiêu đề, logo, phần chữ ký.</p><button class="btn p" id="tplAdd" style="width:100%">+ Nạp file mẫu (Word, Excel, PDF)</button>'; $("tplAdd").onclick = tplPick; return; }
   const S = T.scan, used = S ? S.cols : {}, hd = S ? Object.fromEntries(S.heads.map(h => [h[0], h[1]])) : {};
   const row = ([k, lb]) => { const c = used[k]; return '<button class="tpr" data-tf="' + k + '"><span>' + esc(lb) + '</span><b class="' + (c ? "" : "no") + '">' + (c ? "Cột " + colL(c) + " · " + esc((hd[colL(c)] || "").slice(0, 28)) : "Không có") + "</b><i>›</i></button>"; };
   const cl = { so: "Số biên bản", ngay: "Ngày lập", ph: "Mã {…}" }; TV_LB.forEach(x => cl[x[0]] = x[1]);
@@ -2291,6 +2661,19 @@ function renderTpl() {
   box.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => tplPickCol(b.dataset.tf));
   $("tplAI").onclick = tplAI; $("tplTry").onclick = tplTry; $("tplNew").onclick = tplPick;
   if ($("tplPaste")) $("tplPaste").onclick = () => tplClip(true);
+  $("tplDel").onclick = () => sheet("Bỏ mẫu biên bản?", "Biên bản của gói này sẽ dùng lại mẫu mặc định của app.", [["", "Bỏ mẫu", async () => { delete CFG.tpls[CFG.cur]; saveCfg(); await tx("photos", "readwrite", s => s.delete(tplKey())); await tplDelSrc(); renderTpl(); toast("Đã bỏ mẫu"); }, "#b42318"]]);
+}
+const tplBtn = () => { const b = $("exXlsx"); if (b && !b.disabled) b.textContent = TPL() && TPL().kind === "docx" ? "Xuất Word" : "Xuất Excel"; };
+function renderTplDocx(T, box) {
+  const S = T.scan, cl = { so: "Số biên bản", ngay: "Ngày lập", doi_tuong: "Đối tượng nghiệm thu" }; WLB.forEach(x => cl[x[0]] = cl[x[0]] || x[1]);
+  box.innerHTML = '<div class="tpc"><div class="tpi" style="background:#185abd">DOC</div><div><b>' + esc(T.name) + "</b><span>File Word của dự án · xuất ra Word và PDF</span></div></div>" +
+    (S.table ? '<div class="tps">Mẫu có sẵn bảng tồn tại (' + Object.keys(S.table.cols).map(k => TFN[k]).join(", ") + "). App điền lỗi vào bảng, thiếu hàng thì tự thêm.</div>"
+      : '<div class="tps">Mẫu không có bảng tồn tại. App sẽ chèn bảng <b>TT · Mã · Vị trí · Nội dung tồn tại · Mức độ · Hạn · Tình trạng</b> ' + (S.anchor ? "ngay dưới dòng “" + esc(S.anchor) + "”" : "ở cuối biên bản") + ".</div>") +
+    (S.fields.length ? '<div class="sec" style="margin-top:10px">Ô thông tin app tự điền</div><div class="box">' + S.fields.map(x => '<div class="tpr"><span>' + esc(cl[x.k] || x.k) + "</span><b>" + esc(x.t.replace(/[.…_]{4,}/g, "…")) + "</b></div>").join("") + "</div>" : "") +
+    '<p class="tph" style="margin-top:8px">Các dòng khác (thành phần, căn cứ, chữ ký…) giữ nguyên như file mẫu. Ô vuông, chỗ trống còn lại anh điền tay trên file Word.</p>' +
+    '<div class="tpa"><button class="btn p" id="tplTry" style="flex:1">Xem thử biên bản</button></div>' +
+    '<div class="tpa"><button class="btn o" id="tplNew">Nạp mẫu khác</button><button class="btn r" id="tplDel">Bỏ mẫu</button></div>';
+  $("tplTry").onclick = tplTry; $("tplNew").onclick = tplPick;
   $("tplDel").onclick = () => sheet("Bỏ mẫu biên bản?", "Biên bản của gói này sẽ dùng lại mẫu mặc định của app.", [["", "Bỏ mẫu", async () => { delete CFG.tpls[CFG.cur]; saveCfg(); await tx("photos", "readwrite", s => s.delete(tplKey())); await tplDelSrc(); renderTpl(); toast("Đã bỏ mẫu"); }, "#b42318"]]);
 }
 function tplPick() { $("inTpl").value = ""; $("inTpl").click(); }

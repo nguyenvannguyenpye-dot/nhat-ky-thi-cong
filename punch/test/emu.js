@@ -624,6 +624,34 @@ const addPhoto = (btn, color) => `
     await tplLoadFile(new File([d.output("blob")],"mau-thu.pdf")); const T=TPL(); const r = T && T.scan ? {kind: T.kind, cols: Object.keys(T.scan.cols).length} : {none:1};
     delete CFG.tpls[CFG.cur]; saveCfg(); return r`);
   check("1.36 Nạp mẫu PDF: dựng lại mẫu, nhận ra ≥4 cột", z36p && z36p.kind === "pdf" && z36p.cols >= 4, z36p);
+  // 1.37: mẫu biên bản Word (.docx): nạp, điền ô thông tin, chèn bảng tồn tại, xuất Word + PDF
+  const z37 = await ev(`const Z=await jszip(), z=new Z(); const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    const P=(t,b)=>'<w:p><w:r>'+(b?'<w:rPr><w:b/></w:rPr>':'')+'<w:t xml:space="preserve">'+t+'</w:t></w:r></w:p>';
+    z.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    z.file("_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    z.file("word/document.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document '+W+'><w:body>'+P("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",1)+P("Đà Nẵng, ngày ...... tháng ...... năm 20...")+P("BIÊN BẢN SỐ: ..........",1)+P("Công trình:",1)+P("Hạng mục: ........")+P("1. Đối tượng nghiệm thu:",1)+P("2. Về chất lượng công việc:",1)+P("..........")+P("3. Kết luận:",1)+
+      '<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="4500"/><w:gridCol w:w="4500"/></w:tblGrid><w:tr><w:tc>'+P("CHỦ ĐẦU TƯ",1)+'</w:tc><w:tc>'+P("NHÀ THẦU",1)+'</w:tc></w:tr></w:tbl><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418"/></w:sectPr></w:body></w:document>');
+    const blob=await z.generateAsync({type:"blob"}); await tplLoadFile(new File([blob],"mau-thu.docx")); const T=TPL();
+    return T ? {kind: T.kind, f: T.scan.fields.map(x=>x.k), an: T.scan.anchor, tb: !!T.scan.table} : {none:1}`);
+  check("1.37 Nạp mẫu Word .docx: nhận ra số, ngày, công trình, hạng mục, đối tượng, kết luận và chỗ chèn bảng", z37 && z37.kind === "docx" && ["so","ngay","du_an","hang_muc","doi_tuong","ket_luan"].every(k => z37.f.includes(k)) && /chất lượng/.test(z37.an) && !z37.tb, z37);
+  const z37x = await ev(`const a=PL.items.slice(0,4); TPLUSE=true; BBK="kt"; X.photos=true; X.plans=false; const bl=await buildTplDocx(a); const pb=await buildPdf(a); TPLUSE=false; X.photos=false;
+    const z=await (await jszip()).loadAsync(await bl.arrayBuffer()); const x=await z.file("word/document.xml").async("string"); const d=new DOMParser().parseFromString(x,"application/xml");
+    const tb=[...d.getElementsByTagNameNS(WN,"tbl")]; const t=[...d.getElementsByTagNameNS(WN,"t")].map(e=>e.textContent).join("");
+    return {ok: !d.getElementsByTagName("parsererror").length, rows: tb[0] ? tb[0].getElementsByTagNameNS(WN,"tr").length : 0, n: tblRows(a).length, first: tb[0] && /Nội dung tồn tại/.test(tb[0].textContent),
+      ct: /Công trình: \\S/.test(t), so: /SỐ: \\d{6}/.test(t), ngay: /ngày \\d{2} tháng \\d{2} năm \\d{4}/.test(t), ky: /CHỦ ĐẦU TƯ/.test(t), pdf: pb.size, size: bl.size}`);
+  check("1.37 Xuất Word theo mẫu: file hợp lệ, bảng tồn tại đủ hàng, điền số/ngày/công trình, giữ phần ký; PDF cùng bố cục dựng được", z37x && z37x.ok && z37x.first && z37x.rows === z37x.n + 1 && z37x.ct && z37x.so && z37x.ngay && z37x.ky && z37x.pdf > 3000, z37x);
+  await ev(`back(); await new Promise(r=>setTimeout(r,300)); document.querySelectorAll(".sheetbg").forEach(x=>x.remove()); tab(0); SEL.clear(); ITEMS.filter(i=>i.status!=="nghiemthu").slice(0,3).forEach(i=>SEL.add(i.id)); renderList(); await new Promise(r=>setTimeout(r,600)); return 1`);
+  const z37b = await ev(`return document.getElementById("exXlsx").textContent`);
+  await tapDev("#exXlsx"); await sleep(900);
+  let z37s = "";
+  for (let k = 0; k < 4; k++) { const h = await ev(`const h=document.querySelector(".sheet h3"); return h ? h.textContent : ""`); if (!h) break; z37s += h + "|";
+    if (/Mẫu biên bản/.test(h)) await tapDev(".sheet .mi"); else await ev(`document.querySelector(".sheet .mi").click(); return 1`); await sleep(900); }
+  for (let k = 0; k < 15 && !(await ev(`return cur === "sPrev" && /\\.docx$/.test(document.getElementById("fsName").textContent)`)); k++) await sleep(1000);
+  for (let k = 0; k < 15 && !(await ev(`return document.querySelectorAll("#pvBody .pvp canvas").length`)); k++) await sleep(1000);
+  const z37e = await ev(`return {n: document.getElementById("fsName").textContent, ic: document.getElementById("pvIc").textContent, cur, pg: document.querySelectorAll("#pvBody .pvp").length}`);
+  shot("16b-xuat-word-theo-mau");
+  check("1.37 Chạm thật Xuất Word: hỏi mẫu, lập file .docx, xem trước bố cục Word", z37b === "Xuất Word" && /Mẫu biên bản/.test(z37s) && z37e && /\.docx$/.test(z37e.n) && z37e.ic === "DOC" && z37e.cur === "sPrev" && z37e.pg >= 1, { z37b, z37s, z37e });
+  await ev(`const T=TPL(); delete CFG.tpls[CFG.cur]; saveCfg(); SEL.clear(); tplBtn(); return 1`);
   check("1.29 Lập Biên bản nghiệm thu khắc phục (chỉ lỗi đã NT)", z29nt && /^Bien-ban-nghiem-thu-khac-phuc_/.test(z29nt.n) && z29nt.cur === "sPrev", z29nt);
   await ev(`back(); await new Promise(r=>setTimeout(r,300)); SEL.clear(); renderList(); tab(1); await new Promise(r=>setTimeout(r,600)); return 1`);
   await tapDev("#sumPdf"); await sleep(7000);
