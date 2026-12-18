@@ -1,8 +1,8 @@
-// ===== BÁO CÁO THÁNG (bản máy tính, theo mẫu "Báo cáo giám sát thi công tháng – HM08, HM09") =====
+// ===== BÁO CÁO THÁNG (dùng chung app máy tính và app điện thoại; mẫu "Báo cáo giám sát thi công tháng – HM08, HM09") =====
+// Có window.NKD (máy tính): đọc tiến độ từ Google Drive, lưu file vào ổ D. Không có (điện thoại): nhập file tiến độ, file ra tin trong chat.
 // Chèn vào trong khối app chung: dùng LIB, parseDiaryBlob, parseProgress, hmProgress, pkAt, wdays, splitWeather, chartPNG…
 (() => {
-  if (!window.NKD) return;
-  const D = window.NKD;
+  const D = window.NKD || null;
   const YEL = "FFF2B3", NAVY = "1D4971", KY = "DCE3EA", BAR = "B8C5D3", HEAD = "DCE3EA", LAB = "EEF1F5", BORD = "A9B7C6";
   const RED = "B42318", AMB = "B54708", GRN = "067647", GRNBG = "E3F1E6", REDBG = "FBE4E2", AMBBG = "FDF0DC", GRAYBG = "F2F4F7";
   const pc1 = v => v == null ? "" : (v * 100).toFixed(1) + "%";
@@ -25,6 +25,7 @@
 
   // ---- trực tuyến: tự đọc file tiến độ mới nhất trong Google Drive trên máy
   async function tdAuto(quiet) {
+    if (!D) return false;
     let r = null; try { r = await D.tdRead(); } catch (e) { return false; }
     if (!r) return false;
     const cur = await LIB.kvGet("tiendo");
@@ -439,20 +440,20 @@
 
   // ---- giao diện tab Báo cáo tháng
   const tabM = el("button", null, "Báo cáo tháng"); tabM.id = "tabMonth"; tabM.setAttribute("role", "tab");
-  $("tabWeek").after(tabM); $("tabProj").hidden = true; $("tabProj").style.display = "none";
+  $("tabWeek").after(tabM); if (D) { $("tabProj").hidden = true; $("tabProj").style.display = "none"; }
   const sec = document.createElement("section"); sec.id = "month"; sec.className = "proj"; sec.hidden = true;
   sec.innerHTML = `<div class="pjcard"><h4>Chọn tháng</h4>
     <div class="wkbar"><button id="moPrev" type="button" aria-label="Tháng trước">‹</button><div><b id="moTitle">Tháng</b><small id="moRange"></small></div><button id="moNext" type="button" aria-label="Tháng sau">›</button></div>
     <p class="pjnote" id="moDiary"></p></div>
   <div class="pjcard"><h4>File tiến độ</h4><div class="tdinfo" id="moTd"></div>
-    <div class="wkrow"><button class="pjadd" id="moTdDrive" type="button">Đọc lại từ Google Drive</button><button class="pjadd" id="moTdPick" type="button">Nhập file tiến độ (.xlsx)</button></div></div>
+    <div class="wkrow"><button class="pjadd" id="moTdDrive" type="button"${D ? "" : " hidden"}>Đọc lại từ Google Drive</button><button class="pjadd" id="moTdPick" type="button">Nhập file tiến độ (.xlsx)</button></div></div>
   <div class="pjcard"><h4>Số liệu nhập tay (ô vàng trong báo cáo)</h4>
     <div class="pj2"><label>Nhân lực yêu cầu (người/ngày)<input id="mo_yeuCau" inputmode="decimal"></label><label>CN bình quân lũy kế từ khởi công<input id="mo_lkCN" inputmode="decimal"></label></div>
     <div class="pj2"><label>Dự báo thi công kéo dài (ngày)<input id="mo_duBao" inputmode="decimal"></label><label>Chậm thêm sau gia hạn (ngày)<input id="mo_chamThem" inputmode="decimal"></label></div>
     <div class="pj2"><label>Giai đoạn<input id="mo_giaiDoan" placeholder="VD: GĐ1 – Xây dựng thô"></label><label>Người lập<input id="mo_nguoiLap"></label></div>
     <label>Địa điểm<input id="mo_diaDiem" placeholder="Thôn…, xã…, tỉnh…"></label></div>
   <button class="btn wkgo" id="moGo" type="button">Xuất báo cáo tháng</button>
-  <p class="pjnote">Báo cáo gồm 6 trang theo mẫu: Tổng quan, Nhân lực và thời tiết, Công tác thi công, Nghiệm thu và HSE, Kế hoạch tháng tới, Nhận xét và kiến nghị. Nhật ký đọc từ thư mục nhật ký trên máy. Ô vàng trong file là chỗ cần nhập thêm.</p>`;
+  <p class="pjnote">Báo cáo gồm 6 trang theo mẫu: Tổng quan, Nhân lực và thời tiết, Công tác thi công, Nghiệm thu và HSE, Kế hoạch tháng tới, Nhận xét và kiến nghị. ${D ? "Nhật ký đọc từ thư mục nhật ký trên máy." : "Nhật ký lấy từ các file nhật ký app đã xuất hoặc đã nhập ở tab Báo cáo tuần."} Ô vàng trong file là chỗ cần nhập thêm.</p>`;
   $("week").after(sec);
   const t0 = new Date(); let moYM = t0.getDate() <= 7 ? addM(`${t0.getFullYear()}-${pad(t0.getMonth() + 1)}`, -1) : `${t0.getFullYear()}-${pad(t0.getMonth() + 1)}`;
   const FIELDS = ["yeuCau", "lkCN", "duBao", "chamThem", "giaiDoan", "nguoiLap", "diaDiem"];
@@ -464,7 +465,7 @@
     for (let t = moYM + "-01"; t <= monthEnd(moYM); t = addD(t, 1)) { if (t > todayISO()) break; ((await LIB.get(t)) ? have : miss).push(t); }
     $("moDiary").textContent = `Có nhật ký ${have.length} ngày` + (miss.length ? `; chưa có: ${miss.slice(0, 12).map(dm).join(", ")}${miss.length > 12 ? "…" : ""}.` : ".");
     const P = await LIB.kvGet("tiendo"), box = $("moTd"); box.textContent = "";
-    if (!P) box.append("Chưa có file tiến độ. Bấm “Đọc lại từ Google Drive” (cần chọn file trong ⚙) hoặc nhập file từ máy.");
+    if (!P) box.append(D ? "Chưa có file tiến độ. Bấm “Đọc lại từ Google Drive” (cần chọn file trong ⚙) hoặc nhập file từ máy." : "Chưa có file tiến độ. Bấm “Nhập file tiến độ (.xlsx)” để chọn file trên điện thoại.");
     else box.append(el("b", null, "📊 " + P.name), el("br"), el("small", null, `${P.rows.filter(r => !r.top && !r.nhom).length} công tác · ${P.auto ? "đọc từ Google Drive, file lưu lúc" : "nhập lúc"} ${P.at}`));
   }
   const st0 = setTab;
@@ -489,6 +490,13 @@
       if (window.nkdSyncLib) await nkdSyncLib(false);
       await tdAuto(true);
       const r = await makeMonthly(moYM);
+      if (!D) { // điện thoại: file báo cáo thành tin trong chat (chuyển tiếp, tải về, xem nhanh như nhật ký)
+        const blob = new Blob([r.buf], { type: XLSX }), id = "f" + Date.now() + Math.random().toString(36).slice(2, 6);
+        files[id] = blob; await idbPut(id, { file: blob });
+        setTab("log"); push({ id, role: "bot", kind: "file", name: r.name, size: blob.size, photos: 0, weekly: true, monthly: true });
+        toast("Đã lập báo cáo tháng " + moYM.slice(5) + "/" + moYM.slice(0, 4) + ".", 4000);
+        return;
+      }
       const p = await D.saveReport(r.name, r.buf);
       if (p) { toast("Đã lưu báo cáo tháng: " + p, 6000); const err = await D.openPath(p); if (err) toast("Không mở được bằng Excel: " + err, 6000); }
       else toast("Chưa lưu báo cáo tháng.");
