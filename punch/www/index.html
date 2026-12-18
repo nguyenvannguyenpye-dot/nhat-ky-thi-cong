@@ -208,6 +208,10 @@ textarea.inp{overflow:hidden}
 .sigpad{display:block;width:100%;height:230px;background:#fff;border:1px solid #b8c4d2;border-radius:8px;touch-action:none;margin-bottom:10px}
 .sigdel{color:var(--red);font-size:13px;font-weight:600;padding:10px 0 0}
 .bst{border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.45;margin-bottom:10px;border:1px solid}.bst b{display:block;font-size:13.5px}.bst.warn{background:#fff7ed;border-color:#fdba74;color:#9a3412}.bst.good{background:#f0fdf4;border-color:#86efac;color:#166534}.bst.bad{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+.tph{font-size:13.5px;color:#334155;line-height:1.5;margin:0 0 10px}.tpc{display:flex;gap:10px;align-items:center;padding:4px 0 8px}.tpi{width:40px;height:40px;border-radius:8px;background:#107c41;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}.tpc b{display:block;font-size:14px;color:var(--navy);word-break:break-all}.tpc span{font-size:12px;color:#64748b}
+.tps{font-size:12.5px;color:#334155;background:#f1f5f9;border-radius:6px;padding:8px 10px;line-height:1.45}.tps.warn{background:#fff4e5;color:#9a3412}
+.tpr{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px;border-bottom:1px solid #edf1f5;font-size:13.5px}.tpr:last-child{border-bottom:0}.tpr span{flex:1;color:#334155}.tpr b{font-weight:600;color:var(--navy);font-size:13px;text-align:right}.tpr b.no{color:#94a3b8;font-weight:500}.tpr i{color:#94a3b8;font-style:normal}
+.tpa{display:flex;gap:8px;margin-top:10px}.tpa .btn{flex:1}
 .prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 10px;border-bottom:1px solid #edf1f5}.prow:last-child{border-bottom:0}.prow:active{background:#f1f5f9}.prow>svg{width:22px;height:22px;flex:none;color:var(--navy)}.prow div{flex:1;min-width:0}.prow b{display:block;font-size:14px}.prow span{display:block;font-size:12px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prow i{font-style:normal;font-size:20px;color:var(--mute);flex:none}
 .note{font-size:12px;color:var(--mute);line-height:1.45;padding:2px 2px 10px}
 /* màn danh sách: bớt viền, thẻ trắng nổi nhẹ trên nền */
@@ -337,6 +341,9 @@ textarea.inp{overflow:hidden}
     <div class="psec" data-sec="mb" hidden>
     <div class="box" style="padding:10px"><div id="pPlans"></div><button class="btn o" id="pPlanAdd" style="width:100%;margin-top:8px">+ Nạp file PDF mặt bằng</button></div>
         </div>
+    <div class="psec" data-sec="tpl" hidden>
+    <div class="box" style="padding:10px"><div id="pTpl"></div></div>
+        </div>
     <div class="psec" data-sec="chung" hidden>
     <div class="fld"><label>Dự án / Project</label><input class="inp" id="pCT"></div>
     <div class="fld"><label>Đơn vị lập biên bản</label><input class="inp" id="pDonVi"></div>
@@ -388,13 +395,14 @@ textarea.inp{overflow:hidden}
 <input type="file" id="inLib" accept="image/*" multiple hidden>
 <input type="file" id="inBak" hidden>
 <input type="file" id="inPlan" accept="application/pdf,.pdf" hidden>
+<input type="file" id="inTpl" accept=".xlsx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 
 <script>
 "use strict";
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.35 (17/12/2026)";
+const VER = "1.36 (18/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -1043,23 +1051,24 @@ function grow(e) { if (!e || e.tagName !== "TEXTAREA") return; e.style.height = 
 const growAll = () => document.querySelectorAll("#sForm textarea, #sProjS textarea").forEach(grow);
 // ---------- tab Dự án: mỗi mục một màn riêng ----------
 let PSEC = "";
-const PSECS = [["goi", "Thông tin gói thầu", "doc"], ["bb", "Thông tin trên biên bản", "edit"], ["mb", "Mặt bằng", "map"], ["chung", "Dự án và chữ ký", "cog"], ["nhom", "Nhóm tồn tại", "list"]];
+const PSECS = [["goi", "Thông tin gói thầu", "doc"], ["bb", "Thông tin trên biên bản", "edit"], ["mb", "Mặt bằng", "map"], ["tpl", "Mẫu biên bản", "doc"], ["chung", "Dự án và chữ ký", "cog"], ["nhom", "Nhóm tồn tại", "list"]];
 function secSub(k) {
   if (k === "goi") return [CFG.nt || "Chưa ghi nhà thầu", CFG.hm.join(", ")].join(" · ");
   if (k === "bb") return "Số " + (CFG.so || "—") + " · " + (CFG.dot || "—");
   if (k === "mb") return PLANS.length ? PLANS.length + " bản vẽ: " + PLANS.map(p => p.name).join(", ") : "Chưa có bản vẽ";
+  if (k === "tpl") return tplSub();
   if (k === "chung") return CFG.ct;
   return CFG.cn.length + " nhóm: " + CFG.cn.join(", ");
 }
 function renderMenu() {
   const row = ([k, t, ic]) => '<button class="prow" data-open="' + k + '">' + IC[ic] + "<div><b>" + t + "</b><span>" + esc(secSub(k)) + "</span></div><i>›</i></button>";
-  $("pMenu").innerHTML = '<div class="sec">Gói thầu đang chọn</div><div class="box">' + PSECS.slice(0, 3).map(row).join("") + '</div><div class="sec">Dùng chung cho mọi gói</div><div class="box">' + PSECS.slice(3).map(row).join("") + "</div>";
+  $("pMenu").innerHTML = '<div class="sec">Gói thầu đang chọn</div><div class="box">' + PSECS.slice(0, 4).map(row).join("") + '</div><div class="sec">Dùng chung cho mọi gói</div><div class="box">' + PSECS.slice(4).map(row).join("") + "</div>";
 }
 const secVals = () => [...document.querySelectorAll('#sProjS .psec[data-sec="' + PSEC + '"] .inp:not([data-pn])')].map(x => x.value).join("\u0001");
 let PSNAP = "";
 function openSec(k) {
   PSEC = k; const m = PSECS.find(x => x[0] === k);
-  $("pMenu").hidden = !!k; $("pBack").hidden = !k; $("pAct").hidden = !k || k === "mb";
+  $("pMenu").hidden = !!k; $("pBack").hidden = !k; $("pAct").hidden = !k || k === "mb" || k === "tpl"; if (k === "tpl") { TAIP = null; renderTpl(); }
   document.querySelectorAll("#sProjS .psec").forEach(d => d.hidden = d.dataset.sec !== k);
   $("pTitle").textContent = m ? m[1] : "Dự án";
   $("pSub").innerHTML = k === "chung" || k === "nhom" ? "<em>Dùng chung cho mọi gói</em>" : gPick();
@@ -1068,7 +1077,7 @@ function openSec(k) {
 }
 // rời một mục khi đã sửa mà chưa lưu thì hỏi, để không mất chữ vừa gõ
 function leaveSec(go) {
-  if (!PSEC || PSEC === "mb" || secVals() === PSNAP) { go(); return; }
+  if (!PSEC || PSEC === "mb" || PSEC === "tpl" || secVals() === PSNAP) { go(); return; }
   sheet("Chưa lưu thay đổi", "Bạn vừa sửa thông tin trong mục này.", [["", "Lưu", () => { $("pSave").onclick(); go(); }], ["", "Bỏ thay đổi", () => { renderProj(); PSNAP = secVals(); go(); }, "#b42318"]]);
 }
 $("pMenu").onclick = e => { const b = e.target.closest("[data-open]"); if (b) openSec(b.dataset.open); };
@@ -1389,6 +1398,7 @@ async function buildPdf(arr) {
   const W = 210, M = 12;
   const txt = (t, x, y, o) => { doc.setFont("LS", (o && o.st) || "normal"); doc.setFontSize((o && o.sz) || 12); if (o && o.col) doc.setTextColor(...o.col); else doc.setTextColor(0); doc.text(N(t), x, y, { align: (o && o.al) || "left" }); };
   const under = (t, x, y, sz) => { doc.setFontSize(sz || 12); const w = doc.getTextWidth(N(t)); doc.setLineWidth(0.3); doc.setDrawColor(0); doc.line(x - w / 2, y + 1, x + w / 2, y + 1); };
+  if (TPLUSE) await tplDrawPdf(doc, N, arr); else {
   const cL = M + 40, cR = W - M - 52;
   txt(CFG.donVi, cL, 16, { st: "bold", al: "center" }); doc.setFont("LS", "bold"); under(CFG.donVi, cL, 16);
   txt(HD.so, cL, 22, { al: "center" });
@@ -1434,6 +1444,7 @@ async function buildPdf(arr) {
   ky.forEach((k, n) => { if (!k) return; txt(k, cx[n], y, { st: "bold", sz: 11, al: "center" }); txt("(Ký, ghi rõ họ tên)", cx[n], y + 5.5, { st: "italic", sz: 11, al: "center" }); });
   if (CFG.gs) { const gi = gsCol(); if (gi >= 0 && gi < 3) txt(CFG.gs, cx[gi], y + 30, { st: "bold", al: "center" }); }
   if (sigPrint()) { const [iw, ih] = await imgSize(sigPrint()), k = Math.min(48 / iw, 18 / ih), w = iw * k, h = ih * k; doc.addImage(sigPrint(), "PNG", cx[gsCol()] - w / 2, y + 7.5 + (18 - h) / 2, w, h, "chuky"); }
+  }
   // phụ lục mặt bằng vị trí lỗi
   const figs = await planFigures(arr);
   for (const [k, f] of figs.entries()) {
@@ -1667,6 +1678,11 @@ async function doExport(kind) {
   if (nNT) {
     const k = await new Promise(res => { const bg = sheet("Lập biên bản", "Đã chọn " + arr.length + " lỗi, trong đó " + nNT + " lỗi đã nghiệm thu", [["doc", "Biên bản kiểm tra tồn tại (" + arr.length + " lỗi)", () => res("kt")], ["doc", "Biên bản nghiệm thu khắc phục (" + nNT + " lỗi đã NT)", () => res("nt")]]); bg.addEventListener("click", e => { if (e.target === bg) { bg.remove(); res(null); } }); });
     if (!k) return; BBK = k; if (k === "nt") arr = arr.filter(i => i.status === "nghiemthu");
+  }
+  TPLUSE = false;
+  if (TPL() && TPL().scan) {
+    const k = await new Promise(res => { const bg = sheet("Mẫu biên bản", "Gói thầu này có mẫu biên bản riêng", [["doc", "Mẫu của dự án (" + TPL().name + ")", () => res("tpl")], ["doc", "Mẫu mặc định của app", () => res("app")]]); bg.addEventListener("click", e => { if (e.target === bg) res(null); }); });
+    if (!k) return; TPLUSE = k === "tpl";
   }
   const noPin = PLANS.length && WITHPL ? arr.filter(i => !(i.pin && PLANS.some(p => p.id === i.pin.plan))) : [];
   if (noPin.length) {
@@ -1985,8 +2001,346 @@ async function addPlanSheets(wb, arr) {
     if (f.note) { put(r, f.note, { italic: true, size: 10, color: { argb: "FFB42318" } }); ws.getRow(r).height = Math.max(16, Math.ceil(f.note.length / 130) * 14); }
   });
 }
+// ---------- mẫu biên bản riêng của dự án (nạp Excel hoặc PDF, app điền dữ liệu vào đúng mẫu) ----------
+// thứ tự dò: trường nào khớp trước thì lấy trước (Thời hạn khắc phục là "han", không phải "yeuCau")
+const TF = [["stt", "Số thứ tự", /^(s[ốo]\s*)?t\.?t\.?$|^stt|^số\s*tt|^no\.?$/i], ["ma", "Mã lỗi", /^mã|^code|^ký\s*hiệu/i], ["han", "Hạn xử lý", /hạn|thời\s*gian|deadline|due|ngày\s*hoàn/i],
+  ["mucDo", "Mức độ", /mức\s*độ|severity|phân\s*loại/i], ["tt", "Tình trạng", /tình\s*trạng|trạng\s*thái|kết\s*quả|status/i], ["gc", "Ghi chú", /ghi\s*chú|note|remark/i], ["anh", "Hình ảnh", /hình\s*ảnh|^ảnh|photo/i],
+  ["viTri", "Vị trí", /vị\s*trí|khu\s*vực|location|trục|cao\s*độ/i], ["dv", "Đơn vị thực hiện", /đơn\s*vị|nhà\s*thầu|trách\s*nhiệm|thực\s*hiện|responsib/i],
+  ["yeuCau", "Yêu cầu khắc phục", /yêu\s*cầu|biện\s*pháp|giải\s*pháp|khắc\s*phục|action|đề\s*xuất|xử\s*lý/i], ["moTa", "Nội dung tồn tại", /nội\s*dung|mô\s*tả|tồn\s*tại|hiện\s*trạng|description|defect|sai\s*sót|khiếm\s*khuyết|công\s*việc/i]];
+const TFN = Object.fromEntries(TF.map(f => [f[0], f[1]]));
+const TV_LB = [["du_an", "Dự án", /^(tên\s*)?(dự\s*án|công\s*trình)\b/i], ["goi_thau", "Gói thầu", /^gói\s*thầu/i], ["hang_muc", "Hạng mục", /^hạng\s*mục/i], ["hop_dong", "Hợp đồng", /^(số\s*)?hợp\s*đồng/i],
+  ["khu_vuc", "Khu vực", /^(địa\s*điểm\s*kiểm\s*tra|khu\s*vực|vị\s*trí\s*kiểm\s*tra)/i], ["kinh_gui", "Kính gửi", /^kính\s*gửi/i], ["nha_thau", "Nhà thầu", /^(nhà\s*thầu|đơn\s*vị\s*thi\s*công)/i],
+  ["can_cu", "Căn cứ", /^căn\s*cứ/i], ["dot", "Đợt kiểm tra", /^(đợt|lần)\s*kiểm\s*tra/i], ["nguoi_kt", "Người kiểm tra", /^(người|cán\s*bộ)\s*kiểm\s*tra/i], ["ket_luan", "Kết luận", /^kết\s*luận/i]];
+const cellTx = c => { const v = c && c.value; if (v == null) return ""; if (typeof v === "object") { if (v.richText) return v.richText.map(x => x.text).join(""); if (v.text != null) return String(v.text); if (v.result != null) return String(v.result); if (v instanceof Date) return dmy(v.toISOString().slice(0, 10)); return ""; } return String(v); };
+const colL = n => { let s = ""; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+const colN = s => String(s || "").toUpperCase().replace(/[^A-Z]/g, "").split("").reduce((t, ch) => t * 26 + ch.charCodeAt(0) - 64, 0);
+function tplVals(arr) {
+  const HD = bbHead(arr), c = { mo: 0, dasua: 0, nghiemthu: 0 }; arr.forEach(i => c[i.status]++);
+  return { so: HD.so.replace(/^Số:\s*/, ""), ngay: HD.date, ngay_ngan: dmy(today()), du_an: CFG.ct, goi_thau: HD.info[0][3], hang_muc: HD.info[1][1], hop_dong: CFG.hd, khu_vuc: HD.info[2][1],
+    kinh_gui: CFG.kg, nha_thau: CFG.nt, can_cu: CFG.cc, dot: CFG.dot, nguoi_kt: CFG.gs, don_vi: CFG.donVi, ket_luan: KLUAN(), tong: arr.length, chua_kp: c.mo, cho_nt: c.dasua, da_nt: c.nghiemthu };
+}
+// ô gộp: trả về ô chính và số cột/hàng gộp
+function mergeInfo(ws) {
+  const M = {}; (ws.model.merges || []).forEach(m => { const [a, b] = m.split(":"), A = ws.getCell(a), B = ws.getCell(b || a);
+    for (let r = A.row; r <= B.row; r++) for (let c = A.col; c <= B.col; c++) M[r + ":" + c] = { r: A.row, c: A.col, r2: B.row, c2: B.col }; });
+  return M;
+}
+// dò mẫu Excel: hàng tiêu đề bảng, cột của từng trường, các hàng trống sẵn, ô thông tin tự điền
+function tplScan(wb, hint) {
+  let best = null;
+  wb.worksheets.forEach(ws => {
+    if (ws.state && ws.state !== "visible") return;
+    const M = mergeInfo(ws), last = Math.min(ws.rowCount || 0, 120);
+    for (let r = 1; r <= last; r++) {
+      const cols = {}, heads = []; const row = ws.getRow(r);
+      for (let c = 1; c <= Math.min(ws.columnCount || 30, 40); c++) {
+        const m = M[r + ":" + c]; if (m && (m.c !== c)) continue;
+        const t = cellTx(ws.getCell(m ? m.r : r, c)).replace(/\s+/g, " ").trim(); if (!t || t.length > 60) continue;
+        heads.push([c, t, m ? m.c2 : c]);
+        const f = TF.find(([k, , re]) => !cols[k] && re.test(t)); if (f) cols[f[0]] = c;
+      }
+      const n = Object.keys(cols).length;
+      if (n >= 3 && (!best || n > best.n)) best = { ws, r, cols, heads, n, M };
+    }
+  });
+  if (!best) return null;
+  const { ws, M } = best; let hdr = best.r;
+  // tiêu đề 2 tầng (vd "Thời hạn" / "Ngày"): hàng dữ liệu bắt đầu sau ô gộp thấp nhất của hàng tiêu đề
+  let data = hdr + 1; best.heads.forEach(([c]) => { const m = M[hdr + ":" + c]; if (m && m.r2 + 1 > data) data = m.r2 + 1; });
+  // hàng đánh số cột (1) (2) (3)… thì bỏ qua
+  const isNum = r => { const v = []; ws.getRow(r).eachCell(c => { const t = cellTx(c).trim(); if (t) v.push(t); }); return v.length >= 3 && v.every(t => /^\(?[0-9a-zA-Z]{1,2}\)?$/.test(t)); };
+  if (isNum(data)) data++;
+  if (hint && hint.hang_dau_du_lieu) data = +hint.hang_dau_du_lieu;
+  if (hint && hint.hang_tieu_de) hdr = +hint.hang_tieu_de;
+  const cols = Object.assign({}, best.cols);
+  if (hint && hint.cot) Object.entries(hint.cot).forEach(([k, v]) => { if (!TFN[k]) return; const n = colN(v); if (n) cols[k] = n; else delete cols[k]; });
+  // các hàng trống kẻ sẵn của bảng
+  const mc = Object.values(cols), hasB = r => mc.some(c => { const b = ws.getCell(r, c).border; return b && (b.left || b.right || b.bottom || b.top); });
+  const empty = r => { let e = true; ws.getRow(r).eachCell(c => { if (cellTx(c).trim() && !/^\d{1,3}$/.test(cellTx(c).trim())) e = false; }); return e; };
+  let blanks = 0; while (blanks < 200 && hasB(data + blanks) && empty(data + blanks)) blanks++;
+  blanks = Math.max(1, blanks);
+  // ô thông tin ngoài bảng: {mã} hoặc nhãn "Dự án:", "Số:", "ngày … tháng … năm"
+  const cells = [], maxR = Math.min(ws.rowCount || 0, data + blanks + 60);
+  for (let r = 1; r <= maxR; r++) {
+    if (r >= hdr && r < data + blanks) continue;
+    ws.getRow(r).eachCell((c, ci) => { const m = M[r + ":" + ci]; if (m && (m.r !== r || m.c !== ci)) return;
+      const t = cellTx(c); if (!t.trim()) return;
+      if (/\{[a-z_]+\}/.test(t)) { cells.push({ a: c.address, k: "ph", t }); return; }
+      if (/ngày\s*[.…_ ]*\d{0,2}\s*tháng\s*[.…_ ]*\d{0,2}\s*năm\s*[.…_ ]*\d{0,4}[.…_]*/i.test(t) && !/\d{1,2}\s*tháng\s*\d{1,2}\s*năm\s*\d{4}/.test(t)) { cells.push({ a: c.address, k: "ngay", t }); return; }
+      if (/^\s*số\s*[:.]?\s*[.…_ ]*\s*$/i.test(t) || /^\s*số\s*:\s*[.…_]{2,}/i.test(t)) { cells.push({ a: c.address, k: "so", t }); return; }
+      const lb = TV_LB.find(x => x[2].test(t.trim())); if (!lb) return;
+      const after = t.split(/[:：]/).slice(1).join(":").replace(/[.…_\s]/g, "");
+      if (/[:：]/.test(t) && !after) { const nc = (m ? m.c2 : ci) + 1, nm = M[r + ":" + nc], nx = ws.getCell(r, nc);
+        if (nm && nm.c === nc && !cellTx(nx).trim()) cells.push({ a: nx.address, k: lb[0], t, how: "ben" }); else cells.push({ a: c.address, k: lb[0], t, how: "noi" }); return; }
+      if (!/[:：]/.test(t) || !after) { const nc = (m ? m.c2 : ci) + 1, nx = ws.getCell(r, nc); const nm = M[r + ":" + nc]; if (!cellTx(nx).trim() && (!nm || nm.c === nc)) cells.push({ a: nx.address, k: lb[0], t, how: "ben" }); }
+    });
+  }
+  if (hint && hint.o) Object.entries(hint.o).forEach(([k, a]) => { if (!a || !/^[A-Z]+\d+$/i.test(a)) return; const i = cells.findIndex(x => x.k === k); const v = { a: a.toUpperCase(), k, t: cellTx(ws.getCell(a)), how: "ai" }; if (i >= 0) cells[i] = v; else cells.push(v); });
+  return { sheet: ws.name, hdr, data, blanks, cols, heads: best.heads.map(([c, t, c2]) => [colL(c), t, c2 - c + 1]), cells };
+}
+// chèn thêm hàng, giữ các ô gộp và ảnh phía dưới (ExcelJS tự làm mất ô gộp khi chèn)
+function insertKeep(ws, at, n) {
+  if (n <= 0) return;
+  const ms = (ws.model.merges || []).map(m => { const [a, b] = m.split(":"); const A = ws.getCell(a), B = ws.getCell(b || a); return [A.row, A.col, B.row, B.col]; });
+  const below = ms.filter(m => m[0] > at), same = ms.filter(m => m[0] === at && m[2] === at);
+  below.forEach(m => ws.unMergeCells(m[0], m[1], m[2], m[3]));
+  ws.duplicateRow(at, n, true);
+  below.forEach(m => ws.mergeCells(m[0] + n, m[1], m[2] + n, m[3]));
+  for (let k = 1; k <= n; k++) same.forEach(m => { try { ws.mergeCells(at + k, m[1], at + k, m[3]); } catch (e) {} });
+  (ws._media || []).forEach(im => { const r = im.range; if (r && r.tl && r.tl.nativeRow >= at) { r.tl.nativeRow += n; if (r.br) r.br.nativeRow += n; } });
+}
+const tplKey = () => "tpl_" + CFG.cur;
+const TPL = () => (CFG.tpls || {})[CFG.cur] || null;
+async function tplBook() { const b = await getPhoto(tplKey()); if (!b) return null; const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await b.arrayBuffer()); return wb; }
+async function tplFill(arr) {
+  const T = TPL(), wb = await tplBook(); if (!T || !wb) throw new Error("Chưa có mẫu biên bản");
+  const ws = wb.getWorksheet(T.sheet) || wb.worksheets[0], V = tplVals(arr), S = T.scan;
+  // ô thông tin
+  S.cells.forEach(x => { const c = ws.getCell(x.a); const t = cellTx(c);
+    if (x.k === "ph") c.value = t.replace(/\{([a-z_]+)\}/g, (m, k) => V[k] != null ? V[k] : m);
+    else if (x.k === "ngay") c.value = t.replace(/ngày\s*[.…_ ]*\d{0,2}\s*tháng\s*[.…_ ]*\d{0,2}\s*năm\s*[.…_ ]*\d{0,4}[.…_]*/i, V.ngay.replace(/^.*?(ngày)/, "$1"));
+    else if (x.k === "so") c.value = t.replace(/[.…_ ]*$/, "").replace(/:?\s*$/, ": ") + V.so;
+    else if (V[x.k]) c.value = x.how === "noi" ? t.replace(/[.…_\s]*$/, "") + " " + V[x.k] : V[x.k];
+  });
+  // bảng
+  const rows = tblRows(arr), n = rows.length;
+  if (n > S.blanks) insertKeep(ws, S.data + S.blanks - 1, n - S.blanks);
+  const cw = c => (ws.getColumn(c).width || 9);
+  rows.forEach((i, k) => {
+    const r = S.data + k, val = { stt: k + 1, ma: i.code, viTri: i.viTri, moTa: i.moTa, mucDo: i.mucDo, yeuCau: i.yeuCau || "", dv: i.dv, han: dmy(i.han), tt: i._st || stLine(i), gc: "", anh: "" };
+    let lines = 1;
+    Object.entries(S.cols).forEach(([f, c]) => { const cell = ws.getCell(r, c); cell.value = val[f]; cell.alignment = Object.assign({}, cell.alignment, { wrapText: true, vertical: (cell.alignment && cell.alignment.vertical) || "middle" });
+      const m = S.span && S.span[f] || 1; let w = 0; for (let j = 0; j < m; j++) w += cw(c + j); lines = Math.max(lines, Math.ceil(String(val[f]).length / Math.max(4, w * 1.05))); });
+    const row = ws.getRow(r); row.height = Math.max(row.height || 15, lines * 15 + 4);
+  });
+  return { wb, ws, S, n };
+}
+async function buildTplXlsx(arr) {
+  const { wb } = await tplFill(arr);
+  await addPlanSheets(wb, arr); await addPhotoSheet(wb, arr);
+  return new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+// vẽ trang biên bản theo mẫu Excel đã điền ra PDF (gần đúng: ô gộp, căn lề, chữ đậm/nghiêng, viền, nền, logo)
+async function tplDrawPdf(doc, N, arr) {
+  const { wb, ws, S, n } = await tplFill(arr), M = mergeInfo(ws);
+  let maxC = 1; const lastR = Math.min(ws.rowCount || 0, S.data + n + 80);
+  for (let r = 1; r <= lastR; r++) ws.getRow(r).eachCell((c, ci) => { if (cellTx(c).trim() || c.border) maxC = Math.max(maxC, M[r + ":" + ci] ? M[r + ":" + ci].c2 : ci); });
+  Object.values(S.cols).forEach(c => maxC = Math.max(maxC, c));
+  const PW = 210, Mg = 12, ws0 = []; let tw = 0; for (let c = 1; c <= maxC; c++) { const w = ws.getColumn(c).hidden ? 0 : (ws.getColumn(c).width || 8.43); ws0.push(w); tw += w; }
+  const k = (PW - 2 * Mg) / tw, X = [Mg]; ws0.forEach(w => X.push(X[X.length - 1] + w * k));
+  const argb = a => a && /^[0-9A-F]{8}$/i.test(a) ? [parseInt(a.slice(2, 4), 16), parseInt(a.slice(4, 6), 16), parseInt(a.slice(6, 8), 16)] : null;
+  let y = 12; const Y = {};
+  const drawRow = r => {
+    const row = ws.getRow(r); let h = Math.max(4.2, (row.height || 15) * 0.3528); const blocks = [];
+    for (let c = 1; c <= maxC; c++) { const m = M[r + ":" + c]; if (m && (m.c !== c || m.r !== r)) continue; const c2 = m ? Math.min(m.c2, maxC) : c, r2 = m ? m.r2 : r;
+      const cell = ws.getCell(r, c), t = N(cellTx(cell)), f = cell.font || {}, al = cell.alignment || {}; blocks.push({ c, c2, r2, t, f, al, cell });
+      if (t.trim()) { doc.setFont("LS", f.bold ? "bold" : f.italic ? "italic" : "normal"); const sz = Math.min(16, Math.max(7, (f.size || 11) * 0.92)); doc.setFontSize(sz);
+        const L = al.wrapText || c2 > c ? doc.splitTextToSize(t, Math.max(4, X[c2] - X[c - 1] - 2)) : [t]; if (r2 === r) h = Math.max(h, L.length * sz * 0.42 + 2); } }
+    if (y + h > 287) { doc.addPage("a4", "portrait"); y = 12; }
+    Y[r] = y;
+    blocks.forEach(b => { const x0 = X[b.c - 1], x1 = X[b.c2], fill = b.cell.fill && b.cell.fill.pattern === "solid" && argb(b.cell.fill.fgColor && b.cell.fill.fgColor.argb);
+      if (fill) { doc.setFillColor(...fill); doc.rect(x0, y, x1 - x0, h, "F"); }
+      const bd = b.cell.border || {}; doc.setDrawColor(80); doc.setLineWidth(0.2);
+      if (bd.top) doc.line(x0, y, x1, y); if (bd.bottom || (b.r2 === r && ws.getCell(r, b.c2).border && ws.getCell(r, b.c2).border.bottom)) doc.line(x0, y + h, x1, y + h);
+      if (bd.left) doc.line(x0, y, x0, y + h); const rb = ws.getCell(r, b.c2).border; if (rb && rb.right) doc.line(x1, y, x1, y + h);
+      if (!b.t.trim()) return;
+      doc.setFont("LS", b.f.bold ? "bold" : b.f.italic ? "italic" : "normal"); const sz = Math.min(16, Math.max(7, (b.f.size || 11) * 0.92)); doc.setFontSize(sz);
+      const col = argb(b.f.color && b.f.color.argb); if (col) doc.setTextColor(...col); else doc.setTextColor(0);
+      const L = b.al.wrapText || b.c2 > b.c ? doc.splitTextToSize(b.t, Math.max(4, x1 - x0 - 2)) : [b.t], ha = b.al.horizontal || (typeof b.cell.value === "number" ? "right" : "left");
+      const tx = ha === "center" || ha === "centerContinuous" ? (x0 + x1) / 2 : ha === "right" ? x1 - 1 : x0 + 1, lh = sz * 0.42, bh = L.length * lh;
+      const ty = b.al.vertical === "top" ? y + lh : b.al.vertical === "bottom" ? y + h - bh + lh - 0.8 : y + (h - bh) / 2 + lh - 0.6;
+      doc.text(L, tx, ty, { align: ha === "center" || ha === "centerContinuous" ? "center" : ha === "right" ? "right" : "left" });
+      if (b.f.underline) { L.forEach((ln, j) => { const w = doc.getTextWidth(ln), lx = ha === "center" ? tx - w / 2 : ha === "right" ? tx - w : tx; doc.line(lx, ty + j * lh + 0.8, lx + w, ty + j * lh + 0.8); }); }
+    });
+    y += h;
+  };
+  for (let r = 1; r <= lastR; r++) { const row = ws.getRow(r); if (row.hidden) continue; drawRow(r); }
+  // logo/ảnh trong mẫu (chỉ ảnh nằm trong vùng đã vẽ)
+  for (const im of ws.getImages ? ws.getImages() : []) {
+    try { const m = wb.getImage(+im.imageId); const tl = im.range.tl, r0 = Math.floor(tl.nativeRow != null ? tl.nativeRow : tl.row) + 1, c0 = Math.floor(tl.nativeCol != null ? tl.nativeCol : tl.col) + 1;
+      if (Y[r0] == null || c0 > maxC) continue;
+      const ext = im.range.ext, br = im.range.br; let w, h;
+      if (ext && ext.width) { w = ext.width * 0.2646 * k / 0.19; h = ext.height * 0.2646 * k / 0.19; } else if (br) { const c1 = Math.min(maxC, Math.floor(br.nativeCol != null ? br.nativeCol : br.col) + 1), r1 = Math.floor(br.nativeRow != null ? br.nativeRow : br.row) + 1; w = X[c1 - 1] - X[c0 - 1]; h = (Y[r1] || Y[r0] + 15) - Y[r0]; } else continue;
+      const u8 = m.buffer ? new Uint8Array(m.buffer) : null; if (!u8) continue; let bin = ""; for (let j = 0; j < u8.length; j += 8192) bin += String.fromCharCode.apply(null, u8.subarray(j, j + 8192));
+      doc.addImage("data:image/" + (m.extension === "png" ? "png" : "jpeg") + ";base64," + btoa(bin), m.extension === "png" ? "PNG" : "JPEG", X[c0 - 1], Y[r0], Math.min(w, 60), Math.min(h, 40));
+    } catch (e) {}
+  }
+}
+// đọc mẫu PDF: tìm hàng tiêu đề bảng theo vị trí chữ, dựng lại một mẫu Excel gần giống
+async function tplFromPdf(buf, ai) {
+  const L = await pdfLib(), d = await L.getDocument({ data: buf }).promise, pg = await d.getPage(1), vp = pg.getViewport({ scale: 1 }), W = vp.width;
+  const tc = await pg.getTextContent(), fonts = tc.styles || {};
+  const its = tc.items.filter(i => i.str && i.str.trim()).map(i => { const [a, b, c, dd, e, f] = i.transform; const p = vp.convertToViewportPoint(e, f);
+    return { s: i.str.replace(/\s+/g, " "), x: p[0], y: p[1], w: i.width * vp.scale, h: Math.hypot(c, dd) || 10, b: /bold|,b\b|-bd|black/i.test((fonts[i.fontName] || {}).fontFamily || "") || /bold/i.test(i.fontName) }; });
+  if (!its.length) throw new Error("File PDF không có chữ (chữ đã thành nét vẽ hoặc là ảnh chụp). Hãy dùng file Excel, hoặc PDF xuất từ Word/Excel.");
+  its.sort((p, q) => p.y - q.y || p.x - q.x);
+  const lines = []; its.forEach(i => { const l = lines.find(l => Math.abs(l.y - i.y) < Math.max(2.5, i.h * 0.35)); if (l) l.it.push(i); else lines.push({ y: i.y, it: [i] }); });
+  lines.forEach(l => l.it.sort((p, q) => p.x - q.x));
+  if (ai) return tplBuildXlsx(ai, W);
+  // hàng tiêu đề: nhiều chữ khớp tên cột nhất
+  let hi = -1, hb = 0; lines.forEach((l, k) => { const n = new Set(l.it.map(i => (TF.find(f => f[2].test(i.s.trim())) || [])[0]).filter(Boolean)).size; if (n > hb) { hb = n; hi = k; } });
+  if (hb < 3) throw new Error("Không tìm thấy bảng danh mục trong file PDF. Thử bấm \"Nhờ AI đọc mẫu\".");
+  const H = lines[hi], cols = []; H.it.forEach(i => { const c = cols[cols.length - 1]; if (c && i.x - (c.x + c.w) < 6) { c.s += " " + i.s; c.w = i.x + i.w - c.x; } else cols.push({ s: i.s, x: i.x, w: i.w, p: [[i.y, i.s]] }); });
+  cols.forEach(c => c.p = [[H.y, c.s]]);
+  // tiêu đề nhiều dòng (vd "Thời hạn khắc" / "phục" nằm trên và dưới hàng chính): gom các dòng sát hàng tiêu đề theo vị trí cột
+  const tx0 = cols[0].x - 4, tx1 = cols[cols.length - 1].x + cols[cols.length - 1].w + 60, band = [];
+  for (let k = Math.max(0, hi - 2); k <= Math.min(lines.length - 1, hi + 2); k++) { const l = lines[k]; if (k === hi || Math.abs(l.y - H.y) > 18) continue; if (l.it.some(i => /^\d{1,3}\.?$/.test(i.s.trim())) || l.it.some(i => i.x < tx0 - 10 || i.x > tx1)) continue; band.push(k); }
+  band.forEach(k => lines[k].it.forEach(i => { const ov = c => Math.min(c.x + c.w, i.x + i.w) - Math.max(c.x, i.x) > -4; let c = cols.find(ov);
+    if (!c) { c = { s: "", x: i.x, w: i.w, p: [] }; cols.push(c); cols.sort((a, b) => a.x - b.x); } c.p.push([lines[k].y, i.s]); c.x = Math.min(c.x, i.x); c.w = Math.max(c.x + c.w, i.x + i.w) - c.x; }));
+  cols.forEach(c => c.s = c.p.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(" ").replace(/\s+/g, " ").trim());
+  const nx = band.some(k => k > hi) ? lines[Math.max(...band)] : null; band.filter(k => k < hi).forEach(k => lines[k].skip = 1);
+  const edges = cols.map((c, k) => k ? (cols[k - 1].x + cols[k - 1].w + c.x) / 2 : Math.max(20, c.x - 8)); edges.push(Math.min(W - 20, cols[cols.length - 1].x + cols[cols.length - 1].w + 30));
+  const head = lines.slice(0, hi).filter(l => !l.skip), lineOf = l => l.it.map(i => i.s).join(" ").trim();
+  // phần dưới bảng: bỏ các dòng dữ liệu cũ (bắt đầu bằng số thứ tự), giữ từ dòng chữ đầu tiên không thuộc bảng
+  let k2 = hi + 1; while (k2 < lines.length && (band.includes(k2) || lines[k2].it[0].x < edges[1] + 2 && /^\d{1,3}\.?$/.test(lines[k2].it[0].s.trim()) || lines[k2].it.every(i => i.x > edges[1] - 2))) k2++;
+  const foot = lines.slice(k2).filter(l => !/^\d{1,3}\.?$/.test(l.it[0].s.trim()));
+  // nhãn bị ngắt dòng trong ô hẹp (vd "Kết" / "luận:") thì nối lại
+  for (let k = 0; k + 1 < foot.length; k++) { const a = foot[k], b = foot[k + 1]; if (a.it.length === 1 && a.it[0].s.trim().length <= 6 && b.y - a.y < 18 && Math.abs(b.it[0].x - a.it[0].x) < 5) { b.it[0] = Object.assign({}, b.it[0], { s: a.it[0].s.trim() + " " + b.it[0].s.trim() }); foot.splice(k, 1); k--; } }
+  const hs = its.map(i => i.h).sort((a, b) => a - b), hm = hs[Math.floor(hs.length / 2)] || 10;
+  its.forEach(i => { i.h = 12 * i.h / hm; const t = i.s.trim(); if (t.length > 3 && t === t.toUpperCase() && t !== t.toLowerCase()) i.b = true; });
+  const blk = l => { const g = []; l.it.forEach(i => { const p = g[g.length - 1]; if (p && i.x - p.x1 < 24) { p.s += " " + i.s; p.x1 = i.x + i.w; p.b = p.b && i.b; p.h = Math.max(p.h, i.h); } else g.push({ s: i.s, x0: i.x, x1: i.x + i.w, b: i.b, h: i.h }); }); return g; };
+  const spec = { W, tx0: edges[0], tx1: edges[edges.length - 1], cot: cols.map((c, k) => ({ ten: c.s.trim(), truong: (TF.find(f => f[2].test(c.s.trim())) || [])[0] || "", rong: edges[k + 1] - edges[k] })),
+    tren: head.map(l => blk(l).map(b => ({ s: b.s.trim(), x0: b.x0, x1: b.x1, dam: b.b, co: b.h }))), duoi: foot.map(l => blk(l).map(b => ({ s: b.s.trim().replace(/^(kết\s*luận\s*:?).*$/i, "$1 "), x0: b.x0, x1: b.x1, dam: b.b, co: b.h }))) };
+  return tplBuildXlsx(spec, W);
+}
+// dựng mẫu Excel từ bố cục đọc được (của app hoặc của AI)
+async function tplBuildXlsx(sp, W0) {
+  const W = sp.W || W0 || 595, wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Biên bản", { pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } }, views: [{ showGridLines: false }] });
+  const cot = sp.cot.filter(c => c.ten), tot = cot.reduce((t, c) => t + (+c.rong || 60), 0), NC = cot.length;
+  ws.columns = cot.map(c => ({ width: Math.max(4, (+c.rong || 60) / tot * 100) }));
+  const TNR = "Times New Roman", thin = { style: "thin", color: { argb: "FF333333" } }, B4 = { top: thin, left: thin, bottom: thin, right: thin };
+  const cx = [0]; cot.forEach((c, k) => cx.push(cx[k] + (+c.rong || 60) / tot));
+  const tx0 = sp.tx0 || W * 0.06, tx1 = sp.tx1 || W * 0.94;
+  const colAt = x => { const f = Math.max(0, Math.min(0.999, (x - tx0) / (tx1 - tx0))); let k = cx.findIndex((v, j) => f >= v && f < cx[j + 1]); return Math.max(1, k + 1); };
+  let r = 1;
+  const line = (bl, under) => {
+    if (!bl.length) { r++; return; }
+    if (bl.length === 1 && Math.abs((bl[0].x0 + bl[0].x1) / 2 - W / 2) < W * 0.12) { ws.mergeCells(r, 1, r, NC); const c = ws.getCell(r, 1); c.value = bl[0].s; c.font = { name: TNR, size: Math.round(Math.min(16, Math.max(10, (bl[0].co || 12) * 1))), bold: !!bl[0].dam }; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; }
+    else { const sl = bl.map(b => [colAt(b.x0), b]); sl.forEach(([c0, b], j) => { const c1 = j + 1 < sl.length ? Math.max(c0, sl[j + 1][0] - 1) : NC; try { if (c1 > c0) ws.mergeCells(r, c0, r, c1); } catch (e) {} const c = ws.getCell(r, c0); c.value = b.s; c.font = { name: TNR, size: 12, bold: !!b.dam }; c.alignment = { horizontal: bl.length > 1 && (under || b.dam) ? "center" : "left", vertical: "middle", wrapText: true }; }); }
+    ws.getRow(r).height = 18; r++;
+  };
+  (sp.tren || []).forEach(bl => line(bl));
+  r++;
+  const hr = ws.getRow(r); hr.height = 32; cot.forEach((c, k) => { const x = hr.getCell(k + 1); x.value = c.ten; x.font = { name: TNR, size: 11, bold: true }; x.border = B4; x.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; }); r++;
+  for (let j = 0; j < 3; j++) { cot.forEach((c, k) => { const x = ws.getCell(r, k + 1); x.border = B4; x.font = { name: TNR, size: 11 }; x.alignment = { vertical: "middle", horizontal: ["stt", "mucDo", "han", "ma"].includes(c.truong) ? "center" : "left", wrapText: true }; }); ws.getRow(r).height = 20; r++; }
+  r++;
+  (sp.duoi || []).forEach(bl => line(bl, true));
+  return wb;
+}
+// lời nhắc AI đọc mẫu: gửi nội dung các ô (Excel) hoặc các dòng chữ kèm tọa độ (PDF)
+const TPL_HEAD = "Bạn là trợ lý đọc MẪU BIÊN BẢN kiểm tra tồn tại công trình.";
+function tplPrompt(kind, dump) {
+  const f = TF.map(x => x[0] + " = " + x[1]).join("; ");
+  return TPL_HEAD + "\nDưới đây là nội dung một file mẫu biên bản (" + (kind === "pdf" ? "PDF: mỗi dòng là một dòng chữ, kèm tọa độ x tính bằng điểm, trang rộng " + dump.W + "" : "Excel: mỗi dòng là một hàng, dạng Ô=giá trị") + ").\n" +
+    "Nhiệm vụ: tìm BẢNG DANH MỤC TỒN TẠI và các ô thông tin cần điền. Các trường của bảng: " + f + ".\n" +
+    (kind === "pdf" ? "Trả về DUY NHẤT một khối ```json``` dạng {\"tren\":[[{\"s\":\"chữ\",\"x0\":số,\"x1\":số,\"dam\":true}]],\"cot\":[{\"ten\":\"tên cột như trong mẫu\",\"truong\":\"mã trường hoặc rỗng\",\"rong\":độ rộng theo x}],\"duoi\":[[{\"s\":\"chữ\",\"x0\":số,\"x1\":số,\"dam\":true}]]}. " +
+      "\"tren\" là các dòng phía trên bảng (mỗi dòng là mảng các khối chữ), \"duoi\" là các dòng phía dưới bảng (kết luận, chữ ký). BỎ các dòng dữ liệu cũ trong bảng và nội dung kết luận cũ (chỉ giữ nhãn \"Kết luận:\"). Giữ nguyên chữ của mẫu, không thêm nội dung."
+      : "Trả về DUY NHẤT một khối ```json``` dạng {\"hang_tieu_de\":số hàng tiêu đề bảng,\"hang_dau_du_lieu\":số hàng đầu tiên để ghi lỗi,\"cot\":{\"stt\":\"A\",\"moTa\":\"C\",...},\"o\":{\"so\":\"ô\",\"ngay\":\"ô\",\"du_an\":\"ô\",\"goi_thau\":\"ô\",\"hang_muc\":\"ô\",\"nha_thau\":\"ô\",\"kinh_gui\":\"ô\",\"ket_luan\":\"ô\"}}. " +
+      "Trong \"o\" chỉ ghi ô TRỐNG cần điền giá trị (thường là ô bên phải nhãn), bỏ trường không có trong mẫu.") +
+    "\n\nNỘI DUNG MẪU:\n" + dump.text;
+}
+async function tplDump(kind, buf) {
+  if (kind === "pdf") {
+    const L = await pdfLib(), d = await L.getDocument({ data: buf.slice(0) }).promise, pg = await d.getPage(1), vp = pg.getViewport({ scale: 1 }), tc = await pg.getTextContent();
+    const its = tc.items.filter(i => i.str && i.str.trim()).map(i => { const p = vp.convertToViewportPoint(i.transform[4], i.transform[5]); return { s: i.str, x: Math.round(p[0]), y: Math.round(p[1]), w: Math.round(i.width) }; }).sort((p, q) => p.y - q.y || p.x - q.x);
+    const out = []; let ly = -99, cur = []; its.forEach(i => { if (Math.abs(i.y - ly) > 3) { if (cur.length) out.push(cur.join("  ")); cur = []; ly = i.y; } cur.push("[x=" + i.x + "-" + (i.x + i.w) + "] " + i.s); }); if (cur.length) out.push(cur.join("  "));
+    return { W: Math.round(vp.width), text: out.slice(0, 120).join("\n") };
+  }
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf); const ws = wb.worksheets.find(w => !w.state || w.state === "visible") || wb.worksheets[0], out = [];
+  const MI = mergeInfo(ws);
+  for (let r = 1; r <= Math.min(ws.rowCount || 0, 90); r++) { const v = []; ws.getRow(r).eachCell((c, ci) => { const m = MI[r + ":" + ci]; if (m && (m.r !== r || m.c !== ci)) return; const t = cellTx(c).replace(/\s+/g, " ").trim(); if (t) v.push(colL(ci) + r + "=" + t.slice(0, 80)); }); if (v.length) out.push(v.join(" | ")); }
+  return { text: "Sheet: " + ws.name + "\n" + out.join("\n") };
+}
+// ---------- mục "Mẫu biên bản" ở tab Dự án ----------
+let TAIP = null; // đang chờ AI đọc mẫu
+const fileKind = async b => { const h = new Uint8Array(await b.slice(0, 5).arrayBuffer()); return h[0] === 0x25 && h[1] === 0x50 ? "pdf" : h[0] === 0x50 && h[1] === 0x4b ? "xlsx" : ""; };
+async function tplSave(T, xbuf) {
+  if (xbuf) await putPhoto(tplKey(), new Blob([xbuf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  CFG.tpls = CFG.tpls || {}; CFG.tpls[CFG.cur] = T; saveCfg(); renderTpl();
+}
+async function tplLoadFile(file) {
+  const kind = await fileKind(file); if (!kind) { toast("Chỉ nhận file Excel (.xlsx) hoặc PDF", 3500); return; }
+  toast("Đang đọc mẫu…");
+  try {
+    const buf = await file.arrayBuffer(); let wb;
+    if (kind === "pdf") { await putPhoto("tplsrc_" + CFG.cur, new Blob([buf], { type: "application/pdf" })); wb = await tplFromPdf(buf.slice(0)); }
+    else { await tplDelSrc(); wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf); }
+    const scan = tplScan(wb);
+    if (!scan) { toast("Không tìm thấy bảng danh mục trong mẫu. Bấm \"Nhờ AI đọc mẫu\".", 4500); }
+    const xb = kind === "pdf" ? await wb.xlsx.writeBuffer() : buf;
+    await tplSave({ name: file.name || "Mẫu biên bản", kind, at: Date.now(), scan, sheet: scan ? scan.sheet : (wb.worksheets[0] || {}).name }, xb);
+    if (kind === "pdf" && !scan) await tplAI();
+    else toast(kind === "pdf" ? "Đã dựng lại mẫu từ file PDF. Kiểm tra các cột bên dưới." : "Đã nạp mẫu. Kiểm tra các cột bên dưới.", 3500);
+  } catch (e) { console.error(e); toast("Không đọc được mẫu: " + (e && e.message || e), 5000); }
+}
+async function tplDelSrc() { try { await tx("photos", "readwrite", s => s.delete("tplsrc_" + CFG.cur)); } catch (e) {} }
+function tplSub() { const T = TPL(); return T ? T.name + " · " + (T.scan ? Object.keys(T.scan.cols).length + " cột tự điền" : "chưa nhận ra bảng") : "Đang dùng mẫu mặc định của app"; }
+function renderTpl() {
+  const T = TPL(), box = $("pTpl"); if (!box) return;
+  if (!T) { box.innerHTML = '<p class="tph">Biên bản đang dùng <b>mẫu mặc định của app</b>. Nếu dự án dùng mẫu riêng, nạp file biên bản của dự án (Excel hoặc PDF). App sẽ điền các lỗi vào đúng mẫu đó, giữ nguyên tiêu đề, logo, phần chữ ký.</p><button class="btn p" id="tplAdd" style="width:100%">+ Nạp file mẫu (Excel hoặc PDF)</button>'; $("tplAdd").onclick = tplPick; return; }
+  const S = T.scan, used = S ? S.cols : {}, hd = S ? Object.fromEntries(S.heads.map(h => [h[0], h[1]])) : {};
+  const row = ([k, lb]) => { const c = used[k]; return '<button class="tpr" data-tf="' + k + '"><span>' + esc(lb) + '</span><b class="' + (c ? "" : "no") + '">' + (c ? "Cột " + colL(c) + " · " + esc((hd[colL(c)] || "").slice(0, 28)) : "Không có") + "</b><i>›</i></button>"; };
+  const cl = { so: "Số biên bản", ngay: "Ngày lập", ph: "Mã {…}" }; TV_LB.forEach(x => cl[x[0]] = x[1]);
+  box.innerHTML = '<div class="tpc"><div class="tpi">' + (T.kind === "pdf" ? "PDF" : "XLS") + '</div><div><b>' + esc(T.name) + "</b><span>" + (T.kind === "pdf" ? "Dựng lại từ file PDF" : "File Excel của dự án") + (T.ai ? " · AI đã đọc" : "") + "</span></div></div>" +
+    (S ? '<div class="tps">Bảng danh mục ở hàng ' + S.hdr + ", ghi lỗi từ hàng " + S.data + " (mẫu có sẵn " + S.blanks + " hàng, thiếu thì app tự thêm hàng).</div>" : '<div class="tps warn">App chưa nhận ra bảng danh mục. Bấm "Nhờ AI đọc mẫu".</div>') +
+    '<div class="sec" style="margin-top:10px">Cột trong bảng</div><div class="box">' + ["stt", "ma", "viTri", "moTa", "mucDo", "yeuCau", "dv", "han", "tt", "gc", "anh"].map(k => TF.find(f => f[0] === k)).filter(([k]) => k !== "gc" && k !== "anh" || used[k]).map(row).join("") + "</div>" +
+    (S && S.cells.length ? '<div class="sec">Ô thông tin app tự điền</div><div class="box">' + S.cells.map(x => '<div class="tpr"><span>' + esc(cl[x.k] || x.k) + "</span><b>Ô " + x.a + "</b></div>").join("") + "</div>" : "") +
+    '<div class="tpa"><button class="btn o" id="tplAI">Nhờ AI đọc mẫu</button><button class="btn p" id="tplTry">Xem thử biên bản</button></div>' +
+    (TAIP ? '<button class="btn o" id="tplPaste" style="width:100%;margin-top:8px">Dán kết quả AI</button>' : "") +
+    '<div class="tpa"><button class="btn o" id="tplNew">Nạp mẫu khác</button><button class="btn r" id="tplDel">Bỏ mẫu</button></div>';
+  box.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => tplPickCol(b.dataset.tf));
+  $("tplAI").onclick = tplAI; $("tplTry").onclick = tplTry; $("tplNew").onclick = tplPick;
+  if ($("tplPaste")) $("tplPaste").onclick = () => tplClip(true);
+  $("tplDel").onclick = () => sheet("Bỏ mẫu biên bản?", "Biên bản của gói này sẽ dùng lại mẫu mặc định của app.", [["", "Bỏ mẫu", async () => { delete CFG.tpls[CFG.cur]; saveCfg(); await tx("photos", "readwrite", s => s.delete(tplKey())); await tplDelSrc(); renderTpl(); toast("Đã bỏ mẫu"); }, "#b42318"]]);
+}
+function tplPick() { $("inTpl").value = ""; $("inTpl").click(); }
+function tplPickCol(k) {
+  const T = TPL(); if (!T || !T.scan) return;
+  sheet("Cột " + TFN[k], "Chọn cột trong mẫu dùng để ghi " + TFN[k].toLowerCase(), T.scan.heads.map(([c, t]) => ["", "Cột " + c + " · " + t + (T.scan.cols[k] === colN(c) ? "  ✓" : ""), () => { T.scan.cols[k] = colN(c); T.hint = T.hint || { cot: {} }; T.hint.cot = Object.assign(T.hint.cot || {}, { [k]: c }); tplSave(T); }]).concat([["", "Không ghi trường này", () => { delete T.scan.cols[k]; T.hint = T.hint || {}; T.hint.cot = Object.assign(T.hint.cot || {}, { [k]: "" }); tplSave(T); }, "#b42318"]]));
+}
+async function tplAI() {
+  const T = TPL(); if (!T) return;
+  const src = T.kind === "pdf" ? await getPhoto("tplsrc_" + CFG.cur) : await getPhoto(tplKey()); if (!src) { toast("Không còn file mẫu gốc, hãy nạp lại"); return; }
+  const dump = await tplDump(T.kind, await src.arrayBuffer()), pr = tplPrompt(T.kind, dump), a = AIS[CFG.ai || "claude"];
+  try { await clipWrite(pr); } catch (e) {}
+  TAIP = { t: Date.now() }; renderTpl();
+  if (Ai) { const r = await Ai.openApp({ package: a[1], text: pr, url: a[2] }); if (r && r.result === "opened") toast("Lời nhắc đã chép: dán vào " + a[0] + ", gửi, rồi bấm Sao chép câu trả lời và quay lại app", 5000); else toast("Lời nhắc đã chép, dán vào AI bất kỳ", 4000); }
+  else toast("Đã chép lời nhắc. Dán vào " + a[0] + " rồi gửi.", 3500);
+}
+async function tplApplyAI(o) {
+  const T = TPL(); if (!T) return false;
+  if (T.kind === "pdf") {
+    if (!o || !Array.isArray(o.cot) || !o.cot.length) return false;
+    const src = await getPhoto("tplsrc_" + CFG.cur), wb = await tplFromPdf(await src.arrayBuffer(), o), scan = tplScan(wb);
+    T.scan = scan; T.sheet = scan ? scan.sheet : T.sheet; T.ai = true; TAIP = null; await tplSave(T, await wb.xlsx.writeBuffer());
+  } else {
+    if (!o || (!o.cot && !o.hang_tieu_de)) return false;
+    const wb = await tplBook(); T.hint = o; const scan = tplScan(wb, o) || T.scan; if (o.hang_tieu_de && scan) { scan.hdr = +o.hang_tieu_de; if (o.hang_dau_du_lieu) scan.data = +o.hang_dau_du_lieu; }
+    T.scan = scan; T.ai = true; TAIP = null; await tplSave(T);
+  }
+  toast("AI đã đọc mẫu. Kiểm tra lại các cột rồi bấm Xem thử.", 4000); return true;
+}
+async function tplClip(manual) {
+  let t = ""; try { t = await clipRead(); } catch (e) {}
+  const o = t && !t.includes(TPL_HEAD) ? findJSON(t) : null;
+  if (o && await tplApplyAI(o)) return true;
+  if (manual) { const bg = sheet("Dán kết quả AI", "Sao chép câu trả lời của AI rồi dán vào ô dưới.", []); const s = bg.querySelector(".sheet"); const ta = document.createElement("textarea"); ta.className = "inp"; ta.style.minHeight = "120px"; const b = document.createElement("button"); b.className = "btn p"; b.style.cssText = "width:100%;margin-top:10px"; b.textContent = "Dùng kết quả"; b.onclick = async () => { const o2 = findJSON(ta.value); if (!o2 || !(await tplApplyAI(o2))) { toast("Không thấy khối JSON mẫu trong nội dung dán"); return; } bg.remove(); }; s.append(ta, b); }
+  return false;
+}
+async function tplReturn() { if (!TAIP || cur !== "sProjS" || document.visibilityState !== "visible") return; await new Promise(r => setTimeout(r, 400)); if (document.hasFocus()) tplClip(false); }
+document.addEventListener("visibilitychange", tplReturn); window.addEventListener("focus", tplReturn);
+// xem thử: dùng các lỗi đang có (tối đa 5), chưa có lỗi thì dùng 2 lỗi mẫu
+async function tplTry() {
+  let arr = ITEMS.slice(0, 5);
+  if (!arr.length) arr = [{ code: "KC-001", viTri: "Dầm D2 trục (B-C)/2", moTa: "Rỗ mặt bê tông, lộ cốt thép đai", mucDo: "Nghiêm trọng", yeuCau: "Đục bỏ phần rỗ, vệ sinh, trám vữa không co ngót", dv: CFG.nt || "Nhà thầu", han: today(), status: "mo", hist: [], hm: CFG.hm[0], cn: CFG.cn[0] }, { code: "XT-001", viTri: "Tường trục 3", moTa: "Trát bong rộp", mucDo: "Nhẹ", yeuCau: "Đục bỏ, trát lại", dv: CFG.nt || "Nhà thầu", han: today(), status: "dasua", hist: [], hm: CFG.hm[0], cn: CFG.cn[0] }];
+  BBK = "kt"; X.photos = false; X.plans = false; TPLUSE = true;
+  try { const blob = await buildPdf(arr); TPLUSE = false; const f = { name: "Xem-thu-mau.pdf", blob, kind: "pdf", type: "application/pdf" }; X.last = f; await openPreview(f, arr); }
+  catch (e) { console.error(e); toast("Lỗi dựng biên bản theo mẫu: " + (e && e.message || e), 5000); }
+}
+let TPLUSE = false; // biên bản đang lập theo mẫu dự án
 // ---------- excel ----------
 async function buildXlsx(arr) {
+  if (TPLUSE) return buildTplXlsx(arr);
   const wb = new ExcelJS.Workbook(); wb.creator = "Defect list"; wb.created = new Date();
   const TNR = "Times New Roman", NAVY = "FF1D4971";
   const thin = { style: "thin", color: { argb: "FF555555" } }, B4 = { top: thin, left: thin, bottom: thin, right: thin };
@@ -2953,6 +3307,7 @@ async function replacePlan(id, file) {
 }
 let REPLACE = null;
 $("pPlans").addEventListener("click", e => { const b = e.target.closest("[data-prep]"); if (!b) return; REPLACE = b.closest("[data-id]").dataset.id; PLAN_AFTER = null; $("inPlan").value = ""; $("inPlan").click(); });
+$("inTpl").onchange = e => { const f = e.target.files && e.target.files[0]; if (f) tplLoadFile(f); };
 $("pPlanAdd").onclick = () => { REPLACE = null; PLAN_AFTER = null; $("inPlan").value = ""; $("inPlan").click(); };
 $("inPlan").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
