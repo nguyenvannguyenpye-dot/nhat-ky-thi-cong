@@ -254,6 +254,9 @@ function ev(expr) {
   // 15/12: bong bóng hiện mỗi khi rời app (sang Zalo…), không cần đang chờ AI
   await backToApp();
   await ev(`const b=[...document.querySelectorAll(".stbar.wait button")].find(x=>x.innerText.includes("Hủy")); b&&b.click(); return 1`); await sleep(1000);
+  // 18/12: sau khi bấm chọn ảnh (tạm ẩn bong bóng), quay lại app thì bong bóng phải hoạt động lại
+  await ev(`document.getElementById("file").click(); return 1`); await sleep(3000);
+  sh("adb shell input keyevent 4"); await sleep(1500); await backToApp();
   sh(`adb shell am start -a android.intent.action.VIEW -d https://example.org`); await sleep(5000);
   const svc3 = sh(`adb shell dumpsys activity services ${PKG} | grep -E "BubbleService" | head -3`);
   check("Bong bóng hiện khi rời app sang app khác (không chờ AI)", /BubbleService/.test(svc3), svc3);

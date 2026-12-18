@@ -138,6 +138,7 @@ public class BubblePlugin extends Plugin {
         String text = call.getString("text", "");
         PackageManager pm = getContext().getPackageManager();
         JSObject r = new JSObject();
+        prefs(getContext()).edit().putBoolean("wanted", true).apply(); // sang app AI: luôn hiện bong bóng
         if (!text.isEmpty()) try {
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("text/plain");

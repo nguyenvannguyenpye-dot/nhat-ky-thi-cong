@@ -61,6 +61,9 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         visible = true;
+        // Bỏ trạng thái "tạm ẩn" (đặt khi mở bộ chọn ảnh) mỗi khi quay lại app, kể cả khi WebView
+        // không báo visibilitychange: tránh bong bóng bị tắt luôn sau lần chọn ảnh.
+        BubblePlugin.prefs(this).edit().putBoolean("wanted", true).apply();
         stopBubble();
     }
 

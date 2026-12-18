@@ -88,7 +88,7 @@ public class BubbleService extends Service {
         if (intent != null && "stop".equals(intent.getAction())) {
             hide();
             if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true);
-            stopSelf();
+            stopSelf(startId); // chỉ tắt nếu không có lệnh mở mới đang chờ
             return START_NOT_STICKY;
         }
         if (!MainActivity.visible) show();
