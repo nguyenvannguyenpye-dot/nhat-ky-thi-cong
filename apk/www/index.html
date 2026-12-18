@@ -932,7 +932,11 @@ function fileBubble(m) {
   }
   b.append(top);
   const foot = el("div", "ff");
-  if (m.photos !== undefined && !m.weekly) { const e = el("button", "lk", m.photos ? `Xem / đổi ${m.photos} ảnh` : "Thêm ảnh"); e.onclick = () => { if (!sortedPhotos().length) { $("file").click(); return; } S.trayHidden = false; save(); render(); }; foot.append(e); }
+  if (m.photos !== undefined && !m.weekly) { const e = el("button", "lk", m.photos ? `Xem / đổi ${m.photos} ảnh` : "Thêm ảnh"); e.onclick = async () => {
+    const fp = (S.filePhotos || {})[m.id];
+    if (fp && fp.length && S.cur && m.name === fileName(S.cur)) { S.photoIds = []; await restorePhotos(fp); S.autoCleared = null; S.exportSig = photoSig(); }
+    if (!sortedPhotos().length) { $("file").click(); return; }
+    S.trayHidden = false; save(); render(); }; foot.append(e); }
   if (has) { const q = el("button", "lk", "Xem nhanh"); q.onclick = () => previewFile(m); foot.append(q); }
   if (has && isDiaryMsg(m) && !window.selMode) { const q = el("button", "lk", "Chọn"); q.title = "Chọn để lập báo cáo tuần"; q.onclick = () => selStart(m); foot.append(q); }
   foot.append(el("time", null, (m.status ? m.status + " · " : has ? "" : "File đã hết hạn trên máy, bấm Cập nhật file · ") + hhmm(m.t)));
@@ -1400,9 +1404,14 @@ function manualTemp(t) {
   return true;
 }
 window.NKT = { hasTemp, withTemp, fetchTemp, ensureTemp, manualTemp, files, get S() { return S; } };
+async function restorePhotos(pids) {
+  for (const id of pids || []) if (!photos[id]) { try { const v = await idbGet(id); if (v && v.blob) photos[id] = Object.assign(v, { url: URL.createObjectURL(v.blob) }); } catch (e) {} }
+  const add = (pids || []).filter(id => photos[id] && !S.photoIds.includes(id)); S.photoIds.push(...add); return add.length;
+}
 async function exportFile(m, btn) {
   if (btn) btn.disabled = true;
   try {
+    if (S.autoCleared && m.data && S.autoCleared.ngay === m.data.ngay) { await restorePhotos(S.autoCleared.pids); S.autoCleared = null; }
     await ensureTemp(m.data);
     const blob = await makeXlsx(m.data);
     const id = "f" + Date.now() + Math.random().toString(36).slice(2, 6);
@@ -1410,7 +1419,10 @@ async function exportFile(m, btn) {
     try { await libSaveDiary(m.data, fileName(m.data), blob, "app"); } catch (e) {}
     m.exported = true; S.exportSig = photoSig(); S.lastExport = Date.now(); S.trayHidden = true; trayNote = "";
     { const tt = document.getElementById("toast"); if (tt) tt.classList.remove("on"); }
+    const usedP = diaryPhotos();
     push({ id, role: "bot", kind: "file", name: fileName(m.data), size: blob.size, photos: diaryPhotos().length });
+    S.filePhotos = Object.assign(S.filePhotos || {}, { [id]: usedP });
+    S.autoCleared = { ngay: m.data.ngay, pids: usedP }; S.photoIds = []; trayNote = ""; S.exportSig = photoSig(); save(); render();
   } catch (e) {
     push({ role: "bot", kind: "text", text: "Không tạo được file: " + (e && e.message || "lỗi không rõ") });
   } finally { if (btn) btn.disabled = false; }
@@ -2461,7 +2473,7 @@ $("newYes").onclick = async () => {
   if (ctl) ctl.abort();
   for (const id in photos) { URL.revokeObjectURL(photos[id].url); delete photos[id]; }
   for (const id in files) delete files[id];
-  S = { msgs: [], cur: null, pending: [], photoIds: [], waitPhotos: null }; trayNote = ""; save(); await idbClear(); render();
+  S = { msgs: [], cur: null, pending: [], photoIds: [], waitPhotos: null, filePhotos: {}, autoCleared: null }; trayNote = ""; save(); await idbClear(); render();
 };
 document.querySelectorAll(".sheet").forEach(s => s.addEventListener("click", e => { if (e.target === s) s.classList.remove("on"); }));
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".sheet.on").forEach(s => s.classList.remove("on")); });
