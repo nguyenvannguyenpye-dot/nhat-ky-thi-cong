@@ -342,7 +342,7 @@ const addPhoto = (btn, color) => `
   await ev(`const x=document.getElementById("plDx"); if(x) x.click(); return 1`);
   // 1.18: chạm thật nút lọc giữa thanh sau khi có thông báo, nút Vừa màn hình, vẽ đám mây
   await ev(`toast("Thông báo thử dài để kiểm tra không che nút lọc ở giữa thanh phía trên"); return 1`); await sleep(3200);
-  const tapDev = async sel => { const q = await ev(`const r=document.querySelector('${sel}').getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]`); sh(`adb shell input tap ${Math.round(q[0] * gr.dpr)} ${Math.round(q[1] * gr.dpr + offY)}`); await sleep(700); };
+  const tapDev = async sel => { const q = await ev(`const e=document.querySelector('${sel}'); let r=e.getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight-64){ e.scrollIntoView({block:"center"}); await new Promise(z=>setTimeout(z,300)); r=e.getBoundingClientRect(); } return [r.left+r.width/2, r.top+r.height/2]`); sh(`adb shell input tap ${Math.round(q[0] * gr.dpr)} ${Math.round(q[1] * gr.dpr + offY)}`); await sleep(700); };
   // 1.27: nhiều mặt bằng chọn bằng nút sổ xuống (chạm thật)
   await ev(`const a=PLANS[0]; PLANS.push(Object.assign({}, a, {id:"tmpPl", name:"Tầng 9 thử"})); renderPlChips(); return 1`); await sleep(400);
   check("Có từ 2 mặt bằng: hiện nút sổ xuống chọn mặt bằng", await ev(`return !document.getElementById("plChips").hidden && !!document.getElementById("plDD")`));
@@ -690,10 +690,13 @@ const addPhoto = (btn, color) => `
       {k:"item",id:"si2",plan:"spl1",x:650,y:420,viTri:"",moTa:"Gạch sứt mép (thử chuyển)",mucDo:"thap",grp:"",no:2,created:Date.now(),upd:1,photo:ph,type:"image/jpeg"},{k:"end",items:2,plans:1}];
     window.__z39 = new Blob([L.map(x=>JSON.stringify(x)).join("\\n")+"\\n"]);
     return await PL.writeNative("thu-chuyen.json", window.__z39, "CACHE")`);
+  const z39q = sh(`adb shell cmd package query-activities --brief -a android.intent.action.SEND -t application/json`);
+  check("1.39 Android liệt kê Defect list khi chia sẻ file .json (hiện trong bảng chia sẻ)", z39q.includes(PKG), z39q.split("\n").filter(x => /\//.test(x)).slice(0, 12));
   const z39am = sh(`adb shell am start -a android.intent.action.SEND -t application/json --eu android.intent.extra.STREAM ${z39u} -n ${PKG}/.MainActivity`);
+  await sleep(2500); const z39cn = await connect();
   let z39a = null; for (let k = 0; k < 15; k++) { await sleep(1000); z39a = await ev(`return {cur, n: document.querySelectorAll("#rList .rcvi").length, b: document.getElementById("rGo").textContent}`); if (z39a && z39a.cur === "sRcv") break; }
   shot("21-nhan-loi-chup-loi-nhanh");
-  check("1.39 Android gửi file Chụp lỗi nhanh sang: mở màn Nhận lỗi, đọc 2 lỗi", z39a && z39a.cur === "sRcv" && z39a.n === 2 && /Nhận 2 lỗi/.test(z39a.b), { z39u, z39am, z39a });
+  check("1.39 Android gửi file Chụp lỗi nhanh sang: mở màn Nhận lỗi, đọc 2 lỗi", z39a && z39a.cur === "sRcv" && z39a.n === 2 && /Nhận 2 lỗi/.test(z39a.b), { z39u, z39am, z39cn, z39a, top: TOP(), crash: z39a && z39a.cur === "sRcv" ? "" : sh(`adb logcat -d | grep -E "AndroidRuntime|FATAL|punchlist" | tail -15`) });
   await tapDev("#rGo"); await sleep(4000);
   const z39b = await ev(`const a=(await rawItems()).filter(i=>i.src==="si1"||i.src==="si2"); const pl=(await rawPlans()).find(p=>p.src==="spl1"); return {cur, n:a.length, md:a.map(i=>i.mucDo).join(","), loc:a.map(i=>i.viTri).join(" | "), pin:a.every(i=>i.pin&&pl&&i.pin.plan===pl.id), ph:a.every(i=>i.before.length===1), code:a.map(i=>i.code).join(","), ax: pl ? pl.ax.length : -1}`);
   shot("22-da-nhan-loi");
@@ -704,7 +707,7 @@ const addPhoto = (btn, color) => `
   check("1.39 Không có lỗi JavaScript khi nhận lỗi", Array.isArray(jsErr39) && jsErr39.length === 0, jsErr39);
   // 1.26.1: xóa hết lỗi thì thanh Xuất/Xóa phải ẩn
   await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); SEL.clear(); ITEMS.forEach(i=>SEL.add(i.id)); renderList(); document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,600)); const ok=[...document.querySelectorAll(".sheet .mi")].find(x=>/^Xóa \\d+ lỗi/.test(x.textContent.trim())); if(ok) ok.click(); return !!ok`);
-  let dx = null; for (let k = 0; k < 60; k++) { await sleep(2000); dx = await ev(`return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`); if (dx && dx.n === 0) break; }
+  let dx = null; for (let k = 0; k < 60; k++) { await sleep(2000); dx = await ev(`return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`); if (dx && (dx.n === 0 || dx.error)) break; }
   await sleep(800); dx = await ev(`return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`);
   shot("17-xoa-het");
   check("Xóa hết lỗi: ẩn thanh Xuất/Xóa, hiện lại nút Ghi lỗi mới", dx && dx.n === 0 && !dx.bar && dx.fab, dx);
