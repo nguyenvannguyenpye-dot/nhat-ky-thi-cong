@@ -104,6 +104,15 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const c1 = await ev(`return document.getElementById("plCard").hidden ? null : {loc: document.querySelector("#plCard .plloc").textContent, mo: !!document.getElementById("pcMo"), no: document.querySelector("#plCard .no").textContent}`);
   shot("06-cham-ghim-o-mo-ta");
   check("Chạm THẬT lên bản vẽ: đặt ghim số 1, hiện ô mô tả + vị trí tự điền", c1 && c1.mo && c1.no === "1" && /\(A-B\)\/\(1-2\)/.test(c1.loc), c1);
+  // nút micro: chạm THẬT → mở nhận giọng nói của máy (hoặc báo máy chưa có)
+  await ev(`window.CL_SPEECH=null; return 1`);
+  await tapEl("#pcMic"); await sleep(3500); const tSp = TOP(); const sp1 = await ev(`return window.CL_SPEECH`);
+  shot("06b-giong-noi");
+  if (!tSp.includes(PKG)) { sh("adb shell input keyevent 4"); await sleep(2500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); } }
+  await connect(); await sleep(500);
+  const sp2 = await ev(`return {r: window.CL_SPEECH, card: !document.getElementById("plCard").hidden && !!document.getElementById("pcMo")}`);
+  check("Ô mô tả có nút micro: mở nhận giọng nói (hoặc báo máy chưa có), quay lại vẫn giữ ô mô tả", ((!tSp.includes(PKG) && sp2 && sp2.r !== undefined) || sp1 === "missing") && sp2 && sp2.card, { top: tSp, r1: sp1, r2: sp2 });
+  check("Chuẩn hóa lời nói tên trục", (await ev(`return CL.voiceFix("tường trục a gạch bê xẹt một gạch hai bị nứt")`)) === "Tường trục (A-B)/(1-2) bị nứt");
   await ev(`document.getElementById("pcMo").value="Tuong nut chan"; return 1`);
   await tapEl("#pcSave"); await sleep(500);
   check("Lưu: có 1 lỗi, ghim số 1 hiện trên bản vẽ", await ev(`return CL.ITEMS.length===1 && document.querySelectorAll("#plPins .pin:not(.new)").length===1 && CL.ITEMS[0].moTa==="Tuong nut chan"`));

@@ -27,6 +27,9 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .inp{width:100%;background:#fff;border:1px solid #c4cfdb;border-radius:9px;padding:10px;font-size:15px;outline:0;-webkit-appearance:none;appearance:none}
 .inp:focus{border-color:var(--navy);box-shadow:0 0 0 2px rgba(29,73,113,.15)}
 textarea.inp{resize:none;min-height:66px;line-height:1.4}
+.taw{position:relative}.taw textarea{padding-right:50px}
+.mic{position:absolute;right:6px;bottom:6px;width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}.mic svg{width:21px;height:21px}
+.mic.rec{background:var(--red);animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(217,45,32,.25)}}
 .toast{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 14px;border-radius:10px;font-size:13.5px;z-index:99;max-width:92%;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .25s;text-align:center;pointer-events:none}
 .sheetbg{position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:50;display:flex;align-items:flex-end}
 .sheet{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px calc(18px + var(--sab,0px));max-height:88%;overflow-y:auto}
@@ -249,6 +252,52 @@ function planLoc(pl, x, y) {
   else if (pl.bm.length && grid && !onAny) s = "Ô sàn " + ord.map(fmt).join("/");
   else s = grid ? grid.charAt(0).toUpperCase() + grid.slice(1) : "";
   return (pl.name ? pl.name + (s ? " – " : "") : "") + s;
+}
+// ---------- chuẩn hóa lời nói: tên trục ----------
+const VF_LET = { "a": "A", "bê": "B", "bờ": "B", "xê": "C", "cê": "C", "dê": "D", "đê": "D", "đờ": "D", "e": "E", "ê": "E", "ép": "F", "gờ": "G", "giê": "G", "hát": "H", "i": "I", "ca": "K", "ka": "K", "lờ": "L", "em": "M", "mờ": "M", "en": "N", "nờ": "N", "ô": "O", "o": "O", "pê": "P", "pờ": "P", "quy": "Q", "ét": "S", "tê": "T", "u": "U", "vê": "V", "ích": "X", "y": "Y", "dét": "Z" };
+const VF_NUM = { "một": 1, "mốt": 1, "hai": 2, "ba": 3, "bốn": 4, "tư": 4, "năm": 5, "lăm": 5, "sáu": 6, "bảy": 7, "tám": 8, "chín": 9 };
+const VF_DASH = ["gạch ngang", "gạch nối", "gạch", "ngang", "đến", "tới"], VF_SLASH = ["gạch chéo", "xẹt", "xẹc", "sẹt", "sẹc", "xét", "chéo", "trên"];
+function voiceFix(t) {
+  t = String(t || "").replace(/\s+/g, " ").trim().replace(/(\d+)\s*phẩy\s*(\d+)/gi, "$1,$2");
+  const w = [], glue = [];
+  t.split(" ").forEach(x => x.split(/([\/\-–])/).filter(Boolean).forEach((p, k) => { w.push(p); glue.push(k > 0); }));
+  const out = [];
+  const low = i => (w[i] || "").toLowerCase();
+  const sepAt = i => { for (const [list, k] of [[VF_SLASH, "/"], [VF_DASH, "-"]]) for (const s of list) { const n = s.split(" ").length; if (w.slice(i, i + n).join(" ").toLowerCase() === s) return [k, n]; } if (w[i] === "/") return ["/", 1]; if (w[i] === "-" || w[i] === "–") return ["-", 1]; return null; };
+  const itemAt = i => {
+    const x = low(i);
+    if (/^[a-z]\d{0,2}'?$/i.test(w[i] || "") || /^[A-Z]{2}\d{0,2}$/.test(w[i] || "")) return [w[i].toUpperCase(), 1, "L"];
+    if (/^\d{1,3}[a-z]?'?$/i.test(w[i] || "")) return [w[i].toUpperCase(), 1, "N"];
+    if (VF_LET[x]) return [VF_LET[x], 1, "L"];
+    if (x === "mười") { const d = VF_NUM[low(i + 1)]; return d > 0 ? [String(10 + d), 2, "N"] : ["10", 1, "N"]; }
+    if (VF_NUM[x] !== undefined) {
+      if (low(i + 1) === "mươi") { const d = VF_NUM[low(i + 2)]; return d !== undefined && d > 0 ? [String(VF_NUM[x] * 10 + d), 3, "N"] : [String(VF_NUM[x] * 10), 2, "N"]; }
+      return [String(VF_NUM[x]), 1, "N"];
+    }
+    return null;
+  };
+  for (let i = 0; i < w.length;) {
+    if (low(i) === "chục" && !VF_NUM[low(i - 1)] && itemAt(i + 1) && itemAt(i + 1)[2] === "L") w[i] = "trục"; // giọng Nam: "trục" hay bị nhận thành "chục"
+    if (low(i) !== "trục") { out.push((glue[i] && out.length ? "\u0000" : "") + w[i]); i++; continue; }
+    out.push(w[i]); i++;
+    const groups = [[]]; let j = i, last = null;
+    while (j < w.length) {
+      const it = itemAt(j);
+      if (it) {
+        const g = groups[groups.length - 1];
+        if (last && last[2] === "L" && it[2] === "L" && g.length) g[g.length - 1] += it[0]; else g.push(it[0]);
+        last = it; j += it[1]; i = j; continue;
+      }
+      const sp = sepAt(j);
+      if (sp && last && itemAt(j + sp[1])) { if (sp[0] === "/") groups.push([]); last = null; j += sp[1]; continue; }
+      break;
+    }
+    const gs = groups.filter(g => g.length);
+    if (!gs.length) continue;
+    out.push(gs.map(g => gs.length > 1 && g.length > 1 ? "(" + g.join("-") + ")" : g.join("-")).join("/"));
+  }
+  let r = out.join(" ").replace(/ \u0000/g, "").replace(/\s+([,.;:])/g, "$1");
+  return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
 const VER = "1.0 (19/12/2026)";
@@ -504,10 +553,11 @@ function placeNew(x, y, photo) {
   const no = planItems(PV.pl).length + 1;
   $("plCard").hidden = false;
   $("plCard").innerHTML = '<div class="plk"><span class="no">' + no + "</span>Lỗi mới<button class=\"x\" id=\"pcX\" aria-label=\"Đóng\">×</button></div>" +
-    '<div class="plrow"><img src="' + PV.photoUrl + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(loc || "") + (loc ? "" : "<i>Bản vẽ không có tên trục, vị trí theo dấu ghim</i>") + '</div><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi (VD: Tường nứt chân, trát bong)"></textarea></div></div>' +
+    '<div class="plrow"><img src="' + PV.photoUrl + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(loc || "") + (loc ? "" : "<i>Bản vẽ không có tên trục, vị trí theo dấu ghim</i>") + '</div><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi (VD: Tường nứt chân, trát bong) – bấm micro để nói"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
     '<div class="plb"><button class="btn o" id="pcAgain" style="flex:.8">Chạm lại chỗ khác</button><button class="btn p" id="pcSave">Lưu</button><button class="btn k" id="pcNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Lưu, chụp tiếp</button></div>';
   $("pcImg").onclick = () => viewPhoto(PV.photo);
   $("pcX").onclick = $("pcAgain").onclick = () => { PV.pin = null; $("plCard").hidden = true; $("plHint").hidden = false; drawPins(); };
+  $("pcMic").onclick = micInput;
   $("pcSave").onclick = () => saveNew(false); $("pcNext").onclick = () => saveNew(true);
 }
 async function saveNew(next) {
@@ -525,10 +575,11 @@ function itemCard(it) {
   const url = URL.createObjectURL(it.photo);
   $("plCard").hidden = false;
   $("plCard").innerHTML = '<div class="plk"><span class="no">' + noOf(it) + "</span>" + esc(dstr(it.created)) + '<button class="x" id="pcX" aria-label="Đóng">×</button></div>' +
-    '<div class="plrow"><img src="' + url + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(it.viTri || "Theo dấu ghim trên bản vẽ") + '</div><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi"></textarea></div></div>' +
+    '<div class="plrow"><img src="' + url + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(it.viTri || "Theo dấu ghim trên bản vẽ") + '</div><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
     '<div class="plb"><button class="btn r" id="pcDel" style="flex:.7">Xóa</button><button class="btn o" id="pcPh" style="flex:.9">Chụp lại ảnh</button><button class="btn p" id="pcOk">Lưu</button></div>';
   $("pcMo").value = it.moTa || "";
   $("pcImg").onclick = () => viewPhoto(it.photo);
+  $("pcMic").onclick = micInput;
   $("pcX").onclick = () => closeCard();
   $("pcOk").onclick = async () => { it.moTa = $("pcMo").value.trim(); it.updated = Date.now(); await putItem(it); closeCard(); toast("Đã lưu lỗi số " + noOf(it)); };
   $("pcPh").onclick = async () => { const raw = await getPhoto("cam"); if (!raw) return; it.photo = await shrink(raw); it.moTa = $("pcMo").value.trim(); await putItem(it); itemCard(it); toast("Đã thay ảnh"); };
@@ -609,6 +660,31 @@ async function dropPin(it, x, y) {
   window.addEventListener("mouseup", () => { if (md) { md = false; end(); } });
   box.addEventListener("wheel", e => { e.preventDefault(); if (!PV || !PV.vp) return; const [mx, my] = pt(e), lx = (mx - PV.tx) / PV.s, ly = (my - PV.ty) / PV.s; PV.s *= e.deltaY < 0 ? 1.25 : 0.8; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s, PV.s0 * 40)); PV.tx = mx - lx * PV.s; PV.ty = my - ly * PV.s; applyPV(); }, { passive: false });
 })();
+
+// ---------- nhập mô tả bằng giọng nói ----------
+const Speech = P("Speech");
+let recWeb = null;
+async function micInput(e) {
+  if (e) e.stopPropagation();
+  const m = $("pcMic"), ta = $("pcMo"); if (!m || !ta) return;
+  const add = t => { t = String(t || "").trim(); if (!t) return; t = t.charAt(0).toUpperCase() + t.slice(1); ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + t; ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 160) + "px"; };
+  if (Speech) {
+    m.classList.add("rec");
+    try {
+      const r = await Speech.speech({ lang: "vi-VN", prompt: "Nói mô tả lỗi" }); window.CL_SPEECH = r && r.result;
+      if (r.result === "ok") add(voiceFix(r.text));
+      else if (r.result === "missing") toast("Máy chưa có dịch vụ nhận giọng nói của Google. Dùng nút micro trên bàn phím.", 4500);
+    } catch (err) { toast("Không nhận được giọng nói: " + (err && err.message || err)); }
+    m.classList.remove("rec"); return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast("Máy không hỗ trợ giọng nói. Dùng nút micro trên bàn phím."); return; }
+  if (recWeb) { recWeb.stop(); return; }
+  recWeb = new SR(); recWeb.lang = "vi-VN"; recWeb.interimResults = false;
+  recWeb.onresult = ev => add(voiceFix(ev.results[0][0].transcript));
+  recWeb.onend = () => { recWeb = null; m.classList.remove("rec"); };
+  m.classList.add("rec"); recWeb.start();
+}
 
 // ---------- xuất mặt bằng + danh sách lỗi ----------
 let FONTS = null;
@@ -821,7 +897,7 @@ $("pvSave").onclick = () => outFile("save");
   if (CFG.auto && PLANS.length && !location.hash.includes("nocam")) setTimeout(() => shoot("cam"), 400);
 })();
 // cho bài thử: đưa ảnh vào như vừa chụp
-window.CL = { get PLANS() { return PLANS; }, get ITEMS() { return ITEMS; }, get PV() { return PV; }, importPlanFile, openPlan, placeNew, buildPlanPdf, exportPlan, planLoc, shrink, X, VER,
+window.CL = { get PLANS() { return PLANS; }, get ITEMS() { return ITEMS; }, get PV() { return PV; }, importPlanFile, openPlan, placeNew, buildPlanPdf, voiceFix, micInput, exportPlan, planLoc, shrink, X, VER,
   fakeShot: async blob => { await openPlan(null, { photo: await shrink(blob) }); } };
 </script>
 </body></html>
