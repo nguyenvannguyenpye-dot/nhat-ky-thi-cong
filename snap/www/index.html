@@ -379,7 +379,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.3.2 (19/12/2026)";
+const VER = "1.3.3 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1079,8 +1079,9 @@ $("pvSave").onclick = () => outFile("save");
   new MutationObserver(updFab).observe($("plCard"), { attributes: true, attributeFilter: ["hidden"] });
   // mở app là bật máy ảnh NGAY; bản vẽ vẽ ngầm phía sau (màn tối che), chụp xong mặt bằng đã sẵn để ghim
   const cam = CFG.auto && PLANS.length && !location.hash.includes("nocam");
-  if (cam) { $("camCov").hidden = false; shoot("cam").finally(() => { $("camCov").hidden = true; }); }
-  if (PLANS.length) { const o = openPlan(CFG.plan); if (!cam) await o; } else { show("sPlan"); renderEmpty(); }
+  if (cam) { $("camCov").hidden = false; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150)))); shoot("cam").finally(() => { $("camCov").hidden = true; }); }
+  // vẽ bản vẽ sau khi máy ảnh đã lên (tránh tranh luồng lúc chuyển sang máy ảnh làm Android báo "không phản hồi")
+  if (PLANS.length) { if (cam) setTimeout(() => { if (!PV) openPlan(CFG.plan); }, 1200); else await openPlan(CFG.plan); } else { show("sPlan"); renderEmpty(); }
   window.__ready = true;
 })();
 // cho bài thử: đưa ảnh vào như vừa chụp
