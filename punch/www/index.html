@@ -402,7 +402,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.37.2 (19/12/2026)";
+const VER = "1.37.3 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -3656,7 +3656,11 @@ $("fPin").onclick = () => openPlan("pick", EPIN ? { plan: EPIN.plan, pin: EPIN }
 function renderPlansProj() {
   $("pPlans").innerHTML = PLANS.length ? PLANS.map(p => '<div class="plrow" data-id="' + p.id + '"><div class="pli"><input class="inp" data-pn value="' + esc(p.name) + '"><span>' + (p.ax.length ? "Đọc được " + p.ax.length + " trục" + (p.bm.length ? ", " + p.bm.length + " nhãn dầm" : "") + (p.rm.length ? ", " + p.rm.length + " tên phòng" : "") : '<b style="color:#b42318">Không đọc được chữ trong file</b> (chữ đã thành nét vẽ): ghim được, vị trí tự ghi') + " · " + esc(p.file || "") + (p.page > 1 ? " tr." + p.page : "") + '</span></div><button class="ib2 prep" data-prep>Thay bản vẽ</button><button class="ib2" data-pdel aria-label="Xóa">×</button></div>').join("") : '<div class="pnote">Chưa có bản vẽ. Nạp file PDF mặt bằng (xuất từ AutoCAD bằng Microsoft Print to PDF để giữ chữ).</div>';
 }
-$("pPlans").addEventListener("change", async e => { const i = e.target.closest("[data-pn]"); if (!i) return; const p = PLANS.find(x => x.id === i.closest("[data-id]").dataset.id); p.name = i.value.trim() || p.name; await putPlan(p); toast("Đã đổi tên mặt bằng"); });
+$("pPlans").addEventListener("change", async e => { const i = e.target.closest("[data-pn]"); if (!i) return; const p = PLANS.find(x => x.id === i.closest("[data-id]").dataset.id); const on = p.name, nn = i.value.trim() || p.name; p.name = nn; await putPlan(p);
+  let nc = 0;
+  if (nn !== on) for (const it of await allItems()) { if (!it.pin || it.pin.plan !== p.id || typeof it.viTri !== "string") continue; if (it.viTri === on || it.viTri.startsWith(on + " ")) { it.viTri = nn + it.viTri.slice(on.length); it.updated = Date.now(); await putItem(it); nc++; } }
+  if (nc) { ITEMS = await allItems(); }
+  toast("Đã đổi tên mặt bằng" + (nc ? " · cập nhật vị trí " + nc + " lỗi" : "")); });
 $("pPlans").addEventListener("click", async e => { const b = e.target.closest("[data-pdel]"); if (!b) return; const id = b.closest("[data-id]").dataset.id, p = PLANS.find(x => x.id === id); if (!(await confirmBox("Xóa mặt bằng " + p.name + "?", "Các lỗi đã ghim vẫn giữ nguyên, chỉ mất ghim trên bản vẽ này.", "Xóa", "#b42318"))) return; await delPlanDB(id); PLANS = PLANS.filter(x => x.id !== id); renderPlansProj(); });
 // ---------- thay bản vẽ mới, giữ ghim: khớp hai bản theo tên trục ----------
 // tìm phép đổi tọa độ x' = a·x + b cho một phương, từ các trục cùng tên
