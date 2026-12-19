@@ -198,14 +198,6 @@ function ev(expr) {
   await ev(`document.getElementById("wkGo").click(); return 1`); await sleep(9000);
   const wf = await ev(`const f = [...document.querySelectorAll("#log .file b")].map(b => b.innerText); return (document.getElementById("week").hidden ? "log|" : "week|") + f[f.length - 1]`);
   check("Xuất báo cáo tuần thành tin file trong chat", /^log\|Bao-cao-tuan_Tuan-50-2026\.xlsx$/.test(wf || ""), wf);
-  // ---- báo cáo tháng: dùng chung file tiến độ đã nhập ở tab tuần
-  await ev(`document.getElementById("tabMonth").click(); return 1`); await sleep(1500);
-  const moTd = await ev(`return !document.getElementById("month").hidden ? document.getElementById("moTd").innerText.replace(/\\n/g, " ") : "hidden"`);
-  check("Tab Báo cáo tháng dùng chung file tiến độ của báo cáo tuần", /Tiến độ thi công/.test(moTd || "") && /3 công tác/.test(moTd || ""), moTd);
-  shot("10c-bao-cao-thang");
-  await ev(`document.getElementById("moGo").click(); return 1`); await sleep(9000);
-  const mf = await ev(`const f = [...document.querySelectorAll("#log .file b")].map(b => b.innerText); return (document.getElementById("month").hidden ? "log|" : "month|") + f[f.length - 1]`);
-  check("Xuất báo cáo tháng thành tin file trong chat", /^log\|Bao-cao-thang_\d\d-2026\.xlsx$/.test(mf || ""), mf);
   shot("10b-file-bao-cao-tuan");
   const wc = await ev(`const r = await NKW.makeWeekly("2026-12-07", ["2026-12-08"], await NKW.LIB.kvGet("tiendo")); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await r.blob.arrayBuffer());
     const s = wb.worksheets; let t = ""; s[1].eachRow(x => x.eachCell(c => { if (typeof c.value === "string") t += c.value + "\\n"; }));
@@ -217,6 +209,14 @@ function ev(expr) {
   check("Trình xem hiện biểu đồ đúng cỡ và số dạng %", /^(6[0-9]{2})\|true$/.test(pvW || ""), pvW);
   shot("10c-xem-bao-cao-tuan");
   await ev(`document.getElementById("pvBack").click(); return 1`); await sleep(800);
+  // ---- báo cáo tháng: dùng chung file tiến độ đã nhập ở tab tuần
+  await ev(`document.getElementById("tabMonth").click(); return 1`); await sleep(1500);
+  const moTd = await ev(`return !document.getElementById("month").hidden ? document.getElementById("moTd").innerText.replace(/\\n/g, " ") : "hidden"`);
+  check("Tab Báo cáo tháng dùng chung file tiến độ của báo cáo tuần", /Tiến độ thi công/.test(moTd || "") && /3 công tác/.test(moTd || ""), moTd);
+  shot("10c-bao-cao-thang");
+  await ev(`document.getElementById("moGo").click(); return 1`); await sleep(9000);
+  const mf = await ev(`const f = [...document.querySelectorAll("#log .file b")].map(b => b.innerText); return (document.getElementById("month").hidden ? "log|" : "month|") + f[f.length - 1]`);
+  check("Xuất báo cáo tháng thành tin file trong chat", /^log\|Bao-cao-thang_\d\d-2026\.xlsx$/.test(mf || ""), mf);
   const sel = await ev(`const f = [...document.querySelectorAll("#log .fwrap")].find(w => /Nhat-ky-thi-cong_/.test(w.innerText)); [...f.querySelectorAll(".lk")].find(x => x.innerText === "Chọn").click(); await new Promise(r => setTimeout(r, 800));
     return (!document.getElementById("selBar").hidden) + "|" + document.querySelectorAll("#log .ck.on").length + "|" + document.getElementById("selTxt").innerText`);
   check("Chọn file nhật ký ngay trong chat", /^true\|1\|Đã chọn 1 ngày/.test(sel || ""), sel);
