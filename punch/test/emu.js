@@ -625,6 +625,12 @@ const addPhoto = (btn, color) => `
     delete CFG.tpls[CFG.cur]; saveCfg(); return r`);
   check("1.36 Nạp mẫu PDF: dựng lại mẫu, nhận ra ≥4 cột", z36p && z36p.kind === "pdf" && z36p.cols >= 4, z36p);
   // 1.37: mẫu biên bản Word (.docx): nạp, điền ô thông tin, chèn bảng tồn tại, xuất Word + PDF
+  // 1.37.1: đọc trục mặt bằng không bị nhãn lạc cùng cỡ chữ (số 10, chữ D) làm lệch
+  const z371 = await ev(`const T=[], mk=(s,cx,cy)=>T.push({s,x:cx,y:cy,ux:1,uy:0,w:6,sz:8,cx,cy});
+    for(let n=1;n<=10;n++){ mk(String(n),100*n,900); mk(String(n),100*n,100); } "ABCDEF".split("").forEach((c,k)=>{ mk(c,40,200+120*k); mk(c,1060,200+120*k); }); mk("10",130,500); mk("D",560,520); mk("D",580,540);
+    const a=analyzeText(T), pl={ax:a.ax,bm:[],rm:[],name:"T"}; const v=a.ax.filter(x=>x.k==="v"), h=a.ax.filter(x=>x.k==="h");
+    return {nv:v.length, nh:h.length, v10:(v.find(x=>x.n==="10")||{}).p, loc:planLoc(pl,550,500), loc2:planLoc(pl,420,700)}`);
+  check("1.37.1 Đọc trục: nhãn lạc (số 10, chữ D) không làm lệch; ghim giữa trục 5-6 ra (C-D)/(5-6), không ra (10-D)", z371 && z371.nv === 10 && z371.nh === 6 && z371.v10 === 1000 && /\(C-D\)\/\(5-6\)/.test(z371.loc) && /\(E-F\)\/\(4-5\)/.test(z371.loc2), z371);
   const z37 = await ev(`const Z=await jszip(), z=new Z(); const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     const P=(t,b)=>'<w:p><w:r>'+(b?'<w:rPr><w:b/></w:rPr>':'')+'<w:t xml:space="preserve">'+t+'</w:t></w:r></w:p>';
     z.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');

@@ -402,7 +402,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.37 (18/12/2026)";
+const VER = "1.37.1 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -3233,6 +3233,13 @@ function txtItems(tc) {
     return { s: i.str.trim(), x: t[4], y: t[5], ux, uy, w, sz, cx: t[4] + ux * w / 2 - uy * sz * 0.35, cy: t[5] + uy * w / 2 + ux * sz * 0.35 };
   });
 }
+// mỗi hướng chỉ giữ một họ nhãn (số hoặc chữ); nhãn lẻ khác họ là nhầm (vd chữ D lọt vào hàng trục số)
+function axClean(ax) {
+  let r = ax;
+  ["v", "h"].forEach(k => { const a = r.filter(x => x.k === k), nL = a.filter(x => x.f === "L").length, nN = a.length - nL;
+    if (nL && nN && Math.min(nL, nN) <= Math.max(nL, nN) * 0.34) { const keep = nL > nN ? "L" : "N"; r = r.filter(x => x.k !== k || x.f === keep); } });
+  return r;
+}
 function analyzeText(T) {
   const out = { ax: [], bm: [], rm: [], title: "" };
   // 1. trục: nhãn ngắn, cùng cỡ chữ lớn nhất có nhiều nhãn
@@ -3242,9 +3249,16 @@ function analyzeText(T) {
   if (best) {
     const lab = {}; best.v.forEach(t => (lab[t.s] = lab[t.s] || []).push(t));
     const fam = s => /\//.test(s) ? (/[A-Z]/.test(s.split("/")[1]) ? "L" : "N") : (/^[A-Z]/.test(s) ? "L" : "N");
-    const dirOf = {}; // hướng theo cặp nhãn xuất hiện 2 lần (đầu và cuối trục)
-    const vote = { L: { v: 0, h: 0 }, N: { v: 0, h: 0 } };
-    Object.keys(lab).forEach(s => { const o = lab[s]; if (o.length < 2) return; const dx = Math.max(...o.map(t => t.cx)) - Math.min(...o.map(t => t.cx)), dy = Math.max(...o.map(t => t.cy)) - Math.min(...o.map(t => t.cy)); dirOf[s] = dx < dy ? "v" : "h"; vote[fam(s)][dirOf[s]]++; });
+    const dirOf = {}, posOf = {}; // hướng + vị trí theo cặp nhãn thẳng hàng (đầu và cuối trục)
+    const vote = { L: { v: 0, h: 0 }, N: { v: 0, h: 0 } }, tolA = Math.max(3, best.k * 0.6);
+    // nhãn trùng tên nhưng nằm lạc chỗ khác (chữ ghi chú cùng cỡ) không được kéo vị trí trục đi
+    const aligned = o => { let bc = null;
+      ["v", "h"].forEach(k => { const key = t => k === "v" ? t.cx : t.cy, oth = t => k === "v" ? t.cy : t.cx, so = o.slice().sort((a, b) => key(a) - key(b));
+        for (let i = 0; i < so.length;) { let j = i; while (j + 1 < so.length && key(so[j + 1]) - key(so[j]) <= tolA) j++;
+          const g = so.slice(i, j + 1); if (g.length >= 2) { const sp = Math.max(...g.map(oth)) - Math.min(...g.map(oth)); if (sp >= best.k * 4) { const c = { k, p: g.reduce((a, t) => a + key(t), 0) / g.length, n: g.length, sp }; if (!bc || c.n > bc.n || (c.n === bc.n && c.sp > bc.sp)) bc = c; } }
+          i = j + 1; } });
+      return bc; };
+    Object.keys(lab).forEach(s => { const o = lab[s]; if (o.length < 2) return; const c = aligned(o); if (!c) { dirOf[s] = "x"; return; } dirOf[s] = c.k; posOf[s] = c.p; vote[fam(s)][c.k]++; });
     const fd = f => vote[f].v === vote[f].h ? null : vote[f].v > vote[f].h ? "v" : "h";
     let dL = fd("L"), dN = fd("N");
     if (!dL && dN) dL = dN === "v" ? "h" : "v"; if (!dN && dL) dN = dL === "v" ? "h" : "v";
@@ -3253,10 +3267,12 @@ function analyzeText(T) {
       dL = spread("L"); dN = spread("N");
     }
     Object.keys(lab).forEach(s => {
+      if (dirOf[s] === "x") return; // nhiều nhãn trùng tên mà không thẳng hàng: không tin, bỏ
       const f = fam(s), k = dirOf[s] || (f === "L" ? dL : dN); if (!k) return;
-      const o = lab[s], pos = o.reduce((a, t) => a + (k === "v" ? t.cx : t.cy), 0) / o.length;
+      const o = lab[s], pos = posOf[s] != null ? posOf[s] : o.reduce((a, t) => a + (k === "v" ? t.cx : t.cy), 0) / o.length;
       out.ax.push({ n: s, k, p: +pos.toFixed(2), f });
     });
+    out.ax = axClean(out.ax);
     // bỏ ký hiệu lẻ loi (ký hiệu mặt cắt…) nằm quá xa dãy trục cùng hướng
     ["v", "h"].forEach(k => {
       const a = out.ax.filter(x => x.k === k).sort((p, q) => p.p - q.p); if (a.length < 3) return;
@@ -3291,7 +3307,7 @@ function planName(title, file, page, n) {
 }
 async function readPlanPage(doc, pn) {
   const pg = await doc.getPage(pn), T = txtItems(await pg.getTextContent()), a = analyzeText(T);
-  return { rot: autoRot(a.axT.length ? a.axT : T, pg.rotate || 0), nTxt: T.length, ax: a.ax, bm: a.bm, rm: a.rm, title: a.title, view: pg.view };
+  return { av: AXV, rot: autoRot(a.axT.length ? a.axT : T, pg.rotate || 0), nTxt: T.length, ax: a.ax, bm: a.bm, rm: a.rm, title: a.title, view: pg.view };
 }
 async function importPlanFile(file) {
   const buf = await file.arrayBuffer(), head = new TextDecoder().decode(new Uint8Array(buf.slice(0, 5)));
@@ -3308,7 +3324,7 @@ async function importPlanFile(file) {
 // ---- tính vị trí từ điểm chạm (tọa độ PDF) ----
 function planLoc(pl, x, y) {
   const near = (k, v) => {
-    const a = pl.ax.filter(q => q.k === k).sort((p, q) => p.p - q.p); if (!a.length) return null;
+    const a = axClean(pl.ax).filter(q => q.k === k).sort((p, q) => p.p - q.p); if (!a.length) return null;
     const gaps = a.slice(1).map((q, i) => q.p - a[i].p), med = gaps.length ? gaps.slice().sort((p, q) => p - q)[gaps.length >> 1] : 50;
     const tol = Math.max(1.5, med * 0.05);
     for (const q of a) if (Math.abs(q.p - v) <= tol) return { on: true, t: q.n, f: q.f, med };
@@ -3363,8 +3379,14 @@ function renderPlChips() {
   const pl = PV && PV.pl, k = PLANS.indexOf(pl), n = pl ? ITEMS.filter(i => i.pin && i.pin.plan === pl.id).length : 0;
   $("plChips").innerHTML = '<button class="plnv" data-nv="-1"' + (k <= 0 ? " disabled" : "") + '>‹</button><button class="pldd" id="plDD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><div><b>' + esc(pl ? pl.name : "") + "</b><span>Bản vẽ " + (k + 1) + "/" + PLANS.length + " · " + n + ' lỗi đã ghim</span></div><i>▾</i></button><button class="plnv" data-nv="1"' + (k >= PLANS.length - 1 ? " disabled" : "") + ">›</button>";
 }
+const AXV = 2; // phiên bản bộ đọc trục: mặt bằng nạp bằng bản cũ được đọc lại một lần khi mở
+async function reanalyze(pl) {
+  if (pl.av === AXV || !pl.blob) return;
+  try { const L = await pdfLib(), doc = await L.getDocument({ data: await pl.blob.arrayBuffer() }).promise, r = await readPlanPage(doc, pl.page || 1);
+    pl.ax = r.ax; pl.bm = r.bm; pl.rm = r.rm; pl.av = AXV; await putPlan(pl); } catch (e) { console.error(e); }
+}
 async function showPlan(pl) {
-  PV.pl = pl; localStorage.setItem("pl-plan", pl.id); renderPlChips();
+  PV.pl = pl; $("plLoad").hidden = false; await reanalyze(pl); localStorage.setItem("pl-plan", pl.id); renderPlChips();
   const n = ITEMS.filter(i => i.pin && i.pin.plan === pl.id).length;
   $("plSub").textContent = pl.name + (PV.mode === "pick" ? " · chạm để ghim, hai ngón để phóng to" : PV.mode === "multi" ? " · chạm từng chỗ có lỗi, đổi tầng ở dãy trên" : " · " + n + " lỗi đã ghim");
   const box = $("plView"), cv = $("plCv"); $("plPins").innerHTML = ""; $("plLoad").hidden = false;
