@@ -108,7 +108,8 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         visible = true;
         picking = false;
-        stopService(new Intent(this, BubbleService.class));
+        // chỉ dừng khi dịch vụ đã chạy xong onCreate (đã startForeground); nếu còn đang khởi động thì dịch vụ tự dừng khi thấy app đang hiện
+        if (BubbleService.instance != null) stopService(new Intent(this, BubbleService.class));
     }
 
     @Override
@@ -128,7 +129,8 @@ public class MainActivity extends BridgeActivity {
         super.onStart();
         visible = true;
         if (BubbleService.instance != null) BubbleService.instance.hide();
-        stopService(new Intent(this, BubbleService.class));
+        // chỉ dừng khi dịch vụ đã chạy xong onCreate (đã startForeground); nếu còn đang khởi động thì dịch vụ tự dừng khi thấy app đang hiện
+        if (BubbleService.instance != null) stopService(new Intent(this, BubbleService.class));
     }
 
     @Override

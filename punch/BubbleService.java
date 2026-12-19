@@ -87,6 +87,7 @@ public class BubbleService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         goForeground();
         if (!MainActivity.visible) show();
+        else stopSelf(); // app đã quay lại trước khi dịch vụ kịp chạy (vd. vừa nhận file chia sẻ)
         return START_NOT_STICKY;
     }
 
