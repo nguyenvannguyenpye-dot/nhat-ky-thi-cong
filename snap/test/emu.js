@@ -96,7 +96,8 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   sh("adb shell input keyevent 4"); await sleep(2000);
   if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
   await connect(); for (let k = 0; k < 20 && !(await ev(`return !!window.__ready`)); k++) await sleep(500);
-  check("Hủy máy ảnh: về màn chính, không lỗi", (await vis("sHome")) === true);
+  check("Hủy máy ảnh: ở lại màn mặt bằng (giao diện chính), không lỗi", (await vis("sPlan")) === true && (await ev(`return !document.getElementById("plFab").hidden && /Tầng 2/.test(document.getElementById("plSub").textContent)`)));
+  shot("04b-giao-dien-chinh");
   // 4. Ảnh vừa chụp → tự chuyển sang mặt bằng ở chế độ ghim
   await ev(`${photoJs("#998877")} await CL.fakeShot(blob); return 1`); await sleep(2500);
   shot("05-sau-khi-chup");
@@ -117,8 +118,12 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("Ô mô tả có nút micro: mở nhận giọng nói (hoặc báo máy chưa có), quay lại vẫn giữ ô mô tả", ((!tSp.includes(PKG) && sp2 && sp2.r !== undefined) || sp1 === "missing") && sp2 && sp2.card, { top: tSp, r1: sp1, r2: sp2 });
   check("Chuẩn hóa lời nói tên trục", (await ev(`return CL.voiceFix("tường trục a gạch bê xẹt một gạch hai bị nứt")`)) === "Tường trục (A-B)/(1-2) bị nứt");
   await ev(`document.getElementById("pcMo").value="Tuong nut chan"; return 1`);
+  await tapEl('#plCard [data-lv="cao"]');
   await tapEl("#pcSave"); await sleep(500);
-  check("Lưu: có 1 lỗi, ghim số 1 hiện trên bản vẽ", await ev(`return CL.ITEMS.length===1 && document.querySelectorAll("#plPins .pin:not(.new)").length===1 && CL.ITEMS[0].moTa==="Tuong nut chan"`));
+  check("Lưu: có 1 lỗi mức Cao, ghim số 1 màu đỏ hiện trên bản vẽ", await ev(`return CL.ITEMS.length===1 && document.querySelectorAll("#plPins .pin:not(.new)").length===1 && CL.ITEMS[0].moTa==="Tuong nut chan" && CL.ITEMS[0].mucDo==="cao" && /239, 68, 68|#ef4444/i.test(getComputedStyle(document.querySelector("#plPins .pin b")).backgroundColor + document.querySelector("#plPins .pin").style.cssText)`));
+  check("Nút Chụp hình lỗi hiện lại sau khi lưu", await ev(`return !document.getElementById("plFab").hidden`));
+  const z0 = await ev(`return CL.PV.s`); await tapEl("#plZi"); await sleep(300); const z1 = await ev(`return CL.PV.s`); await tapEl("#plFit"); await sleep(300);
+  check("Thanh trên: nút phóng to + và Vừa", z1 > z0 * 1.3 && Math.abs((await ev(`return CL.PV.s`)) - z0) < 1e-6, { z0, z1 });
   // 5. Ảnh thứ hai, bấm "Lưu, chụp tiếp" → mở lại máy ảnh
   await ev(`${photoJs("#556677")} await CL.fakeShot(blob); return 1`); await sleep(2000);
   [qx, qy] = await scr(410, 842 - 315); tapXY(qx, qy); await sleep(1000);
@@ -195,9 +200,11 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   // 9. Nút quay lại của điện thoại
   sh("adb shell input keyevent 4"); await sleep(800);
   check("Quay lại: từ xem trước về mặt bằng", await vis("sPlan"));
-  sh("adb shell input keyevent 4"); await sleep(800);
-  check("Quay lại: từ mặt bằng về màn chính, đếm 4 lỗi", (await vis("sHome")) && /4 lỗi/.test(await ev(`return document.getElementById("hPlans").innerText`)));
+  await tapEl("#plHome"); await sleep(600);
+  check("Nút logo cam: mở màn mặt bằng & cài đặt, đếm 4 lỗi", (await vis("sHome")) && /4 lỗi/.test(await ev(`return document.getElementById("hPlans").innerText`)));
   shot("11-man-chinh");
+  sh("adb shell input keyevent 4"); await sleep(800);
+  check("Quay lại: về màn mặt bằng", await vis("sPlan"));
   // 10. Dữ liệu còn sau khi tắt mở app
   sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
   sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }

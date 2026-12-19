@@ -94,6 +94,40 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .pvbar{background:#fff;padding:10px 12px calc(12px + var(--sab,0px));display:flex;gap:8px;border-top:1px solid var(--line);flex:none}
 .pvst{font-size:12.5px;color:var(--mute);padding:8px 12px 0;background:#fff;flex:none}
 .opt{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14.5px;border-top:1px solid #edf1f5}.opt:first-of-type{border-top:0}.opt span{flex:1}.opt small{display:block;font-size:12px;color:var(--mute)}
+
+/* ===== giao diện mới (19/12) ===== */
+:root{--dk:#0f1b2d;--or:#f59e0b;--gr:#10b981;--cao:#ef4444;--tb:#f59e0b;--thap:#3b82f6}
+.snh{background:var(--dk);color:#fff;padding:10px 10px 12px;display:flex;align-items:center;gap:10px;flex:none;border-radius:0 0 18px 18px;position:relative;z-index:3}
+.snlogo{width:48px;height:48px;border-radius:12px;background:var(--or);color:var(--dk);display:grid;place-items:center;flex:none}.snlogo svg{width:26px;height:26px}
+.snh .t{flex:1;min-width:0}.snh h1{font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.snh p{font-size:12.5px;color:#9fb0c4;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snmap{width:44px;height:40px;border-radius:11px;border:1.5px solid #34465e;color:#dbe5f0;display:grid;place-items:center;flex:none}.snmap svg{width:21px;height:21px}
+.snex{background:var(--gr);color:#fff;font-weight:800;font-size:14px;border-radius:12px;padding:0 12px;height:40px;display:flex;align-items:center;gap:5px;flex:none}.snex svg{width:18px;height:18px}
+.snt{background:#fff;display:flex;align-items:center;gap:6px;padding:7px 8px;flex:none;border-bottom:1px solid #e3e8ee;margin-top:-8px;padding-top:15px}
+.snc{display:flex;align-items:center;gap:3px;font-size:14px;color:var(--ink);padding-right:7px;border-right:1px solid #e3e8ee;white-space:nowrap}.snc svg{width:18px;height:18px;color:var(--cao)}.snc b{font-size:15px}
+.snl{flex:1;display:flex;align-items:center;gap:3px;font-size:11.5px;color:#4b5b6c;white-space:nowrap;overflow:hidden}.snl i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:3px}
+.snz{display:flex;align-items:center;gap:3px;flex:none}.snz button{height:32px;min-width:32px;border:1.3px solid #d5dde6;border-radius:9px;display:grid;place-items:center;color:var(--ink);background:#fff}.snz button svg{width:17px;height:17px}.snz button.w{padding:0 8px;font-size:13px;font-weight:600}
+.snz em{font-style:normal;font-size:12.5px;font-weight:700;min-width:38px;text-align:center}
+#sPlan .plv{background-color:#eef1f5;background-image:linear-gradient(#dfe4ea 1px,transparent 1px),linear-gradient(90deg,#dfe4ea 1px,transparent 1px);background-size:28px 28px}
+#sPlan .pll canvas{border-radius:6px;box-shadow:0 0 0 6px #fff,0 0 0 7px #d5dde6,0 6px 18px rgba(15,27,45,.18)}
+.snfab{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;align-items:center;gap:12px;z-index:2;pointer-events:none}
+.snfab button{pointer-events:auto}
+.sncam{background:var(--or);color:var(--dk);font-weight:800;font-size:18px;border-radius:40px;height:62px;padding:0 26px;display:flex;align-items:center;gap:10px;border:4px solid #fff;box-shadow:0 6px 18px rgba(15,27,45,.3)}.sncam svg{width:24px;height:24px}
+.snlib{width:56px;height:56px;border-radius:50%;background:var(--dk);color:#fff;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 6px 18px rgba(15,27,45,.3)}.snlib svg{width:25px;height:25px}
+.snnav{display:flex;background:#fff;border-top:1px solid #e3e8ee;flex:none;padding-bottom:var(--sab,0px)}
+.snnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 8px;color:#56677a;font-size:11.5px;font-weight:600}.snnav svg{width:25px;height:25px}.snnav .on{color:var(--or)}
+.snnav .ic{position:relative}.snnav .bd{position:absolute;top:-6px;right:-12px;background:var(--cao);color:#fff;font-size:10.5px;font-weight:800;min-width:19px;height:19px;border-radius:10px;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+/* ghim giọt nước theo mức độ */
+.pin{transform:translate(-50%,-100%) scale(var(--k,1))}
+.pin b{width:34px;height:34px;min-width:0;padding:0;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;background:var(--c,var(--tb));border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35);margin-bottom:4px}
+.pin b span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#fff}
+.pin::after{display:none}
+.pin.new{--c:#94a3b8}.pin.foc b{outline:none;box-shadow:0 0 0 4px #ffd54a,0 3px 8px rgba(0,0,0,.35)}
+.plcard{border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:3}
+.lvl{display:flex;gap:6px;margin:6px 0 2px;align-items:center;font-size:12.5px;color:var(--mute)}.lvl button{flex:1;border:1.5px solid #d5dde6;border-radius:9px;padding:7px 0;font-weight:700;font-size:13.5px;color:#56677a;display:flex;align-items:center;justify-content:center;gap:5px}.lvl button i{width:10px;height:10px;border-radius:50%}
+.lvl button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--ink)}
+.lst .no{background:var(--c,var(--tb))}
+.hero{background:var(--dk)}.hero .cam{background:var(--or);color:var(--dk)}.hero .cam svg{color:var(--dk)}
+.btn.p{background:var(--dk)}
 </style>
 </head>
 <body>
@@ -107,23 +141,26 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
   <div class="body">
     <div class="card"><h4>Mặt bằng <button id="hAdd">＋ Nạp PDF</button></h4><div id="hPlans"></div></div>
     <div class="card" id="hExC"><button class="btn p" id="hEx" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Xuất mặt bằng + danh sách lỗi</button></div>
+    <div class="card"><h4>Tên dự án / căn hộ</h4><input class="inp" id="hProj" placeholder="VD: Căn hộ A12-08 (hiện ở đầu trang và trên file xuất)"></div>
     <div class="card"><div class="sw"><span>Mở app là bật máy ảnh ngay</span><button class="tg on" id="hAuto" aria-label="Tự bật máy ảnh"></button></div></div>
     <div class="ver" id="hVer"></div>
   </div>
 </section>
 
-<!-- 2. Mặt bằng -->
+<!-- 2. Mặt bằng (giao diện chính) -->
 <section class="scr" id="sPlan" hidden>
-  <div class="top"><button class="ib" data-back aria-label="Quay lại"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="plTitle">Mặt bằng</h1><p id="plSub"></p></div>
-    <button class="ib" id="plList" aria-label="Danh sách lỗi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span class="bd" id="plN">0</span></button>
-    <button class="ib" id="plEx" aria-label="Xuất file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg></button></div>
+  <div class="snh"><button class="snlogo" id="plHome" aria-label="Mặt bằng và cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></button><div class="t"><h1 id="plTitle">Chụp lỗi nhanh</h1><p id="plSub"></p></div>
+    <button class="snmap" id="plMap" aria-label="Chọn mặt bằng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></button>
+    <button class="snex" id="plEx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Xuất file</button></div>
+  <div class="snt"><span class="snc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><b id="plN">0</b> lỗi</span><span class="snl"><i style="background:var(--cao)"></i>Cao<i style="background:var(--tb)"></i>TB<i style="background:var(--thap)"></i>Thấp</span>
+    <span class="snz"><button id="plZo" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button><em id="plZ">100%</em><button id="plZi" aria-label="Phóng to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button><button id="plFit" class="w">Vừa</button></span></div>
   <div class="plch" id="plChips" hidden></div>
   <div class="plv" id="plView"><div class="pll" id="plLayer"><canvas id="plCv"></canvas><div id="plPins"></div></div>
     <div class="plhint" id="plHint" hidden><img id="plHImg" alt=""><div id="plHT"></div><button class="btn o" id="plHU" style="flex:none;padding:8px 10px" hidden>Hoàn tác</button><button class="btn o" id="plHX" style="flex:none;padding:8px 10px">Hủy</button></div>
     <div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div>
-    <button class="plcam" id="plCam" aria-label="Chụp lỗi mới"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></button>
-    <div class="plz"><span id="plZ">100%</span><button id="plFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vừa màn hình</button></div></div>
+    <div class="snfab" id="plFab"><button class="sncam" id="plCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Chụp hình lỗi</button><button class="snlib" id="plLib" aria-label="Chọn ảnh có sẵn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-8"/><circle cx="9" cy="10" r="1.8"/><path d="M20 15l-4.5-4.5L6 20M18 2v6M15 5h6"/></svg></button></div></div>
   <div class="plcard" id="plCard" hidden></div>
+  <nav class="snnav" id="plNav"><button id="plNavMap" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Mặt bằng</span></button><button id="plList"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg><b class="bd" id="plN2">0</b></span><span>Danh sách</span></button></nav>
 </section>
 
 <!-- 3. Xem trước file xuất -->
@@ -306,7 +343,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.1 (19/12/2026)";
+const VER = "1.2 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -422,7 +459,7 @@ function renderHome() {
   $("hPlans").innerHTML = PLANS.length ? PLANS.map(p => { const n = planItems(p).length; return '<button class="plr' + (p === cp ? " on" : "") + '" data-pl="' + p.id + '"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span><div><b>' + esc(p.name) + "</b><span>" + (p.ax.length ? p.ax.length + " trục" : "Không đọc được trục") + " · " + esc(p.file || "") + (p.page > 1 ? " tr." + p.page : "") + '</span></div><span class="n' + (n ? "" : " z") + '">' + n + " lỗi</span></button>"; }).join("")
     : '<div class="empty">Chưa có bản vẽ. Bấm <b>＋ Nạp PDF</b> để nạp mặt bằng.</div>';
   $("hExC").hidden = !ITEMS.length;
-  $("hAuto").classList.toggle("on", !!CFG.auto);
+  $("hAuto").classList.toggle("on", !!CFG.auto); if (document.activeElement !== $("hProj")) $("hProj").value = CFG.proj || "";
   $("hVer").textContent = "Chụp lỗi nhanh " + VER;
 }
 $("hPlans").onclick = e => { const b = e.target.closest("[data-pl]"); if (!b) return; const p = PLANS.find(x => x.id === b.dataset.pl); plMenu(p); };
@@ -447,11 +484,12 @@ function plMenu(p) {
 $("hCam").onclick = () => shoot("cam");
 $("hLib").onclick = () => shoot("lib");
 $("hEx").onclick = () => { const ps = PLANS.filter(p => planItems(p).length); if (ps.length === 1) exportPlan(ps[0]); else { const bg = mkSheet('<h3>Xuất mặt bằng nào?</h3><div class="plpk">' + ps.map(p => '<button data-pl="' + p.id + '"><span class="ck"></span><div><b>' + esc(p.name) + "</b><span>" + planItems(p).length + " lỗi</span></div></button>").join("") + "</div>"); bg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { bg.remove(); exportPlan(PLANS.find(p => p.id === b.dataset.pl)); }); } };
+$("hProj").onchange = () => { CFG.proj = $("hProj").value.trim(); saveCfg(); };
 $("hAuto").onclick = () => { CFG.auto = !CFG.auto; saveCfg(); renderHome(); toast(CFG.auto ? "Mở app sẽ bật máy ảnh ngay" : "Mở app sẽ vào màn chính"); };
 
 // ---------- điều hướng ----------
 const STACK = [];
-function show(id) { document.querySelectorAll(".scr").forEach(s => s.hidden = s.id !== id); if (STACK[STACK.length - 1] !== id) STACK.push(id); }
+function show(id) { document.querySelectorAll(".scr").forEach(s => s.hidden = s.id !== id); const k = STACK.indexOf(id); if (k >= 0) STACK.length = k + 1; else STACK.push(id); }
 function back() {
   const sb = document.querySelector(".sheetbg"); if (sb) { sb.remove(); return true; }
   const pv = document.querySelector(".phv"); if (pv) { pv.remove(); return true; }
@@ -461,6 +499,7 @@ function back() {
   if (STACK.length <= 1) return false;
   STACK.pop(); const id = STACK[STACK.length - 1]; document.querySelectorAll(".scr").forEach(s => s.hidden = s.id !== id);
   if (id === "sHome") { PV = null; renderHome(); }
+  if (id === "sPlan" && PV) { if (PLANS.includes(PV.pl)) { renderTop(); drawPins(); } else if (PLANS.length) { PV = null; openPlan(PLANS[0].id); } else { STACK.length = 0; show("sHome"); renderHome(); } }
   return true;
 }
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => back());
@@ -488,14 +527,29 @@ async function openPlan(planId, opt) {
   if ($("sPlan").hidden) show("sPlan");
   await showPlan(pl);
 }
+const LV = { cao: ["Cao", "#ef4444"], tb: ["TB", "#f59e0b"], thap: ["Thấp", "#3b82f6"] };
+const lvC = i => (LV[i.mucDo] || LV.tb)[1];
+const lvHtml = v => '<div class="lvl">Mức độ' + Object.keys(LV).map(k => '<button data-lv="' + k + '" style="--c:' + LV[k][1] + '"' + (k === v ? ' class="on"' : "") + '><i style="background:' + LV[k][1] + '"></i>' + LV[k][0] + "</button>").join("") + "</div>";
+function lvBind(set) { $("plCard").querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { $("plCard").querySelectorAll("[data-lv]").forEach(x => x.classList.toggle("on", x === b)); set(b.dataset.lv); }); }
 function renderTop() {
-  const pl = PV.pl, k = PLANS.indexOf(pl), n = planItems(pl).length;
-  $("plTitle").textContent = PV.reuse ? "Ghim lại lỗi cũ" : PV.photo ? "Ghim lỗi mới" : pl.name;
-  $("plSub").textContent = PV.photo ? pl.name + " · " + n + " lỗi đã ghim" : n + " lỗi đã ghim · chạm số để xem";
-  $("plN").textContent = n; $("plN").hidden = !n;
-  $("plChips").hidden = PLANS.length < 2;
-  $("plChips").innerHTML = '<button class="plnv" data-nv="-1"' + (k <= 0 ? " disabled" : "") + '>‹</button><button class="pldd" id="plDD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><div><b>' + esc(pl.name) + "</b><span>Bản vẽ " + (k + 1) + "/" + PLANS.length + " · " + n + ' lỗi</span></div><i>▾</i></button><button class="plnv" data-nv="1"' + (k >= PLANS.length - 1 ? " disabled" : "") + ">›</button>";
+  const pl = PV.pl, n = planItems(pl).length;
+  $("plTitle").textContent = PV.reuse ? "Ghim lại lỗi cũ" : PV.photo ? "Ghim lỗi mới" : "Chụp lỗi nhanh";
+  $("plSub").textContent = (CFG.proj ? CFG.proj + " • " : "") + pl.name + (PLANS.length > 1 ? " (" + (PLANS.indexOf(pl) + 1) + "/" + PLANS.length + ")" : "");
+  $("plN").textContent = n; $("plN2").textContent = n; $("plN2").hidden = !n;
+  updFab();
 }
+function updFab() { if (PV) $("plFab").hidden = !$("plCard").hidden || !!PV.photo || !!PV.reuse; }
+function planPicker() {
+  const bg = mkSheet('<h3>Chọn mặt bằng</h3><div class="plpk">' + PLANS.map(p => '<button data-pl="' + p.id + '"' + (PV && p === PV.pl ? ' class="on"' : "") + '><span class="ck">' + (PV && p === PV.pl ? "✓" : "") + "</span><div><b>" + esc(p.name) + "</b><span>" + planItems(p).length + " lỗi</span></div></button>").join("") + '</div><button class="btn o" id="ppAdd" style="width:100%;margin-top:10px">＋ Nạp thêm PDF mặt bằng</button>');
+  bg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { bg.remove(); goPlan(PLANS.find(p => p.id === b.dataset.pl)); });
+  $("ppAdd").onclick = async () => { bg.remove(); const n0 = PLANS.length; await importFromPicker(); if (PLANS.length > n0) goPlan(PLANS[n0]); };
+}
+$("plMap").onclick = planPicker; $("plNavMap").onclick = planPicker;
+$("plHome").onclick = () => { show("sHome"); renderHome(); };
+$("plLib").onclick = e => { e.stopPropagation(); shoot("lib"); };
+$("plZo").onclick = () => { if (PV && PV.vp) { const b = $("plView"); zoomBy(0.67, b.clientWidth / 2, b.clientHeight / 2); } };
+$("plZi").onclick = () => { if (PV && PV.vp) { const b = $("plView"); zoomBy(1.5, b.clientWidth / 2, b.clientHeight / 2); } };
+function zoomBy(k, mx, my) { const lx = (mx - PV.tx) / PV.s, ly = (my - PV.ty) / PV.s; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s * k, PV.s0 * 40)); PV.tx = mx - lx * PV.s; PV.ty = my - ly * PV.s; applyPV(); }
 $("plChips").onclick = e => {
   if (!PV) return;
   const nv = e.target.closest("[data-nv]"); if (nv) { const p = PLANS[PLANS.indexOf(PV.pl) + +nv.dataset.nv]; if (p) goPlan(p); return; }
@@ -539,14 +593,14 @@ function applyPV() {
   $("plZ").textContent = Math.round(PV.s / PV.s0 * 100) + "%";
 }
 function fit() { const box = $("plView"); PV.s = PV.s0; PV.tx = (box.clientWidth - PV.W * PV.s) / 2; PV.ty = (box.clientHeight - PV.H * PV.s) / 2; applyPV(); }
-$("plFit").onclick = e => { e.stopPropagation(); if (PV && PV.vp) fit(); };
-["plFit", "plCam", "plHint"].forEach(id => ["touchstart", "touchmove", "touchend", "mousedown"].forEach(n => $(id).addEventListener(n, e => e.stopPropagation(), { passive: true })));
+$("plFit").onclick = () => { if (PV && PV.vp) fit(); };
+["plFab", "plHint"].forEach(id => ["touchstart", "touchmove", "touchend", "mousedown"].forEach(n => $(id).addEventListener(n, e => e.stopPropagation(), { passive: true })));
 function drawPins() {
   if (!PV || !PV.vp) return;
   let h = "";
-  planItems(PV.pl).forEach((i, k) => { const [lx, ly] = toLayer(i.x, i.y); h += '<div class="pin' + (PV.focus === i.id || (PV.reuse && (i.grp || i.id) === (PV.reuse.grp || PV.reuse.id)) ? " foc" : "") + (PV.drag && PV.drag.id === i.id ? " drag" : "") + '" data-pin="' + i.id + '" style="left:' + lx + "px;top:" + ly + 'px"><b>' + (k + 1) + "</b></div>"; });
-  if (PV.pin) { const [lx, ly] = toLayer(PV.pin.x, PV.pin.y); h += '<div class="pin new" style="left:' + lx + "px;top:" + ly + 'px"><b>' + (planItems(PV.pl).length + 1) + "</b></div>"; }
-  $("plPins").innerHTML = h;
+  planItems(PV.pl).forEach((i, k) => { const [lx, ly] = toLayer(i.x, i.y); h += '<div class="pin' + (PV.focus === i.id || (PV.reuse && (i.grp || i.id) === (PV.reuse.grp || PV.reuse.id)) ? " foc" : "") + (PV.drag && PV.drag.id === i.id ? " drag" : "") + '" data-pin="' + i.id + '" style="left:' + lx + "px;top:" + ly + "px;--c:" + lvC(i) + '"><b><span>' + (k + 1) + "</span></b></div>"; });
+  if (PV.pin) { const [lx, ly] = toLayer(PV.pin.x, PV.pin.y); h += '<div class="pin new" style="left:' + lx + "px;top:" + ly + "px;--c:" + (LV[PV.lv] || LV.tb)[1] + '"><b><span>' + (planItems(PV.pl).length + 1) + "</span></b></div>"; }
+  $("plPins").innerHTML = h; updFab();
 }
 function closeCard() { PV.focus = null; PV.pin = PV.photo ? PV.pin : null; $("plCard").hidden = true; drawPins(); }
 function hintPick() { $("plHT").innerHTML = "<b>Chạm vào vị trí lỗi</b>Hai ngón để phóng to, kéo để di chuyển bản vẽ"; $("plHX").textContent = "Hủy"; $("plHU").hidden = true; }
@@ -563,8 +617,10 @@ function placeNew(x, y, photo) {
   $("plCard").hidden = false;
   $("plCard").innerHTML = '<div class="plk"><span class="no">' + no + "</span>Lỗi mới<button class=\"x\" id=\"pcX\" aria-label=\"Đóng\">×</button></div>" +
     '<div class="plrow"><img src="' + PV.photoUrl + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(loc || "") + (loc ? "" : "<i>Bản vẽ không có tên trục, vị trí theo dấu ghim</i>") + '</div><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi (VD: Tường nứt chân, trát bong) – bấm micro để nói"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
+    lvHtml(PV.lv = PV.lv || CFG.lv || "tb") +
     '<div class="plb"><button class="btn o" id="pcAgain" style="flex:.8">Chạm lại chỗ khác</button><button class="btn p" id="pcSave">Lưu</button><button class="btn k" id="pcNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Lưu, chụp tiếp</button></div>';
   $("pcImg").onclick = () => viewPhoto(PV.photo);
+  lvBind(v => { PV.lv = v; CFG.lv = v; saveCfg(); drawPins(); });
   $("pcX").onclick = $("pcAgain").onclick = () => { PV.pin = null; $("plCard").hidden = true; $("plHint").hidden = false; drawPins(); };
   $("pcMic").onclick = micInput;
   if (ITEMS.some(i => i.moTa)) { $("pcMo").closest(".r").insertAdjacentHTML("beforeend", '<button class="oldd" id="pcOld">↺ Dùng mô tả lỗi cũ</button>'); $("pcOld").onclick = pickOldDesc; }
@@ -572,7 +628,7 @@ function placeNew(x, y, photo) {
 }
 async function saveNew(next) {
   if (!PV.pin || !PV.photo) return;
-  const it = { id: uid(), plan: PV.pl.id, x: PV.pin.x, y: PV.pin.y, viTri: PV.pin.loc || "", moTa: $("pcMo").value.trim(), photo: PV.photo, created: Date.now() };
+  const it = { id: uid(), plan: PV.pl.id, x: PV.pin.x, y: PV.pin.y, viTri: PV.pin.loc || "", moTa: $("pcMo").value.trim(), mucDo: PV.lv || "tb", photo: PV.photo, created: Date.now() };
   await putItem(it); ITEMS.push(it);
   PV.photo = null; PV.pin = null; if (PV.photoUrl) URL.revokeObjectURL(PV.photoUrl); PV.photoUrl = null;
   $("plCard").hidden = true; renderTop(); drawPins();
@@ -586,14 +642,16 @@ function itemCard(it) {
   $("plCard").hidden = false;
   $("plCard").innerHTML = '<div class="plk"><span class="no">' + noOf(it) + "</span>" + esc(dstr(it.created)) + '<button class="x" id="pcX" aria-label="Đóng">×</button></div>' +
     '<div class="plrow"><img src="' + url + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(it.viTri || "Theo dấu ghim trên bản vẽ") + '</div><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
+    lvHtml(it.mucDo || "tb") +
     '<button class="reuse" id="pcRe">📍 Ghim lỗi này ở vị trí khác</button>' +
     '<div class="plb"><button class="btn r" id="pcDel" style="flex:.7">Xóa</button><button class="btn o" id="pcPh" style="flex:.9">Chụp lại ảnh</button><button class="btn p" id="pcOk">Lưu</button></div>';
   $("pcMo").value = it.moTa || "";
   $("pcImg").onclick = () => viewPhoto(it.photo);
   $("pcMic").onclick = micInput;
+  let lv = it.mucDo || "tb"; lvBind(v => { lv = v; });
   $("pcRe").onclick = async () => { const v = $("pcMo").value.trim(); if (v !== (it.moTa || "")) { it.moTa = v; it.updated = Date.now(); await putItem(it); } reuseStart(it); };
   $("pcX").onclick = () => closeCard();
-  $("pcOk").onclick = async () => { it.moTa = $("pcMo").value.trim(); it.updated = Date.now(); await putItem(it); closeCard(); toast("Đã lưu lỗi số " + noOf(it)); };
+  $("pcOk").onclick = async () => { it.moTa = $("pcMo").value.trim(); it.mucDo = lv; it.updated = Date.now(); await putItem(it); closeCard(); toast("Đã lưu lỗi số " + noOf(it)); };
   $("pcPh").onclick = async () => { const raw = await getPhoto("cam"); if (!raw) return; it.photo = await shrink(raw); it.moTa = $("pcMo").value.trim(); await putItem(it); itemCard(it); toast("Đã thay ảnh"); };
   $("pcDel").onclick = async () => { if (!(await confirmBox("Xóa lỗi số " + noOf(it) + "?", it.moTa || "", "Xóa"))) return; await delItem(it.id); ITEMS = ITEMS.filter(i => i !== it); closeCard(); renderTop(); toast("Đã xóa, các số sau được đánh lại"); };
 }
@@ -614,7 +672,7 @@ $("plList").onclick = () => {
   const its = planItems(PV.pl);
   if (!its.length) { toast("Mặt bằng này chưa có lỗi"); return; }
   const urls = [];
-  const bg = mkSheet("<h3>" + esc(PV.pl.name) + " · " + its.length + ' lỗi</h3><div class="plpk" style="max-height:66vh">' + its.map((i, k) => { const u = URL.createObjectURL(i.photo); urls.push(u); return '<button class="lst' + (i.moTa ? "" : " none") + '" data-it="' + i.id + '"><span class="no">' + (k + 1) + '</span><img src="' + u + '"><div><b>' + esc(i.moTa || "Chưa có mô tả") + "</b><span>" + esc(i.viTri || "") + "</span></div></button>"; }).join("") + "</div>");
+  const bg = mkSheet("<h3>" + esc(PV.pl.name) + " · " + its.length + ' lỗi</h3><div class="plpk" style="max-height:66vh">' + its.map((i, k) => { const u = URL.createObjectURL(i.photo); urls.push(u); return '<button class="lst' + (i.moTa ? "" : " none") + '" data-it="' + i.id + '"><span class="no" style="--c:' + lvC(i) + '">' + (k + 1) + '</span><img src="' + u + '"><div><b>' + esc(i.moTa || "Chưa có mô tả") + "</b><span>" + esc(i.viTri || "") + "</span></div></button>"; }).join("") + "</div>");
   bg.querySelectorAll("[data-it]").forEach(b => b.onclick = () => { bg.remove(); const it = ITEMS.find(i => i.id === b.dataset.it); const [lx, ly] = toLayer(it.x, it.y), box = $("plView"); PV.s = Math.max(PV.s, PV.s0 * 3); PV.tx = box.clientWidth / 2 - lx * PV.s; PV.ty = box.clientHeight / 2 - ly * PV.s; applyPV(); itemCard(it); });
 };
 $("plEx").onclick = () => { if (!planItems(PV.pl).length) { toast("Mặt bằng này chưa có lỗi để xuất"); return; } exportPlan(PV.pl); };
@@ -719,7 +777,7 @@ function reuseHint() {
 async function reuseAdd(x, y) {
   const s = PV.reuse; if (!s) return;
   if (!s.grp) { s.grp = s.id; await putItem(s); }
-  const it = { id: uid(), plan: PV.pl.id, x: +x.toFixed(2), y: +y.toFixed(2), viTri: planLoc(PV.pl, x, y) || "", moTa: s.moTa || "", photo: s.photo, grp: s.grp, created: Date.now() };
+  const it = { id: uid(), plan: PV.pl.id, x: +x.toFixed(2), y: +y.toFixed(2), viTri: planLoc(PV.pl, x, y) || "", moTa: s.moTa || "", mucDo: s.mucDo || "tb", photo: s.photo, grp: s.grp, created: Date.now() };
   await putItem(it); ITEMS.push(it); PV.made.push(it.id);
   try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
   renderTop(); drawPins(); reuseHint(); toast("Đã ghim số " + noOf(it) + " (cùng lỗi số " + noOf(s) + ")");
@@ -745,6 +803,7 @@ async function loadFonts() {
 const NFC = t => String(t == null ? "" : t).normalize("NFC");
 const slug = s => NFC(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "mat-bang";
 const blobUrl = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 // tìm khoảng trống: lưới ô vuông, ô nào có nét vẽ (pixel tối) là bị chiếm
 function occGrid(cv, R, W, H, cell) {
   const gw = Math.ceil(W / cell), gh = Math.ceil(H / cell), occ = new Uint8Array(gw * gh);
@@ -763,16 +822,16 @@ function integral(G) {
 }
 // bố cục bảng ở cỡ chữ fs (pt), cột mô tả rộng dW
 function tableLayout(doc, rows, fs, dW, hasLoc, title) {
-  const noW = fs * 2.6, lW = hasLoc ? fs * 13 : 0, px = fs * 0.35, lh = fs * 1.18;
+  const noW = fs * 2.6, vW = fs * 3.6, lW = hasLoc ? fs * 13 : 0, px = fs * 0.35, lh = fs * 1.18;
   doc.setFont("LS", "normal"); doc.setFontSize(fs);
   const rs = rows.map(r => { const d = doc.splitTextToSize(NFC(r.moTa || "(chưa có mô tả)"), dW - 2 * px), l = hasLoc ? doc.splitTextToSize(NFC(r.viTri || ""), lW - 2 * px) : [];
     return { no: r.no, d, l, h: Math.max(d.length, l.length, 1) * lh + fs * 0.45, it: r }; });
   doc.setFont("LS", "bold"); doc.setFontSize(fs * 1.1);
-  const w = noW + lW + dW, tl = doc.splitTextToSize(NFC(title), w - 2 * px), th = tl.length * fs * 1.3 + fs * 0.6, hh = fs * 1.6;
-  return { fs, noW, lW, dW, px, lh, rs, w, th, tl, hh, h: th + hh + rs.reduce((a, r) => a + r.h, 0) };
+  const w = noW + vW + lW + dW, tl = doc.splitTextToSize(NFC(title), w - 2 * px), th = tl.length * fs * 1.3 + fs * 0.6, hh = fs * 1.6;
+  return { fs, noW, vW, lW, dW, px, lh, rs, w, th, tl, hh, h: th + hh + rs.reduce((a, r) => a + r.h, 0) };
 }
 function drawTable(doc, T, x, y) {
-  const { fs, noW, lW, dW, px, w } = T, navy = [5, 29, 50], line = [120, 135, 150];
+  const { fs, noW, vW, lW, dW, px, w } = T, navy = [5, 29, 50], line = [120, 135, 150];
   doc.setLineWidth(Math.max(0.4, fs * 0.06));
   doc.setFillColor(255, 255, 255); doc.setDrawColor(...navy); doc.rect(x, y, w, T.h, "FD");
   doc.setFillColor(...navy); doc.rect(x, y, w, T.th, "F");
@@ -781,18 +840,20 @@ function drawTable(doc, T, x, y) {
   let cy = y + T.th;
   doc.setFillColor(222, 229, 236); doc.rect(x, cy, w, T.hh, "F");
   doc.setFontSize(fs); doc.setTextColor(...navy);
-  const hb = cy + T.hh * 0.68; doc.text("STT", x + noW / 2, hb, { align: "center" }); if (lW) doc.text(NFC("Vị trí"), x + noW + lW / 2, hb, { align: "center" }); doc.text(NFC("Mô tả lỗi"), x + noW + lW + dW / 2, hb, { align: "center" });
+  const hb = cy + T.hh * 0.68; doc.text("STT", x + noW / 2, hb, { align: "center" }); doc.text(NFC("Mức độ"), x + noW + vW / 2, hb, { align: "center" }); if (lW) doc.text(NFC("Vị trí"), x + noW + vW + lW / 2, hb, { align: "center" }); doc.text(NFC("Mô tả lỗi"), x + noW + vW + lW + dW / 2, hb, { align: "center" });
   doc.setDrawColor(...line); doc.line(x, cy, x + w, cy); cy += T.hh;
   T.rs.forEach(r => {
     doc.line(x, cy, x + w, cy);
     const b = cy + fs * 0.22 + T.lh * 0.8;
-    doc.setFont("LS", "bold"); doc.setTextColor(217, 45, 32); doc.text(String(r.no), x + noW / 2, b, { align: "center" });
+    const lv = LV[r.it.mucDo] || LV.tb, cc = hexRgb(lv[1]);
+    doc.setFillColor(...cc); doc.circle(x + noW / 2, b - fs * 0.33, fs * 0.62, "F"); doc.setFont("LS", "bold"); doc.setFontSize(fs * (r.no > 9 ? 0.72 : 0.85)); doc.setTextColor(255, 255, 255); doc.text(String(r.no), x + noW / 2, b - fs * 0.05, { align: "center" }); doc.setFontSize(fs);
+    doc.setTextColor(...cc); doc.text(NFC(lv[0]), x + noW + vW / 2, b, { align: "center" });
     doc.setFont("LS", "normal"); doc.setTextColor(r.it.moTa ? 20 : 150, r.it.moTa ? 30 : 110, r.it.moTa ? 45 : 0);
-    r.d.forEach((s, i) => doc.text(s, x + noW + lW + px, b + i * T.lh));
-    doc.setTextColor(60, 75, 92); r.l.forEach((s, i) => doc.text(s, x + noW + px, b + i * T.lh));
+    r.d.forEach((s, i) => doc.text(s, x + noW + vW + lW + px, b + i * T.lh));
+    doc.setTextColor(60, 75, 92); r.l.forEach((s, i) => doc.text(s, x + noW + vW + px, b + i * T.lh));
     cy += r.h;
   });
-  doc.setDrawColor(...line); doc.line(x + noW, y + T.th, x + noW, y + T.h); if (lW) doc.line(x + noW + lW, y + T.th, x + noW + lW, y + T.h);
+  doc.setDrawColor(...line); doc.line(x + noW, y + T.th, x + noW, y + T.h); doc.line(x + noW + vW, y + T.th, x + noW + vW, y + T.h); if (lW) doc.line(x + noW + vW + lW, y + T.th, x + noW + vW + lW, y + T.h);
   doc.setDrawColor(...navy); doc.rect(x, y, w, T.h, "S");
 }
 async function buildPlanPdf(pl, withPhotos, prog) {
@@ -815,7 +876,7 @@ async function buildPlanPdf(pl, withPhotos, prog) {
   const sum = integral(G);
   const doc = new window.jspdf.jsPDF({ unit: "pt", format: [W, H], orientation: W > H ? "l" : "p", compress: true });
   [["n", "normal", "R"], ["b", "bold", "B"]].forEach(([k, st, f]) => { doc.addFileToVFS("LS-" + f + ".ttf", F[k]); doc.addFont("LS-" + f + ".ttf", "LS", st); });
-  const hasLoc = its.some(i => i.viTri), title = "DANH SÁCH LỖI – " + pl.name.toLocaleUpperCase("vi") + " – " + today();
+  const hasLoc = its.some(i => i.viTri), title = "DANH SÁCH LỖI – " + (CFG.proj ? CFG.proj.toLocaleUpperCase("vi") + " – " : "") + pl.name.toLocaleUpperCase("vi") + " – " + today();
   // thử cỡ chữ từ lớn tới nhỏ, mỗi cỡ thử vài độ rộng cột mô tả; lấy chỗ trống gần góc bản vẽ nhất
   const fsMax = Math.max(8, Math.min(18, M / 100)), fsMin = Math.max(4, Math.min(8, M / 380)), pad = Math.max(2, Math.round(M * 0.006 / cell));
   let best = null;
@@ -836,7 +897,7 @@ async function buildPlanPdf(pl, withPhotos, prog) {
     place = "le";
     const panel = Math.max(W * 0.28, 260), m = panel * 0.06;
     let fs = Math.max(fsMin, Math.min(fsMax, M / 120)), T;
-    for (; ; fs *= 0.92) { const noW = fs * 2.6, lW = hasLoc ? fs * 13 : 0; T = tableLayout(doc, its, fs, Math.max(fs * 8, panel - 2 * m - noW - lW), hasLoc, title); if (T.h <= H - 2 * m || fs < 3) break; }
+    for (; ; fs *= 0.92) { const noW = fs * 6.2, lW = hasLoc ? fs * 13 : 0; T = tableLayout(doc, its, fs, Math.max(fs * 8, panel - 2 * m - noW - lW), hasLoc, title); if (T.h <= H - 2 * m || fs < 3) break; }
     PW = W + panel; best = { T, x: W + m, y: m };
     doc.deletePage(1); doc.addPage([PW, H], PW > H ? "l" : "p");
   }
@@ -846,7 +907,7 @@ async function buildPlanPdf(pl, withPhotos, prog) {
   if (place === "le") { doc.setDrawColor(5, 29, 50); doc.setLineWidth(1); doc.line(W, 0, W, H); }
   // ghim đánh số
   its.forEach(p => {
-    doc.setLineWidth(pr * 0.18); doc.setDrawColor(255, 255, 255); doc.setFillColor(217, 45, 32); doc.circle(p.px, p.py, pr, "FD");
+    const cc = hexRgb((LV[p.mucDo] || LV.tb)[1]); doc.setLineWidth(pr * 0.18); doc.setDrawColor(255, 255, 255); doc.setFillColor(...cc); doc.circle(p.px, p.py, pr, "FD");
     const fz = pr * (p.no > 99 ? 0.9 : p.no > 9 ? 1.15 : 1.35);
     doc.setFont("LS", "bold"); doc.setFontSize(fz); doc.setTextColor(255, 255, 255); doc.text(String(p.no), p.px, p.py + fz * 0.34, { align: "center" });
   });
@@ -865,7 +926,7 @@ async function buildPlanPdf(pl, withPhotos, prog) {
           c.width = Math.round(bmp.width * q); c.height = Math.round(bmp.height * q); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
           doc.addImage(c.toDataURL("image/jpeg", 0.8), "JPEG", cx + (bw - w) / 2, cy + (bh - h) / 2, w, h, undefined, "FAST"); c.width = c.height = 0; }
         doc.setDrawColor(200, 208, 216); doc.setLineWidth(0.6); doc.rect(cx, cy, bw, bh);
-        doc.setFillColor(217, 45, 32); doc.circle(cx + 14, cy + 14, 11, "F"); doc.setFont("LS", "bold"); doc.setFontSize(12); doc.setTextColor(255, 255, 255); doc.text(String(p.no), cx + 14, cy + 18.2, { align: "center" });
+        doc.setFillColor(...hexRgb((LV[p.mucDo] || LV.tb)[1])); doc.circle(cx + 14, cy + 14, 11, "F"); doc.setFont("LS", "bold"); doc.setFontSize(12); doc.setTextColor(255, 255, 255); doc.text(String(p.no), cx + 14, cy + 18.2, { align: "center" });
         let ty = cy + bh + 15; doc.setTextColor(20, 30, 45); doc.setFontSize(10.5);
         doc.splitTextToSize(NFC(p.moTa || "(chưa có mô tả)"), bw).slice(0, 4).forEach(s => { doc.text(s, cx, ty); ty += 13; });
         doc.setFont("LS", "normal"); doc.setFontSize(9); doc.setTextColor(90, 105, 120);
@@ -964,7 +1025,8 @@ $("pvSave").onclick = () => outFile("save");
 (async () => {
   try { DB = await openDB(); PLANS = (await tx("plans", "readonly", s => s.getAll())).sort((a, b) => a.created - b.created); ITEMS = await tx("items", "readonly", s => s.getAll()); }
   catch (e) { toast("Không mở được dữ liệu: " + (e && e.message || e), 5000); }
-  show("sHome"); renderHome();
+  if (PLANS.length) await openPlan(CFG.plan); else { show("sHome"); renderHome(); }
+  new MutationObserver(updFab).observe($("plCard"), { attributes: true, attributeFilter: ["hidden"] });
   window.__ready = true;
   // mở app là bật máy ảnh ngay (khi đã có mặt bằng)
   if (CFG.auto && PLANS.length && !location.hash.includes("nocam")) setTimeout(() => shoot("cam"), 400);
