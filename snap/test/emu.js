@@ -218,7 +218,8 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   if (await ev(`return !!document.querySelector(".sheetbg [data-a='1']")`)) { await tapEl(".sheetbg .btn.k"); }
   let z15c = ""; for (let k = 0; k < 10; k++) { await sleep(1000); z15c = TOP(); if (/intentresolver|ChooserActivity|ResolverActivity/i.test(z15c)) break; }
   shot("12-chuyen-defect-list");
-  const z15f = sh(`adb shell run-as ${PKG} sh -c 'ls cache; head -c 120 cache/Chuyen-Defect-list_*.json'`);
+  const z15ls = sh(`adb shell run-as ${PKG} ls cache`), z15n = (z15ls.match(/Chuyen-Defect-list_\S*\.json/) || [""])[0];
+  const z15f = z15ls + "\n" + (z15n ? sh(`adb shell run-as ${PKG} head -c 120 cache/${z15n}`) : "");
   check("1.5 Chạm thật Chuyển: mở bảng chia sẻ, file .json có 4 lỗi của Chụp lỗi nhanh", /intentresolver|ChooserActivity|ResolverActivity/i.test(z15c) && /Chuyen-Defect-list_.*\.json/.test(z15f) && /"app":"chup-loi"/.test(z15f) && /"items":4/.test(z15f), { z15c, z15f });
   sh("adb shell input keyevent 4"); await sleep(1500);
   if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }
