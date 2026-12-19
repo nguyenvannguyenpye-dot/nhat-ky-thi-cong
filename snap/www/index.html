@@ -379,7 +379,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.3.4 (19/12/2026)";
+const VER = "1.4 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -962,27 +962,55 @@ async function buildPlanPdf(pl, withPhotos, prog) {
     doc.setFont("LS", "bold"); doc.setFontSize(fz); doc.setTextColor(255, 255, 255); doc.text(String(p.no), p.px, p.py + fz * 0.34, { align: "center" });
   });
   drawTable(doc, best.T, best.x, best.y);
-  // trang ảnh: 4 lỗi mỗi trang A4
+  // phụ lục ảnh lỗi: 4 lỗi mỗi trang A4 dọc, khung đồng nhất (19/12 tối)
   if (withPhotos) {
+    const NV = [29, 73, 113], BD = [169, 183, 198], LB = [238, 241, 245], np = Math.ceil(its.length / 4);
+    const M = 34, GAP = 12, CW = (595.28 - 2 * M - GAP) / 2, TOP = 92, CH = (800 - TOP - GAP) / 2, BAR = 22, PH = CH - BAR - 74;
     for (let k = 0; k < its.length; k += 4) {
       prog("Đang thêm ảnh " + (k + 1) + "/" + its.length + "…");
       doc.addPage([595.28, 841.89], "p");
-      doc.setFont("LS", "bold"); doc.setFontSize(13); doc.setTextColor(5, 29, 50); doc.text(NFC("ẢNH LỖI – " + pl.name.toLocaleUpperCase("vi")), 297.6, 40, { align: "center" });
-      doc.setFont("LS", "normal"); doc.setFontSize(9.5); doc.setTextColor(110, 124, 140); doc.text(NFC("Trang ảnh " + (k / 4 + 1) + "/" + Math.ceil(its.length / 4) + " · số lỗi khớp với số trên mặt bằng"), 297.6, 55, { align: "center" });
+      // đầu trang
+      doc.setFont("LS", "bold"); doc.setFontSize(14); doc.setTextColor(...NV); doc.text(NFC("PHỤ LỤC ẢNH LỖI"), M, 46);
+      doc.setFont("LS", "normal"); doc.setFontSize(9.5); doc.setTextColor(90, 105, 120);
+      doc.text(NFC((CFG.proj ? CFG.proj + " · " : "") + pl.name + " · " + its.length + " lỗi"), M, 61);
+      doc.text(NFC("Ngày lập: " + today()), 595.28 - M, 46, { align: "right" });
+      doc.text(NFC("Số lỗi khớp với số ghim trên mặt bằng"), 595.28 - M, 61, { align: "right" });
+      doc.setDrawColor(...NV); doc.setLineWidth(1.4); doc.line(M, 70, 595.28 - M, 70);
+      doc.setDrawColor(...BD); doc.setLineWidth(0.5); doc.line(M, 72.5, 595.28 - M, 72.5);
       for (let j = 0; j < 4 && k + j < its.length; j++) {
-        const p = its[k + j], cx = 36 + (j % 2) * 266, cy = 72 + Math.floor(j / 2) * 378, bw = 257, bh = 280;
+        const p = its[k + j], cx = M + (j % 2) * (CW + GAP), cy = TOP + Math.floor(j / 2) * (CH + GAP), lv = LV[p.mucDo] || LV.tb;
+        // thanh tiêu đề lỗi
+        doc.setFillColor(...NV); doc.rect(cx, cy, CW, BAR, "F");
+        doc.setFont("LS", "bold"); doc.setFontSize(10.5); doc.setTextColor(255, 255, 255); doc.text(NFC("LỖI SỐ " + p.no), cx + 8, cy + 15);
+        const lt = NFC("Mức độ: " + lv[0]); doc.setFontSize(8.5); const lw = doc.getTextWidth(lt) + 14;
+        doc.setFillColor(...hexRgb(lv[1])); doc.roundedRect(cx + CW - lw - 5, cy + 4, lw, BAR - 8, 3, 3, "F"); doc.text(lt, cx + CW - lw / 2 - 5, cy + 14.2, { align: "center" });
+        // khung ảnh
+        const py = cy + BAR; doc.setFillColor(...LB); doc.rect(cx, py, CW, PH, "F");
         let bmp = null; try { bmp = await createImageBitmap(p.photo); } catch (e) {}
-        if (bmp) { const s = Math.min(bw / bmp.width, bh / bmp.height), w = bmp.width * s, h = bmp.height * s, c = document.createElement("canvas"), q = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+        if (bmp) { const s = Math.min((CW - 8) / bmp.width, (PH - 8) / bmp.height), w = bmp.width * s, h = bmp.height * s, c = document.createElement("canvas"), q = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));
           c.width = Math.round(bmp.width * q); c.height = Math.round(bmp.height * q); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
-          doc.addImage(c.toDataURL("image/jpeg", 0.8), "JPEG", cx + (bw - w) / 2, cy + (bh - h) / 2, w, h, undefined, "FAST"); c.width = c.height = 0; }
-        doc.setDrawColor(200, 208, 216); doc.setLineWidth(0.6); doc.rect(cx, cy, bw, bh);
-        doc.setFillColor(...hexRgb((LV[p.mucDo] || LV.tb)[1])); doc.circle(cx + 14, cy + 14, 11, "F"); doc.setFont("LS", "bold"); doc.setFontSize(12); doc.setTextColor(255, 255, 255); doc.text(String(p.no), cx + 14, cy + 18.2, { align: "center" });
-        let ty = cy + bh + 15; doc.setTextColor(20, 30, 45); doc.setFontSize(10.5);
-        doc.splitTextToSize(NFC(p.moTa || "(chưa có mô tả)"), bw).slice(0, 4).forEach(s => { doc.text(s, cx, ty); ty += 13; });
-        doc.setFont("LS", "normal"); doc.setFontSize(9); doc.setTextColor(90, 105, 120);
-        doc.splitTextToSize(NFC((p.viTri ? p.viTri + " · " : "") + dstr(p.created)), bw).slice(0, 2).forEach(s => { doc.text(s, cx, ty); ty += 11; });
+          doc.addImage(c.toDataURL("image/jpeg", 0.82), "JPEG", cx + (CW - w) / 2, py + (PH - h) / 2, w, h, undefined, "FAST"); c.width = c.height = 0; }
+        else { doc.setFont("LS", "normal"); doc.setFontSize(9); doc.setTextColor(140, 150, 160); doc.text(NFC("(không có ảnh)"), cx + CW / 2, py + PH / 2, { align: "center" }); }
+        // bảng thông tin
+        const LW = 50, rows = [["Mô tả", p.moTa || "(chưa có mô tả)", 2, true], ["Vị trí", p.viTri || "–", 2, false], ["Thời gian", dstr(p.created), 1, false]];
+        let ry = py + PH; doc.setLineWidth(0.5);
+        rows.forEach(([lb, v, mx, bold], ri) => {
+          doc.setFont("LS", bold ? "bold" : "normal"); doc.setFontSize(9);
+          const ls = doc.splitTextToSize(NFC(v), CW - LW - 10).slice(0, mx), rh = ri === 2 ? Math.max(18, 74 - (ry - py - PH)) : Math.max(1, ls.length) * 11 + 8;
+          doc.setFillColor(...LB); doc.rect(cx, ry, LW, rh, "F");
+          doc.setDrawColor(...BD); doc.line(cx, ry, cx + CW, ry);
+          doc.setFont("LS", "bold"); doc.setFontSize(8.5); doc.setTextColor(...NV); doc.text(NFC(lb), cx + 5, ry + 12.5);
+          doc.setFont("LS", bold ? "bold" : "normal"); doc.setFontSize(9); doc.setTextColor(20, 30, 45); ls.forEach((s, i) => doc.text(s, cx + LW + 6, ry + 12.5 + i * 11));
+          doc.line(cx + LW, ry, cx + LW, ry + rh); ry += rh;
+        });
+        doc.setDrawColor(...BD); doc.setLineWidth(0.7); doc.rect(cx, cy, CW, CH);
       }
     }
+    // chân trang mọi trang
+    const N = doc.getNumberOfPages();
+    for (let i = 2; i <= N; i++) { doc.setPage(i); doc.setDrawColor(...BD); doc.setLineWidth(0.5); doc.line(M, 812, 595.28 - M, 812);
+      doc.setFont("LS", "normal"); doc.setFontSize(8); doc.setTextColor(120, 132, 145);
+      doc.text(NFC("Phụ lục ảnh lỗi – " + pl.name + (CFG.proj ? " – " + CFG.proj : "")), M, 824); doc.text(NFC("Trang ảnh " + (i - 1) + "/" + (N - 1)), 595.28 - M, 824, { align: "right" }); }
   }
   return { blob: doc.output("blob"), place, fs: best.T.fs, n: its.length, W: PW, H };
 }
