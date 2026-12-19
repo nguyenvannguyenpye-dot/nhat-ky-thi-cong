@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#051D32">
+<title>Chụp lỗi nhanh</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="capacitor.js"></script>
+<style>
+:root{--navy:#1d4971;--navy2:#051D32;--ink:#0f2236;--mute:#6b7c90;--line:#d5dde6;--bg:#eef2f6;--red:#d92d20;--red2:#b42318;--amb:#c9a227;--grn:#0a7a3d}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Inter,Roboto,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;overflow:hidden}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--ink)}
+[hidden]{display:none!important}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.top{background:var(--navy2);color:#fff;padding:10px 12px 12px;display:flex;align-items:center;gap:8px;flex:none}
+.top .t{flex:1;min-width:0}.top h1{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top p{font-size:12px;opacity:.8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;flex:none;position:relative}.ib:active{background:rgba(255,255,255,.15)}
+.ib svg{width:23px;height:23px}.ib .bd{position:absolute;top:2px;right:0;background:var(--red);color:#fff;font-size:10.5px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--navy2)}
+.body{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}
+.btn{flex:1;text-align:center;border-radius:10px;padding:12px 6px;font-size:14.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn svg{width:19px;height:19px}
+.btn.p{background:var(--navy);color:#fff}.btn.o{border:1.5px solid var(--navy);color:var(--navy);background:#fff}.btn.r{border:1.5px solid var(--red2);color:var(--red2);background:#fff}.btn.k{background:var(--red);color:#fff}
+.btn:disabled{opacity:.5}
+.inp{width:100%;background:#fff;border:1px solid #c4cfdb;border-radius:9px;padding:10px;font-size:15px;outline:0;-webkit-appearance:none;appearance:none}
+.inp:focus{border-color:var(--navy);box-shadow:0 0 0 2px rgba(29,73,113,.15)}
+textarea.inp{resize:none;min-height:66px;line-height:1.4}
+.toast{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 14px;border-radius:10px;font-size:13.5px;z-index:99;max-width:92%;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .25s;text-align:center;pointer-events:none}
+.sheetbg{position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:50;display:flex;align-items:flex-end}
+.sheet{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px calc(18px + var(--sab,0px));max-height:88%;overflow-y:auto}
+.sheet h3{font-size:16px;color:var(--navy);margin-bottom:4px}.sheet .sub{font-size:13px;color:var(--mute);margin-bottom:12px;line-height:1.45;white-space:pre-line}
+.sheet .mi{display:flex;align-items:center;gap:12px;width:100%;padding:13px 6px;font-size:15px;font-weight:500;border-top:1px solid #edf1f5;text-align:left}.sheet .mi:first-of-type{border-top:0}
+.sheet .mi svg{width:22px;height:22px;color:var(--navy);flex:none}.sheet .mi.d{color:var(--red2)}.sheet .mi.d svg{color:var(--red2)}
+/* màn chính */
+.hero{background:linear-gradient(180deg,var(--navy2),#0d3354);color:#fff;padding:18px 16px 26px;text-align:center;flex:none}
+.hero .cam{width:132px;height:132px;border-radius:50%;background:var(--red);margin:6px auto 10px;display:grid;place-items:center;border:6px solid rgba(255,255,255,.9);box-shadow:0 8px 26px rgba(0,0,0,.45)}
+.hero .cam svg{width:58px;height:58px;color:#fff}.hero .cam:active{transform:scale(.96)}
+.hero h2{font-size:18px}.hero p{font-size:13px;opacity:.8;margin-top:3px}
+.hero .lib{margin-top:12px;font-size:13px;font-weight:600;color:#cfe0f0;border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:6px 14px;display:inline-flex;gap:6px;align-items:center}.hero .lib svg{width:16px;height:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h4{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.card h4 button{font-size:12.5px;color:var(--navy);text-transform:none;letter-spacing:0}
+.plr{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid #edf1f5;width:100%;text-align:left}.plr:first-of-type{border-top:0}
+.plr .ic{width:40px;height:40px;border-radius:9px;background:#e8eef5;color:var(--navy);display:grid;place-items:center;flex:none}.plr .ic svg{width:22px;height:22px}
+.plr div{flex:1;min-width:0}.plr b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plr span{font-size:12px;color:var(--mute)}
+.plr .n{flex:none;background:var(--red);color:#fff;font-size:12px;font-weight:800;border-radius:12px;padding:3px 9px}.plr .n.z{background:#cfd8e2;color:#4b5b6c}
+.plr.on{background:#f4f8fc}.plr.on b{color:var(--navy)}
+.empty{text-align:center;color:var(--mute);font-size:13.5px;line-height:1.5;padding:8px 6px 4px}
+.sw{display:flex;align-items:center;gap:10px;font-size:14px}.sw span{flex:1}
+.tg{width:46px;height:28px;border-radius:14px;background:#c3ccd6;position:relative;flex:none;transition:background .2s}.tg::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}.tg.on{background:var(--navy)}.tg.on::after{left:21px}
+.ver{text-align:center;font-size:11.5px;color:#9aa8b6;margin:4px 0 10px}
+/* mặt bằng */
+.plch{display:flex;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line);flex:none}
+.pldd{flex:1;min-width:0;display:flex;align-items:center;gap:9px;text-align:left;border:1.5px solid var(--navy);border-radius:10px;padding:6px 10px;background:#f4f8fc;color:var(--navy)}.pldd svg{width:22px;height:22px;flex:none}.pldd div{flex:1;min-width:0}.pldd b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pldd span{display:block;font-size:11.5px;color:#5b6b7c}.pldd i{font-style:normal;font-size:15px}
+.plnv{width:38px;flex:none;border:1px solid #cfd8e2;border-radius:10px;font-size:22px;color:var(--navy);background:#fff}.plnv:disabled{color:#c3ccd6}
+.plpk{max-height:60vh;overflow-y:auto;margin:0 -4px}.plpk button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 6px;border-top:1px solid #edf1f5}.plpk button:first-child{border-top:0}.plpk .ck{width:22px;height:22px;border-radius:50%;border:2px solid #c3ccd6;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;flex:none}.plpk button.on .ck{background:var(--navy);border-color:var(--navy)}.plpk b{display:block;font-size:14.5px;color:#1d2b3a}.plpk span{font-size:12px;color:#6b7c90}
+.plv{position:relative;flex:1;overflow:hidden;touch-action:none;background:#7b838e;min-height:0}.pll{position:absolute;left:0;top:0;transform-origin:0 0}.pll canvas{display:block;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+#plPins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-100%) scale(var(--k,1));transform-origin:50% 100%;pointer-events:auto}
+.pin b{display:grid;place-items:center;min-width:28px;height:28px;background:var(--c,var(--red));color:#fff;font-size:13.5px;font-weight:800;padding:0 6px;border-radius:14px;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:nowrap}
+.pin::after{content:"";display:block;width:10px;height:10px;margin:-5px auto 0;background:var(--c,var(--red));border:2.5px solid #fff;border-top:0;border-left:0;transform:rotate(45deg)}
+.pin.foc b{outline:3px solid #ffd54a}.pin.new{--c:var(--amb)}.pin.drag{z-index:5}.pin.drag b{outline:3px dashed #ffd54a;transform:scale(1.15)}
+.plz{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;align-items:center;z-index:2}.plz span{background:rgba(29,43,58,.75);color:#fff;font-size:12px;font-weight:700;padding:5px 8px;border-radius:8px}.plz button{background:#fff;color:var(--navy);font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;display:flex;gap:5px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}.plz svg{width:16px;height:16px}
+.plcam{position:absolute;left:10px;bottom:10px;z-index:2;width:58px;height:58px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.4)}.plcam svg{width:27px;height:27px}
+.plload{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;background:rgba(40,48,58,.55);z-index:3}
+.plhint{position:absolute;left:10px;right:10px;top:10px;z-index:2;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.96);border-radius:12px;padding:8px;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+.plhint img{width:54px;height:54px;object-fit:cover;border-radius:8px;flex:none}.plhint div{flex:1;font-size:13.5px;line-height:1.35}.plhint b{display:block;color:var(--red2);font-size:14.5px}
+.plcard{background:#fff;padding:12px 14px calc(12px + var(--sab,0px));border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.18);flex:none;max-height:62%;overflow-y:auto}
+.plk{font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;display:flex;gap:8px;align-items:center}
+.plk .no{background:var(--red);color:#fff;border-radius:12px;padding:2px 9px;font-size:13px;letter-spacing:0}
+.plk .x{margin-left:auto;font-size:22px;color:#8a99a8;line-height:1;padding:0 4px}
+.plrow{display:flex;gap:10px;margin:8px 0}.plrow img{width:84px;height:84px;object-fit:cover;border-radius:9px;flex:none;background:#e5e9ee}
+.plrow .r{flex:1;min-width:0}.plloc{font-size:13px;color:#3a4b5c;background:#f1f5f9;border-radius:7px;padding:6px 8px;margin-bottom:6px;line-height:1.35}.plloc i{font-style:normal;color:var(--mute)}
+.plb{display:flex;gap:8px;margin-top:8px}
+.lst{display:flex;gap:10px;align-items:center;padding:9px 2px;border-top:1px solid #edf1f5;width:100%;text-align:left}.lst:first-child{border-top:0}
+.lst .no{width:30px;height:30px;border-radius:15px;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;flex:none}
+.lst img{width:46px;height:46px;border-radius:7px;object-fit:cover;flex:none;background:#e5e9ee}.lst div{flex:1;min-width:0}.lst b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.lst span{font-size:12px;color:var(--mute)}
+.lst.none b{color:#b07a00;font-style:italic}
+/* xem ảnh, xem trước */
+.phv{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}.phv img{max-width:100%;max-height:100%}.phv button{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:24px}
+#pvImgs{flex:1;overflow:auto;background:#7b838e;padding:10px;display:flex;flex-direction:column;gap:10px;align-items:center}
+#pvImgs img{max-width:100%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.pvbar{background:#fff;padding:10px 12px calc(12px + var(--sab,0px));display:flex;gap:8px;border-top:1px solid var(--line);flex:none}
+.pvst{font-size:12.5px;color:var(--mute);padding:8px 12px 0;background:#fff;flex:none}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14.5px;border-top:1px solid #edf1f5}.opt:first-of-type{border-top:0}.opt span{flex:1}.opt small{display:block;font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<!-- 1. Màn chính -->
+<section class="scr" id="sHome">
+  <div class="hero">
+    <button class="cam" id="hCam" aria-label="Chụp lỗi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></button>
+    <h2>Chụp lỗi</h2><p id="hSub">Chụp ảnh rồi chạm lên mặt bằng để ghim</p>
+    <button class="lib" id="hLib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Chọn ảnh có sẵn</button>
+  </div>
+  <div class="body">
+    <div class="card"><h4>Mặt bằng <button id="hAdd">＋ Nạp PDF</button></h4><div id="hPlans"></div></div>
+    <div class="card" id="hExC"><button class="btn p" id="hEx" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Xuất mặt bằng + danh sách lỗi</button></div>
+    <div class="card"><div class="sw"><span>Mở app là bật máy ảnh ngay</span><button class="tg on" id="hAuto" aria-label="Tự bật máy ảnh"></button></div></div>
+    <div class="ver" id="hVer"></div>
+  </div>
+</section>
+
+<!-- 2. Mặt bằng -->
+<section class="scr" id="sPlan" hidden>
+  <div class="top"><button class="ib" data-back aria-label="Quay lại"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="plTitle">Mặt bằng</h1><p id="plSub"></p></div>
+    <button class="ib" id="plList" aria-label="Danh sách lỗi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span class="bd" id="plN">0</span></button>
+    <button class="ib" id="plEx" aria-label="Xuất file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg></button></div>
+  <div class="plch" id="plChips" hidden></div>
+  <div class="plv" id="plView"><div class="pll" id="plLayer"><canvas id="plCv"></canvas><div id="plPins"></div></div>
+    <div class="plhint" id="plHint" hidden><img id="plHImg" alt=""><div><b>Chạm vào vị trí lỗi</b>Hai ngón để phóng to, kéo để di chuyển bản vẽ</div><button class="btn o" id="plHX" style="flex:none;padding:8px 10px">Hủy</button></div>
+    <div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div>
+    <button class="plcam" id="plCam" aria-label="Chụp lỗi mới"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></button>
+    <div class="plz"><span id="plZ">100%</span><button id="plFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vừa màn hình</button></div></div>
+  <div class="plcard" id="plCard" hidden></div>
+</section>
+
+<!-- 3. Xem trước file xuất -->
+<section class="scr" id="sPrev" hidden>
+  <div class="top"><button class="ib" data-back aria-label="Quay lại"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="pvName">Xem trước</h1><p id="pvSub"></p></div></div>
+  <div id="pvImgs"></div>
+  <div class="pvst" id="pvSt"></div>
+  <div class="pvbar"><button class="btn o" id="pvSave">Lưu vào Documents</button><button class="btn p" id="pvShare">Gửi / chia sẻ</button></div>
+</section>
+
+<input type="file" id="inPlan" accept="application/pdf,.pdf" hidden>
+<input type="file" id="inCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="inLib" accept="image/*" hidden>
+<script>
+// ===== Đọc bản vẽ (chép từ app Defect list) =====
+const AXV = 3;
+const AXRE = /^(\d{1,2}[a-z]?'?|[A-Z]{1,2}\d?'?|\d{1,2}\/[A-Z]{1,2}|[A-Z]\/\d{1,2}|\d{1,2}\/\d{1,2})$/;
+const BMRE = /^D[A-Za-z]{0,3}[\d.]*\d[a-z]?(\(\s*\d+\s*[xX×]\s*\d+\s*\))?$/;
+const RMSKIP = /^(GHI CHÚ|TỶ LỆ|TỈ LỆ|TL|FFL|XEM|KEY PLAN|SÀN DÀY|CHI TIẾT)/i;
+function txtItems(tc) {
+  return tc.items.filter(i => i.str && i.str.trim()).map(i => {
+    const t = i.transform, n = Math.hypot(t[0], t[1]) || 1, sz = Math.hypot(t[2], t[3]) || n;
+    const ux = t[0] / n, uy = t[1] / n, w = i.width || 0;
+    // tâm chữ: đi nửa chiều dài theo hướng chữ, nâng lên ~0,35 chiều cao
+    return { s: i.str.trim(), x: t[4], y: t[5], ux, uy, w, sz, cx: t[4] + ux * w / 2 - uy * sz * 0.35, cy: t[5] + uy * w / 2 + ux * sz * 0.35 };
+  });
+}
+const axFam = s => /\//.test(s) ? (/[A-Z]/.test(s.split("/")[1]) ? "L" : "N") : (/^[A-Z]/.test(s) ? "L" : "N");
+// Trục theo HÀNG / CỘT nhãn: nhãn thẳng hàng ngang (cùng y) là các trục đứng, thẳng cột (cùng x) là các trục ngang.
+// Mỗi nhãn chỉ cần xuất hiện một lần. Một tờ có thể có nhiều lưới trục (vd hai tòa nhà): mỗi lưới là một nhóm riêng.
+function axGrids(items, fs) {
+  const tol = Math.max(3, fs * 0.6);
+  const lines = key => { const so = items.slice().sort((a, b) => key(a) - key(b)), out = [];
+    for (let i = 0; i < so.length;) { let j = i; while (j + 1 < so.length && key(so[j + 1]) - key(so[j]) <= tol) j++; const g = so.slice(i, j + 1); if (new Set(g.map(t => t.s)).size >= 3) out.push(g); i = j + 1; }
+    return out; };
+  const rows = lines(t => t.cy), cols = lines(t => t.cx), rs = new Map(), cs = new Map();
+  rows.forEach(g => g.forEach(t => rs.set(t, g.length))); cols.forEach(g => g.forEach(t => cs.set(t, g.length)));
+  const rowG = rows.map(g => g.filter(t => !cs.has(t) || rs.get(t) > cs.get(t))), colG = cols.map(g => g.filter(t => !rs.has(t) || cs.get(t) > rs.get(t)));
+  const res = [];
+  [["v", rowG, t => t.cx, t => t.cy], ["h", colG, t => t.cy, t => t.cx]].forEach(([k, gs, pos, anc]) => {
+    const grids = [];
+    gs.filter(g => new Set(g.map(t => t.s)).size >= 3).forEach(g => {
+      const names = new Set(g.map(t => t.s)); let m = null;
+      grids.forEach(G => { const com = [...names].filter(n => G.names.has(n)).length; if (!m && com >= 0.6 * Math.min(names.size, G.names.size)) m = G; });
+      if (!m) { m = { names: new Set(), lines: [] }; grids.push(m); }
+      names.forEach(n => m.names.add(n)); m.lines.push(g);
+    });
+    grids.forEach((G, gi) => {
+      const by = {}; G.lines.forEach(g => { const seen = new Set(); g.slice().sort((a, b) => pos(a) - pos(b)).forEach(t => { if (seen.has(t.s)) return; seen.add(t.s); (by[t.s] = by[t.s] || []).push(t); }); });
+      const an = G.lines.map(g => +(g.reduce((a, t) => a + anc(t), 0) / g.length).toFixed(1));
+      let ax = Object.keys(by).map(n => ({ n, k, p: +(by[n].reduce((a, t) => a + pos(t), 0) / by[n].length).toFixed(2), f: axFam(n), g: k + gi, an }));
+      // bỏ ký hiệu lẻ loi (ký hiệu mặt cắt…) nằm quá xa dãy trục
+      const a = ax.slice().sort((p, q) => p.p - q.p);
+      if (a.length >= 3) { const gaps = a.slice(1).map((x, i) => x.p - a[i].p).sort((p, q) => p - q), med = gaps[gaps.length >> 1] || 1;
+        ax = ax.filter(x => { const i = a.indexOf(x), g = Math.min(i ? x.p - a[i - 1].p : 1e9, i < a.length - 1 ? a[i + 1].p - x.p : 1e9); return g <= med * 4; }); }
+      res.push(...ax);
+    });
+  });
+  return res;
+}
+function analyzeText(T) {
+  const out = { ax: [], bm: [], rm: [], title: "" };
+  // 1. trục: nhãn ngắn, cùng cỡ chữ lớn nhất có nhiều nhãn
+  const cand = T.filter(t => AXRE.test(t.s));
+  const cls = {}; cand.forEach(t => { const k = Math.round(t.sz * 4) / 4; (cls[k] = cls[k] || []).push(t); });
+  let best = null; Object.keys(cls).forEach(k => { const v = cls[k], u = new Set(v.map(t => t.s)).size; if (u >= 3 && (!best || u > best.u || (u === best.u && +k > best.k))) best = { k: +k, u, v }; });
+  if (best) out.ax = axGrids(best.v, best.k);
+  out.axT = best ? best.v : [];
+  const axS = new Set(out.ax.map(a => a.n));
+  // 2. nhãn dầm
+  T.forEach(t => { if (BMRE.test(t.s.replace(/\s+/g, "")) && !axS.has(t.s)) out.bm.push([t.s.replace(/\s+/g, ""), +t.x.toFixed(1), +t.y.toFixed(1), +t.ux.toFixed(3), +t.uy.toFixed(3), +t.w.toFixed(1), +t.sz.toFixed(2)]); });
+  // 3. tên phòng / khu vực và tên bản vẽ
+  T.forEach(t => {
+    const s = t.s.replace(/\s+/g, " ");
+    if (/M[ẶA]T B[ẰA]NG/i.test(s) && s.length > out.title.length && s.length < 60) { out.title = s; return; }
+    if (s.length < 2 || s.length > 32 || /^[\d\s.,+\-±x×]+$/.test(s) || /[ØÏÑÆ]/.test(s) || RMSKIP.test(s) || axS.has(s) || BMRE.test(s.replace(/\s+/g, ""))) return;
+    if (!/^[A-ZÀ-Ỹ][A-ZÀ-Ỹ0-9 .\-–]+$/u.test(s) || !/[A-ZÀ-Ỹ]{2}/u.test(s)) return;
+    out.rm.push([s, +t.cx.toFixed(1), +t.cy.toFixed(1)]);
+  });
+  return out;
+}
+function autoRot(T, prot) {
+  if (prot) return 0; let up = 0, dn = 0, hz = 0;
+  T.forEach(t => { if (t.uy > 0.9) up++; else if (t.uy < -0.9) dn++; else if (Math.abs(t.ux) > 0.9) hz++; });
+  return up > hz * 1.5 && up > 3 ? 90 : dn > hz * 1.5 && dn > 3 ? 270 : 0;
+}
+const sentence = s => { const t = String(s).toLocaleLowerCase("vi"); return t.charAt(0).toLocaleUpperCase("vi") + t.slice(1); };
+function planName(title, file, page, n) {
+  if (title) { let t = title.replace(/^M[ẶA]T B[ẰA]NG\s*/i, "").replace(/[.:]+$/, "").trim(); t = t.replace(/^(KIẾN TRÚC|DẦM SÀN|DẦM|SÀN|KẾT CẤU)\s+/i, ""); if (t) return sentence(t); }
+  const b = String(file || "Mặt bằng").replace(/\.pdf$/i, "").replace(/[_]+/g, " ").trim();
+  return n > 1 ? b + " – trang " + page : b;
+}
+async function readPlanPage(doc, pn) {
+  const pg = await doc.getPage(pn), T = txtItems(await pg.getTextContent()), a = analyzeText(T);
+  return { av: AXV, rot: autoRot(a.axT.length ? a.axT : T, pg.rotate || 0), nTxt: T.length, ax: a.ax, bm: a.bm, rm: a.rm, title: a.title, view: pg.view };
+}
+function planLoc(pl, x, y) {
+  const near = (k, v, o) => {
+    let a = pl.ax.filter(q => q.k === k); if (!a.length) return null;
+    const gs = {}; a.forEach(q => (gs[q.g || "0"] = gs[q.g || "0"] || []).push(q));
+    const gk = Object.keys(gs); // nhiều lưới trục: lấy lưới có hàng/cột nhãn gần điểm chạm nhất
+    if (gk.length > 1) { const d = g => { const an = gs[g][0].an; return an && an.length ? Math.min(...an.map(c => Math.abs(c - o))) : 1e9; }; gk.sort((p, q) => d(p) - d(q)); }
+    a = gs[gk[0]].sort((p, q) => p.p - q.p);
+    const gaps = a.slice(1).map((q, i) => q.p - a[i].p), med = gaps.length ? gaps.slice().sort((p, q) => p - q)[gaps.length >> 1] : 50;
+    const tol = Math.max(1.5, med * 0.05);
+    for (const q of a) if (Math.abs(q.p - v) <= tol) return { on: true, t: q.n, f: q.f, med };
+    for (let i = 0; i < a.length - 1; i++) if (v > a[i].p && v < a[i + 1].p) { const pr = [a[i].n, a[i + 1].n].sort((p, q) => p.localeCompare(q, "vi", { numeric: true })); return { on: false, t: pr.join("-"), f: a[i].f, med }; }
+    return { on: false, out: true, t: v < a[0].p ? a[0].n : a[a.length - 1].n, f: a[0].f, med };
+  };
+  const V = near("v", x, y), H = near("h", y, x), axes = [V, H].filter(Boolean);
+  const med = axes.length ? Math.min(...axes.map(a => a.med)) : 60;
+  // dầm: nhãn nằm dọc theo dầm; tìm nhãn có đường tâm gần điểm chạm và cùng nhịp
+  let bm = null, bd = 1e9;
+  pl.bm.forEach(b => {
+    const [s, bx, by, ux, uy, w, sz] = b, nx = -uy, ny = ux, cx = bx + ux * w / 2 + nx * sz * 0.35, cy = by + uy * w / 2 + ny * sz * 0.35;
+    const dx = x - cx, dy = y - cy, along = Math.abs(dx * ux + dy * uy), perp = Math.abs(dx * nx + dy * ny);
+    if (perp > Math.max(sz * 2.4, med * 0.045) || along > med * 0.55) return;
+    const sc = perp + along * 0.08; if (sc < bd) { bd = sc; bm = s; }
+  });
+  let rm = null, rd = 1e9; pl.rm.forEach(r => { const d = Math.hypot(r[1] - x, r[2] - y); if (d < rd) { rd = d; rm = r[0]; } });
+  if (rd > med * 1.2) rm = null;
+  const L = axes.find(a => a.f === "L"), N = axes.find(a => a.f === "N"), ord = [L, N].filter(Boolean);
+  const fmt = a => a.out ? "ngoài trục " + a.t : a.on ? a.t : "(" + a.t + ")";
+  const onAny = ord.some(a => a.on);
+  const grid = ord.length ? (ord.every(a => a.on) ? "nút trục " + ord.map(a => a.t).join("/") : (onAny ? "trục " : bm ? "ô " : "trục ") + ord.map(fmt).join("/")) : "";
+  if (ord.length === 2 && ord.every(a => a.on)) bm = null;
+  let s;
+  const outA = ord.find(a => a.out);
+  if (outA) { const o = ord.find(a => a !== outA); s = "Ngoài trục " + outA.t + (o ? (o.out ? ", ngoài trục " + o.t : ", trục " + fmt(o)) : ""); }
+  else if (bm) s = "Dầm " + bm + (grid ? ", " + grid : "");
+  else if (rm) s = sentence(rm) + (grid ? ", " + grid : "");
+  else if (pl.bm.length && grid && !onAny) s = "Ô sàn " + ord.map(fmt).join("/");
+  else s = grid ? grid.charAt(0).toUpperCase() + grid.slice(1) : "";
+  return (pl.name ? pl.name + (s ? " – " : "") : "") + s;
+}
+// ===== Chụp lỗi nhanh =====
+const VER = "1.0 (19/12/2026)";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const Cap = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor : null;
+const P = n => Cap ? (Cap.Plugins[n] || (Cap.registerPlugin && Cap.registerPlugin(n))) : null;
+const FS = P("Filesystem"), Share = P("Share"), Camera = P("Camera"), CApp = P("App");
+window.__errs = [];
+window.addEventListener("error", e => window.__errs.push(String(e.message)));
+window.addEventListener("unhandledrejection", e => window.__errs.push(String(e.reason && e.reason.message || e.reason)));
+const CFG = Object.assign({ auto: true }, JSON.parse(localStorage.getItem("cl-cfg") || "{}"));
+const saveCfg = () => localStorage.setItem("cl-cfg", JSON.stringify(CFG));
+function toast(t, ms) {
+  let e = document.querySelector(".toast"); if (!e) { e = document.createElement("div"); e.className = "toast"; document.body.appendChild(e); }
+  e.textContent = t; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, ms || 2200);
+}
+const today = () => { const d = new Date(); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
+const dstr = t => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+function mkSheet(html) {
+  const bg = document.createElement("div"); bg.className = "sheetbg"; bg.innerHTML = '<div class="sheet">' + html + "</div>";
+  bg.addEventListener("click", e => { if (e.target === bg) bg.remove(); }); document.body.appendChild(bg); return bg;
+}
+function confirmBox(title, sub, ok) {
+  return new Promise(res => {
+    const bg = mkSheet("<h3>" + esc(title) + '</h3><div class="sub">' + esc(sub || "") + '</div><div class="plb"><button class="btn o" data-a="0">Thôi</button><button class="btn k" data-a="1">' + esc(ok) + "</button></div>");
+    bg.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { bg.remove(); res(b.dataset.a === "1"); });
+    bg.addEventListener("click", e => { if (e.target === bg) res(false); });
+  });
+}
+
+// ---------- lưu trữ ----------
+let DB;
+const openDB = () => new Promise((res, rej) => { const r = indexedDB.open("chup-loi", 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("plans", { keyPath: "id" }); d.createObjectStore("items", { keyPath: "id" }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const tx = (st, mode, fn) => new Promise((res, rej) => { const t = DB.transaction(st, mode), s = t.objectStore(st), r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); });
+const putPlan = p => tx("plans", "readwrite", s => s.put(p));
+const putItem = i => tx("items", "readwrite", s => s.put(i));
+const delItem = id => tx("items", "readwrite", s => s.delete(id));
+let PLANS = [], ITEMS = [];
+const planItems = pl => ITEMS.filter(i => i.plan === pl.id).sort((a, b) => a.created - b.created);
+const noOf = it => planItems({ id: it.plan }).indexOf(it) + 1;
+const curPlan = () => PLANS.find(p => p.id === CFG.plan) || PLANS[0];
+
+// ---------- ảnh ----------
+async function shrink(blob) {
+  let bmp; try { bmp = await createImageBitmap(blob, { imageOrientation: "from-image" }); } catch (e) { return blob; }
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)); if (k === 1 && blob.size < 900e3) { bmp.close(); return blob; }
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+  return await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+}
+let FILE_WAIT = null;
+function pickFile(inp) { return new Promise(res => { FILE_WAIT = res; $(inp).value = ""; $(inp).click(); }); }
+["inCam", "inLib"].forEach(id => $(id).addEventListener("change", e => { const f = e.target.files[0]; if (FILE_WAIT) { const r = FILE_WAIT; FILE_WAIT = null; r(f || null); } }));
+// chụp ảnh: app gốc dùng plugin Camera (bật máy ảnh ngay khi mở app, không cần chạm)
+async function getPhoto(src) {
+  if (Camera) {
+    try {
+      const r = await Camera.getPhoto({ quality: 80, width: 1600, height: 1600, resultType: "uri", source: src === "lib" ? "PHOTOS" : "CAMERA", correctOrientation: true, saveToGallery: false });
+      return await (await fetch(r.webPath)).blob();
+    } catch (e) { if (!/cancel/i.test(String(e && e.message || e))) toast("Không mở được máy ảnh: " + (e && e.message || e), 4000); return null; }
+  }
+  return await pickFile(src === "lib" ? "inLib" : "inCam");
+}
+let SHOOTING = false;
+async function shoot(src, at) {
+  if (SHOOTING) return; SHOOTING = true;
+  try {
+    if (!PLANS.length) { await needPlan(); if (!PLANS.length) return; }
+    const raw = await getPhoto(src); if (!raw) return;
+    const blob = await shrink(raw);
+    if (at) { await openPlan(at.plan); placeNew(at.x, at.y, blob); return; }
+    await openPlan(null, { photo: blob });
+  } finally { SHOOTING = false; }
+}
+function needPlan() {
+  return new Promise(res => {
+    const bg = mkSheet('<h3>Nạp mặt bằng trước</h3><div class="sub">Nạp file PDF mặt bằng một lần. Sau đó mỗi lần chụp, app tự mở mặt bằng để anh chạm ghim lỗi.\nPDF xuất từ AutoCAD (Microsoft Print to PDF) giữ được chữ nên app tự đọc tên trục.</div><button class="btn p" id="npGo" style="width:100%">Chọn file PDF mặt bằng</button>');
+    $("npGo").onclick = async () => { bg.remove(); await importFromPicker(); res(); };
+    bg.addEventListener("click", e => { if (e.target === bg) res(); });
+  });
+}
+
+// ---------- nạp mặt bằng ----------
+let PDFLIB = null;
+async function pdfLib() { if (!PDFLIB) { PDFLIB = await import("./pdf.min.js"); PDFLIB.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.js"; } return PDFLIB; }
+async function importPlanFile(file) {
+  const buf = await file.arrayBuffer(), head = new TextDecoder().decode(new Uint8Array(buf.slice(0, 5)));
+  if (head !== "%PDF-") throw new Error("File không phải PDF");
+  const L = await pdfLib(), doc = await L.getDocument({ data: buf.slice(0) }).promise, n = Math.min(doc.numPages, 20), made = [];
+  const blob = new Blob([buf], { type: "application/pdf" });
+  for (let pn = 1; pn <= n; pn++) {
+    const r = await readPlanPage(doc, pn);
+    const p = Object.assign({ id: uid(), name: planName(r.title, file.name, pn, n), file: file.name, page: pn, blob }, r, { created: Date.now() + pn });
+    await putPlan(p); PLANS.push(p); made.push(p);
+  }
+  return made;
+}
+async function importFromPicker() {
+  const f = await new Promise(res => { FILE_WAIT = null; $("inPlan").value = ""; $("inPlan").onchange = e => res(e.target.files[0] || null); $("inPlan").click(); });
+  if (!f) return;
+  toast("Đang đọc bản vẽ…", 8000);
+  try {
+    const m = await importPlanFile(f); CFG.plan = m[0].id; saveCfg();
+    toast(m.length > 1 ? "Đã nạp " + m.length + " mặt bằng" : "Đã nạp " + m[0].name + (m[0].ax.length ? " · đọc được " + m[0].ax.length + " trục" : " · không đọc được tên trục"), 3500);
+    renderHome();
+  } catch (e) { toast("Không nạp được: " + (e && e.message || e), 4500); }
+}
+$("hAdd").onclick = importFromPicker;
+
+// ---------- màn chính ----------
+function renderHome() {
+  const cp = curPlan();
+  $("hSub").textContent = cp ? "Ghim lên: " + cp.name : "Chưa có mặt bằng";
+  $("hPlans").innerHTML = PLANS.length ? PLANS.map(p => { const n = planItems(p).length; return '<button class="plr' + (p === cp ? " on" : "") + '" data-pl="' + p.id + '"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span><div><b>' + esc(p.name) + "</b><span>" + (p.ax.length ? p.ax.length + " trục" : "Không đọc được trục") + " · " + esc(p.file || "") + (p.page > 1 ? " tr." + p.page : "") + '</span></div><span class="n' + (n ? "" : " z") + '">' + n + " lỗi</span></button>"; }).join("")
+    : '<div class="empty">Chưa có bản vẽ. Bấm <b>＋ Nạp PDF</b> để nạp mặt bằng.</div>';
+  $("hExC").hidden = !ITEMS.length;
+  $("hAuto").classList.toggle("on", !!CFG.auto);
+  $("hVer").textContent = "Chụp lỗi nhanh " + VER;
+}
+$("hPlans").onclick = e => { const b = e.target.closest("[data-pl]"); if (!b) return; const p = PLANS.find(x => x.id === b.dataset.pl); plMenu(p); };
+function plMenu(p) {
+  const bg = mkSheet("<h3>" + esc(p.name) + '</h3><div class="sub">' + planItems(p).length + ' lỗi đã ghim</div>' +
+    '<button class="mi" data-m="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/></svg>Mở mặt bằng</button>' +
+    '<button class="mi" data-m="ex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>Xuất mặt bằng + danh sách lỗi</button>' +
+    '<button class="mi" data-m="ren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Đổi tên</button>' +
+    '<button class="mi d" data-m="clr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Xóa hết lỗi trên mặt bằng này</button>' +
+    '<button class="mi d" data-m="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Xóa mặt bằng</button>');
+  bg.querySelector('[data-m="ex"]').hidden = !planItems(p).length; bg.querySelector('[data-m="clr"]').hidden = !planItems(p).length;
+  bg.onclick = async e => {
+    const m = e.target.closest("[data-m]"); if (!m) { if (e.target === bg) bg.remove(); return; } bg.remove();
+    const k = m.dataset.m;
+    if (k === "open") openPlan(p.id);
+    if (k === "ex") exportPlan(p);
+    if (k === "ren") { const v = await askText("Tên mặt bằng", p.name); if (v) { p.name = v; await putPlan(p); renderHome(); } }
+    if (k === "clr" && await confirmBox("Xóa hết " + planItems(p).length + " lỗi?", "Ảnh và mô tả của các lỗi trên " + p.name + " sẽ mất. Nên xuất file trước.", "Xóa hết")) { for (const i of planItems(p)) await delItem(i.id); ITEMS = ITEMS.filter(i => i.plan !== p.id); renderHome(); toast("Đã xóa"); }
+    if (k === "del" && await confirmBox("Xóa mặt bằng " + p.name + "?", planItems(p).length ? "Các lỗi đã ghim trên bản vẽ này cũng bị xóa." : "", "Xóa")) { for (const i of planItems(p)) await delItem(i.id); ITEMS = ITEMS.filter(i => i.plan !== p.id); await tx("plans", "readwrite", s => s.delete(p.id)); PLANS = PLANS.filter(x => x !== p); renderHome(); }
+  };
+}
+$("hCam").onclick = () => shoot("cam");
+$("hLib").onclick = () => shoot("lib");
+$("hEx").onclick = () => { const ps = PLANS.filter(p => planItems(p).length); if (ps.length === 1) exportPlan(ps[0]); else { const bg = mkSheet('<h3>Xuất mặt bằng nào?</h3><div class="plpk">' + ps.map(p => '<button data-pl="' + p.id + '"><span class="ck"></span><div><b>' + esc(p.name) + "</b><span>" + planItems(p).length + " lỗi</span></div></button>").join("") + "</div>"); bg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { bg.remove(); exportPlan(PLANS.find(p => p.id === b.dataset.pl)); }); } };
+$("hAuto").onclick = () => { CFG.auto = !CFG.auto; saveCfg(); renderHome(); toast(CFG.auto ? "Mở app sẽ bật máy ảnh ngay" : "Mở app sẽ vào màn chính"); };
+
+// ---------- điều hướng ----------
+const STACK = [];
+function show(id) { document.querySelectorAll(".scr").forEach(s => s.hidden = s.id !== id); if (STACK[STACK.length - 1] !== id) STACK.push(id); }
+function back() {
+  const sb = document.querySelector(".sheetbg"); if (sb) { sb.remove(); return true; }
+  const pv = document.querySelector(".phv"); if (pv) { pv.remove(); return true; }
+  if (!$("sPlan").hidden && PV && PV.photo && !PV.pin) { cancelPick(); return true; }
+  if (!$("sPlan").hidden && !$("plCard").hidden) { closeCard(); return true; }
+  if (STACK.length <= 1) return false;
+  STACK.pop(); const id = STACK[STACK.length - 1]; document.querySelectorAll(".scr").forEach(s => s.hidden = s.id !== id);
+  if (id === "sHome") { PV = null; renderHome(); }
+  return true;
+}
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => back());
+if (CApp) CApp.addListener("backButton", () => { if (!back()) CApp.minimizeApp ? CApp.minimizeApp() : CApp.exitApp(); });
+window.nkBack = back;
+
+// ---------- màn mặt bằng ----------
+let PV = null; // {pl, vp, q, W, H, s0, s, tx, ty, photo, pin, focus, drag}
+function askText(title, val) {
+  return new Promise(res => {
+    const bg = mkSheet("<h3>" + esc(title) + '</h3><input class="inp" id="askIn" style="margin:8px 0 12px"><div class="plb"><button class="btn o" id="askNo">Thôi</button><button class="btn p" id="askOk">Lưu</button></div>');
+    const i = $("askIn"); i.value = val || "";
+    const done = v => { bg.remove(); res(v); };
+    $("askOk").onclick = () => done(i.value.trim()); $("askNo").onclick = () => done(""); i.onkeydown = e => { if (e.key === "Enter") done(i.value.trim()); };
+    bg.addEventListener("click", e => { if (e.target === bg) res(""); });
+  });
+}
+async function openPlan(planId, opt) {
+  opt = opt || {};
+  const pl = PLANS.find(p => p.id === planId) || curPlan(); if (!pl) return;
+  if (PV && PV.photoUrl) URL.revokeObjectURL(PV.photoUrl);
+  PV = { pl: null, photo: opt.photo || null, pin: null, focus: opt.focus || null };
+  if (PV.photo) { PV.photoUrl = URL.createObjectURL(PV.photo); $("plHImg").src = PV.photoUrl; }
+  $("plHint").hidden = !PV.photo; $("plCard").hidden = true;
+  if ($("sPlan").hidden) show("sPlan");
+  await showPlan(pl);
+}
+function renderTop() {
+  const pl = PV.pl, k = PLANS.indexOf(pl), n = planItems(pl).length;
+  $("plTitle").textContent = PV.photo ? "Ghim lỗi mới" : pl.name;
+  $("plSub").textContent = PV.photo ? pl.name + " · " + n + " lỗi đã ghim" : n + " lỗi đã ghim · chạm số để xem";
+  $("plN").textContent = n; $("plN").hidden = !n;
+  $("plChips").hidden = PLANS.length < 2;
+  $("plChips").innerHTML = '<button class="plnv" data-nv="-1"' + (k <= 0 ? " disabled" : "") + '>‹</button><button class="pldd" id="plDD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><div><b>' + esc(pl.name) + "</b><span>Bản vẽ " + (k + 1) + "/" + PLANS.length + " · " + n + ' lỗi</span></div><i>▾</i></button><button class="plnv" data-nv="1"' + (k >= PLANS.length - 1 ? " disabled" : "") + ">›</button>";
+}
+$("plChips").onclick = e => {
+  if (!PV) return;
+  const nv = e.target.closest("[data-nv]"); if (nv) { const p = PLANS[PLANS.indexOf(PV.pl) + +nv.dataset.nv]; if (p) goPlan(p); return; }
+  if (e.target.closest("#plDD")) {
+    const bg = mkSheet('<h3>Chọn mặt bằng</h3><div class="plpk">' + PLANS.map(p => '<button data-pl="' + p.id + '"' + (p === PV.pl ? ' class="on"' : "") + '><span class="ck">' + (p === PV.pl ? "✓" : "") + "</span><div><b>" + esc(p.name) + "</b><span>" + planItems(p).length + " lỗi</span></div></button>").join("") + "</div>");
+    bg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { bg.remove(); goPlan(PLANS.find(p => p.id === b.dataset.pl)); });
+  }
+};
+function goPlan(p) { if (!p || p === PV.pl) return; PV.pin = null; PV.focus = null; $("plCard").hidden = true; showPlan(p); }
+async function showPlan(pl) {
+  PV.pl = pl; CFG.plan = pl.id; saveCfg(); renderTop();
+  const box = $("plView"), cv = $("plCv"); $("plPins").innerHTML = ""; $("plLoad").hidden = false;
+  try {
+    const L = await pdfLib(), doc = await L.getDocument({ data: await pl.blob.arrayBuffer() }).promise, pg = await doc.getPage(pl.page || 1);
+    const rot = ((pg.rotate || 0) + (pl.rot || 0)) % 360, v1 = pg.getViewport({ scale: 1, rotation: rot });
+    const R = Math.min(3200 / Math.max(v1.width, v1.height), 6), vp = pg.getViewport({ scale: R, rotation: rot });
+    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+    const q = 2; PV.vp = vp; PV.q = q; PV.W = cv.width / q; PV.H = cv.height / q;
+    cv.style.width = PV.W + "px"; cv.style.height = PV.H + "px";
+    $("plLayer").style.width = PV.W + "px"; $("plLayer").style.height = PV.H + "px";
+    const bw = box.clientWidth, bh = box.clientHeight; PV.s0 = Math.min(bw / PV.W, bh / PV.H); PV.s = PV.s0; PV.tx = (bw - PV.W * PV.s) / 2; PV.ty = (bh - PV.H * PV.s) / 2;
+    const f = PV.focus && ITEMS.find(i => i.id === PV.focus);
+    if (f) { const [lx, ly] = toLayer(f.x, f.y); PV.s = PV.s0 * 3; PV.tx = bw / 2 - lx * PV.s; PV.ty = bh / 2 - ly * PV.s; }
+    applyPV(); drawPins();
+    if (f) itemCard(f);
+  } catch (e) { toast("Không mở được bản vẽ: " + (e && e.message || e), 5000); }
+  $("plLoad").hidden = true;
+}
+const toLayer = (x, y) => { const [px, py] = PV.vp.convertToViewportPoint(x, y); return [px / PV.q, py / PV.q]; };
+const toPdf = (lx, ly) => PV.vp.convertToPdfPoint(lx * PV.q, ly * PV.q);
+function applyPV() {
+  const box = $("plView"), bw = box.clientWidth, bh = box.clientHeight;
+  PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s, PV.s0 * 40));
+  const w = PV.W * PV.s, h = PV.H * PV.s;
+  PV.tx = w < bw ? (bw - w) / 2 : Math.min(bw * 0.3, Math.max(bw * 0.7 - w, PV.tx));
+  PV.ty = h < bh ? (bh - h) / 2 : Math.min(bh * 0.3, Math.max(bh * 0.7 - h, PV.ty));
+  $("plLayer").style.transform = "translate(" + PV.tx + "px," + PV.ty + "px) scale(" + PV.s + ")";
+  $("plPins").style.setProperty("--k", 1 / PV.s);
+  $("plZ").textContent = Math.round(PV.s / PV.s0 * 100) + "%";
+}
+function fit() { const box = $("plView"); PV.s = PV.s0; PV.tx = (box.clientWidth - PV.W * PV.s) / 2; PV.ty = (box.clientHeight - PV.H * PV.s) / 2; applyPV(); }
+$("plFit").onclick = e => { e.stopPropagation(); if (PV && PV.vp) fit(); };
+["plFit", "plCam", "plHint"].forEach(id => ["touchstart", "touchmove", "touchend", "mousedown"].forEach(n => $(id).addEventListener(n, e => e.stopPropagation(), { passive: true })));
+function drawPins() {
+  if (!PV || !PV.vp) return;
+  let h = "";
+  planItems(PV.pl).forEach((i, k) => { const [lx, ly] = toLayer(i.x, i.y); h += '<div class="pin' + (PV.focus === i.id ? " foc" : "") + (PV.drag && PV.drag.id === i.id ? " drag" : "") + '" data-pin="' + i.id + '" style="left:' + lx + "px;top:" + ly + 'px"><b>' + (k + 1) + "</b></div>"; });
+  if (PV.pin) { const [lx, ly] = toLayer(PV.pin.x, PV.pin.y); h += '<div class="pin new" style="left:' + lx + "px;top:" + ly + 'px"><b>' + (planItems(PV.pl).length + 1) + "</b></div>"; }
+  $("plPins").innerHTML = h;
+}
+function closeCard() { PV.focus = null; PV.pin = PV.photo ? PV.pin : null; $("plCard").hidden = true; drawPins(); }
+function cancelPick() { PV.photo = null; PV.pin = null; $("plHint").hidden = true; $("plCard").hidden = true; renderTop(); drawPins(); toast("Đã bỏ ảnh vừa chụp"); }
+$("plHX").onclick = cancelPick;
+// chạm lên bản vẽ khi có ảnh mới: đặt ghim + hiện ô mô tả
+function placeNew(x, y, photo) {
+  if (photo) { PV.photo = photo; if (PV.photoUrl) URL.revokeObjectURL(PV.photoUrl); PV.photoUrl = URL.createObjectURL(photo); }
+  PV.pin = { x: +x.toFixed(2), y: +y.toFixed(2) }; PV.focus = null; $("plHint").hidden = true;
+  const loc = planLoc(PV.pl, x, y); PV.pin.loc = loc; drawPins();
+  try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+  const no = planItems(PV.pl).length + 1;
+  $("plCard").hidden = false;
+  $("plCard").innerHTML = '<div class="plk"><span class="no">' + no + "</span>Lỗi mới<button class=\"x\" id=\"pcX\" aria-label=\"Đóng\">×</button></div>" +
+    '<div class="plrow"><img src="' + PV.photoUrl + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(loc || "") + (loc ? "" : "<i>Bản vẽ không có tên trục, vị trí theo dấu ghim</i>") + '</div><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi (VD: Tường nứt chân, trát bong)"></textarea></div></div>' +
+    '<div class="plb"><button class="btn o" id="pcAgain" style="flex:.8">Chạm lại chỗ khác</button><button class="btn p" id="pcSave">Lưu</button><button class="btn k" id="pcNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Lưu, chụp tiếp</button></div>';
+  $("pcImg").onclick = () => viewPhoto(PV.photo);
+  $("pcX").onclick = $("pcAgain").onclick = () => { PV.pin = null; $("plCard").hidden = true; $("plHint").hidden = false; drawPins(); };
+  $("pcSave").onclick = () => saveNew(false); $("pcNext").onclick = () => saveNew(true);
+}
+async function saveNew(next) {
+  if (!PV.pin || !PV.photo) return;
+  const it = { id: uid(), plan: PV.pl.id, x: PV.pin.x, y: PV.pin.y, viTri: PV.pin.loc || "", moTa: $("pcMo").value.trim(), photo: PV.photo, created: Date.now() };
+  await putItem(it); ITEMS.push(it);
+  PV.photo = null; PV.pin = null; if (PV.photoUrl) URL.revokeObjectURL(PV.photoUrl); PV.photoUrl = null;
+  $("plCard").hidden = true; renderTop(); drawPins();
+  toast("Đã lưu lỗi số " + noOf(it) + (it.moTa ? "" : " (chưa có mô tả)"));
+  if (next) setTimeout(() => shoot("cam"), 250);
+}
+// chạm vào ghim có sẵn: hiện ô mô tả để xem / sửa
+function itemCard(it) {
+  PV.focus = it.id; drawPins();
+  const url = URL.createObjectURL(it.photo);
+  $("plCard").hidden = false;
+  $("plCard").innerHTML = '<div class="plk"><span class="no">' + noOf(it) + "</span>" + esc(dstr(it.created)) + '<button class="x" id="pcX" aria-label="Đóng">×</button></div>' +
+    '<div class="plrow"><img src="' + url + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(it.viTri || "Theo dấu ghim trên bản vẽ") + '</div><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi"></textarea></div></div>' +
+    '<div class="plb"><button class="btn r" id="pcDel" style="flex:.7">Xóa</button><button class="btn o" id="pcPh" style="flex:.9">Chụp lại ảnh</button><button class="btn p" id="pcOk">Lưu</button></div>';
+  $("pcMo").value = it.moTa || "";
+  $("pcImg").onclick = () => viewPhoto(it.photo);
+  $("pcX").onclick = () => closeCard();
+  $("pcOk").onclick = async () => { it.moTa = $("pcMo").value.trim(); it.updated = Date.now(); await putItem(it); closeCard(); toast("Đã lưu lỗi số " + noOf(it)); };
+  $("pcPh").onclick = async () => { const raw = await getPhoto("cam"); if (!raw) return; it.photo = await shrink(raw); it.moTa = $("pcMo").value.trim(); await putItem(it); itemCard(it); toast("Đã thay ảnh"); };
+  $("pcDel").onclick = async () => { if (!(await confirmBox("Xóa lỗi số " + noOf(it) + "?", it.moTa || "", "Xóa"))) return; await delItem(it.id); ITEMS = ITEMS.filter(i => i !== it); closeCard(); renderTop(); toast("Đã xóa, các số sau được đánh lại"); };
+}
+function viewPhoto(blob) {
+  const d = document.createElement("div"); d.className = "phv"; const u = URL.createObjectURL(blob);
+  d.innerHTML = '<img src="' + u + '"><button>×</button>'; d.onclick = () => { d.remove(); URL.revokeObjectURL(u); }; document.body.appendChild(d);
+}
+function emptyTap(x, y) {
+  PV.focus = null; drawPins();
+  const loc = planLoc(PV.pl, x, y);
+  $("plCard").hidden = false;
+  $("plCard").innerHTML = '<div class="plk">Vị trí<button class="x" id="pcX" aria-label="Đóng">×</button></div><div class="plloc" style="margin-top:6px">📍 ' + esc(loc || "(bản vẽ không có tên trục)") + '</div><div class="plb"><button class="btn k" id="pcHere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Chụp lỗi tại đây</button></div>';
+  $("pcX").onclick = () => closeCard();
+  $("pcHere").onclick = () => shoot("cam", { plan: PV.pl.id, x, y });
+}
+$("plCam").onclick = e => { e.stopPropagation(); shoot("cam"); };
+$("plList").onclick = () => {
+  const its = planItems(PV.pl);
+  if (!its.length) { toast("Mặt bằng này chưa có lỗi"); return; }
+  const urls = [];
+  const bg = mkSheet("<h3>" + esc(PV.pl.name) + " · " + its.length + ' lỗi</h3><div class="plpk" style="max-height:66vh">' + its.map((i, k) => { const u = URL.createObjectURL(i.photo); urls.push(u); return '<button class="lst' + (i.moTa ? "" : " none") + '" data-it="' + i.id + '"><span class="no">' + (k + 1) + '</span><img src="' + u + '"><div><b>' + esc(i.moTa || "Chưa có mô tả") + "</b><span>" + esc(i.viTri || "") + "</span></div></button>"; }).join("") + "</div>");
+  bg.querySelectorAll("[data-it]").forEach(b => b.onclick = () => { bg.remove(); const it = ITEMS.find(i => i.id === b.dataset.it); const [lx, ly] = toLayer(it.x, it.y), box = $("plView"); PV.s = Math.max(PV.s, PV.s0 * 3); PV.tx = box.clientWidth / 2 - lx * PV.s; PV.ty = box.clientHeight / 2 - ly * PV.s; applyPV(); itemCard(it); });
+};
+$("plEx").onclick = () => { if (!planItems(PV.pl).length) { toast("Mặt bằng này chưa có lỗi để xuất"); return; } exportPlan(PV.pl); };
+// dời ghim: giữ tay trên số rồi kéo
+async function dropPin(it, x, y) {
+  it.x = +x.toFixed(2); it.y = +y.toFixed(2); const l = planLoc(PV.pl, x, y); if (l) it.viTri = l; it.updated = Date.now();
+  await putItem(it); PV.drag = null; toast("Đã dời ghim số " + noOf(it)); itemCard(it);
+}
+// cử chỉ: kéo, chụm hai ngón, chạm, giữ tay
+(function () {
+  const box = $("plView"); let g = null;
+  const pt = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const tap = (cx, cy) => {
+    if (!PV || !PV.vp) return;
+    const r = box.getBoundingClientRect(), el = document.elementFromPoint(cx + r.left, cy + r.top), pe = el && el.closest && el.closest("[data-pin]");
+    if (pe && !PV.photo) { const it = ITEMS.find(i => i.id === pe.dataset.pin); if (it) { itemCard(it); return; } }
+    const lx = (cx - PV.tx) / PV.s, ly = (cy - PV.ty) / PV.s; if (lx < 0 || ly < 0 || lx > PV.W || ly > PV.H) return;
+    const [x, y] = toPdf(lx, ly);
+    if (PV.photo) placeNew(x, y); else emptyTap(x, y);
+  };
+  const start = ps => {
+    if (g) clearTimeout(g.lt); PV.gest = true;
+    if (ps.length === 1) {
+      g = { m: "pan", x0: ps[0][0], y0: ps[0][1], tx: PV.tx, ty: PV.ty, t: Date.now(), moved: false };
+      const r = box.getBoundingClientRect(), el = document.elementFromPoint(ps[0][0] + r.left, ps[0][1] + r.top), pe = !PV.photo && el && el.closest && el.closest("[data-pin]");
+      if (pe) g.lt = setTimeout(() => {
+        if (!g || g.moved || g.m !== "pan") return;
+        const it = ITEMS.find(i => i.id === pe.dataset.pin); if (!it) return;
+        g.m = "drag"; PV.drag = { id: it.id }; PV.focus = it.id; try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+        pe.classList.add("drag", "foc"); $("plCard").hidden = false; $("plCard").innerHTML = '<div class="plk"><span class="no">' + noOf(it) + '</span>Dời ghim</div><div style="font-size:14px;margin-top:6px">Giữ tay và kéo ghim tới đúng chỗ rồi thả ra.</div>';
+      }, 650);
+    } else if (ps.length === 2) { const d = Math.hypot(ps[0][0] - ps[1][0], ps[0][1] - ps[1][1]), mx = (ps[0][0] + ps[1][0]) / 2, my = (ps[0][1] + ps[1][1]) / 2; if (g) clearTimeout(g.lt); g = { m: "pz", d0: d || 1, s0: PV.s, lx: (mx - PV.tx) / PV.s, ly: (my - PV.ty) / PV.s, moved: true }; }
+  };
+  const move = ps => {
+    if (!g || !PV) return;
+    if (g.m === "drag" && ps.length === 1) { const lx = (ps[0][0] - PV.tx) / PV.s, ly = (ps[0][1] - PV.ty) / PV.s, el = $("plPins").querySelector('[data-pin="' + PV.drag.id + '"]'); PV.drag.lx = lx; PV.drag.ly = ly; if (el) { el.style.left = lx + "px"; el.style.top = ly + "px"; } return; }
+    if (g.m === "pan" && ps.length === 1) { const dx = ps[0][0] - g.x0, dy = ps[0][1] - g.y0; if (Math.hypot(dx, dy) > 9) { g.moved = true; clearTimeout(g.lt); } if (g.moved) { PV.tx = g.tx + dx; PV.ty = g.ty + dy; applyPV(); } }
+    else if (g.m === "pz" && ps.length === 2) { const d = Math.hypot(ps[0][0] - ps[1][0], ps[0][1] - ps[1][1]), mx = (ps[0][0] + ps[1][0]) / 2, my = (ps[0][1] + ps[1][1]) / 2; PV.s = g.s0 * d / g.d0; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s, PV.s0 * 40)); PV.tx = mx - g.lx * PV.s; PV.ty = my - g.ly * PV.s; applyPV(); }
+  };
+  const end = () => {
+    PV && (PV.gest = false); if (!g) return; clearTimeout(g.lt);
+    if (g.m === "drag") { const d = PV.drag, it = d && ITEMS.find(i => i.id === d.id); g = null; if (it && d.lx != null) { const [x, y] = toPdf(d.lx, d.ly); dropPin(it, x, y); } else { PV.drag = null; drawPins(); if (it) itemCard(it); } return; }
+    if (g.m === "pan" && !g.moved && Date.now() - g.t < 600) { const a = g; g = null; tap(a.x0, a.y0); return; }
+    g = null;
+  };
+  const tps = e => [...e.touches].map(t => pt(t));
+  box.addEventListener("touchstart", e => { e.preventDefault(); if (!PV || !PV.vp) return; start(tps(e)); }, { passive: false });
+  box.addEventListener("touchmove", e => { e.preventDefault(); move(tps(e)); }, { passive: false });
+  box.addEventListener("touchend", e => { e.preventDefault(); if (e.touches.length === 0) end(); else if (e.touches.length === 1 && g && g.m === "pz") g = { m: "pan", x0: pt(e.touches[0])[0], y0: pt(e.touches[0])[1], tx: PV.tx, ty: PV.ty, t: 0, moved: true }; }, { passive: false });
+  box.addEventListener("touchcancel", () => { if (PV) PV.gest = false; if (g) clearTimeout(g.lt); if (g && g.m === "drag") { PV.drag = null; drawPins(); } g = null; });
+  box.addEventListener("contextmenu", e => e.preventDefault());
+  let md = false;
+  box.addEventListener("mousedown", e => { if (!PV || !PV.vp) return; md = true; start([pt(e)]); });
+  window.addEventListener("mousemove", e => { if (md) move([pt(e)]); });
+  window.addEventListener("mouseup", () => { if (md) { md = false; end(); } });
+  box.addEventListener("wheel", e => { e.preventDefault(); if (!PV || !PV.vp) return; const [mx, my] = pt(e), lx = (mx - PV.tx) / PV.s, ly = (my - PV.ty) / PV.s; PV.s *= e.deltaY < 0 ? 1.25 : 0.8; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s, PV.s0 * 40)); PV.tx = mx - lx * PV.s; PV.ty = my - ly * PV.s; applyPV(); }, { passive: false });
+})();
+
+// ---------- xuất mặt bằng + danh sách lỗi ----------
+let FONTS = null;
+async function loadFonts() {
+  if (FONTS) return FONTS;
+  const get = async n => { const b = new Uint8Array(await (await fetch("fonts/" + n)).arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); };
+  FONTS = { n: await get("LiberationSerif-Regular.ttf"), b: await get("LiberationSerif-Bold.ttf") };
+  return FONTS;
+}
+const NFC = t => String(t == null ? "" : t).normalize("NFC");
+const slug = s => NFC(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "mat-bang";
+const blobUrl = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+// tìm khoảng trống: lưới ô vuông, ô nào có nét vẽ (pixel tối) là bị chiếm
+function occGrid(cv, R, W, H, cell) {
+  const gw = Math.ceil(W / cell), gh = Math.ceil(H / cell), occ = new Uint8Array(gw * gh);
+  const ctx = cv.getContext("2d"), BAND = 256, k = 1 / (R * cell);
+  for (let y0 = 0; y0 < cv.height; y0 += BAND) {
+    const bh = Math.min(BAND, cv.height - y0), d = ctx.getImageData(0, y0, cv.width, bh).data;
+    for (let y = 0; y < bh; y++) { const gy = Math.min(gh - 1, ((y0 + y) * k) | 0), row = y * cv.width * 4;
+      for (let x = 0; x < cv.width; x++) { const p = row + x * 4; if (d[p] + d[p + 1] + d[p + 2] < 690) occ[gy * gw + Math.min(gw - 1, (x * k) | 0)] = 1; } }
+  }
+  return { gw, gh, occ };
+}
+function integral(G) {
+  const { gw, gh, occ } = G, S = new Uint32Array((gw + 1) * (gh + 1));
+  for (let y = 0; y < gh; y++) { let r = 0; for (let x = 0; x < gw; x++) { r += occ[y * gw + x]; S[(y + 1) * (gw + 1) + x + 1] = S[y * (gw + 1) + x + 1] + r; } }
+  return (x, y, w, h) => S[(y + h) * (gw + 1) + x + w] - S[y * (gw + 1) + x + w] - S[(y + h) * (gw + 1) + x] + S[y * (gw + 1) + x];
+}
+// bố cục bảng ở cỡ chữ fs (pt), cột mô tả rộng dW
+function tableLayout(doc, rows, fs, dW, hasLoc, title) {
+  const noW = fs * 2.6, lW = hasLoc ? fs * 13 : 0, px = fs * 0.35, lh = fs * 1.18;
+  doc.setFont("LS", "normal"); doc.setFontSize(fs);
+  const rs = rows.map(r => { const d = doc.splitTextToSize(NFC(r.moTa || "(chưa có mô tả)"), dW - 2 * px), l = hasLoc ? doc.splitTextToSize(NFC(r.viTri || ""), lW - 2 * px) : [];
+    return { no: r.no, d, l, h: Math.max(d.length, l.length, 1) * lh + fs * 0.45, it: r }; });
+  doc.setFont("LS", "bold"); doc.setFontSize(fs * 1.1);
+  const w = noW + lW + dW, tl = doc.splitTextToSize(NFC(title), w - 2 * px), th = tl.length * fs * 1.3 + fs * 0.6, hh = fs * 1.6;
+  return { fs, noW, lW, dW, px, lh, rs, w, th, tl, hh, h: th + hh + rs.reduce((a, r) => a + r.h, 0) };
+}
+function drawTable(doc, T, x, y) {
+  const { fs, noW, lW, dW, px, w } = T, navy = [5, 29, 50], line = [120, 135, 150];
+  doc.setLineWidth(Math.max(0.4, fs * 0.06));
+  doc.setFillColor(255, 255, 255); doc.setDrawColor(...navy); doc.rect(x, y, w, T.h, "FD");
+  doc.setFillColor(...navy); doc.rect(x, y, w, T.th, "F");
+  doc.setFont("LS", "bold"); doc.setFontSize(fs * 1.1); doc.setTextColor(255, 255, 255);
+  T.tl.forEach((s, i) => doc.text(s, x + w / 2, y + fs * 0.3 + fs * 1.3 * (i + 0.8), { align: "center" }));
+  let cy = y + T.th;
+  doc.setFillColor(222, 229, 236); doc.rect(x, cy, w, T.hh, "F");
+  doc.setFontSize(fs); doc.setTextColor(...navy);
+  const hb = cy + T.hh * 0.68; doc.text("STT", x + noW / 2, hb, { align: "center" }); if (lW) doc.text(NFC("Vị trí"), x + noW + lW / 2, hb, { align: "center" }); doc.text(NFC("Mô tả lỗi"), x + noW + lW + dW / 2, hb, { align: "center" });
+  doc.setDrawColor(...line); doc.line(x, cy, x + w, cy); cy += T.hh;
+  T.rs.forEach(r => {
+    doc.line(x, cy, x + w, cy);
+    const b = cy + fs * 0.22 + T.lh * 0.8;
+    doc.setFont("LS", "bold"); doc.setTextColor(217, 45, 32); doc.text(String(r.no), x + noW / 2, b, { align: "center" });
+    doc.setFont("LS", "normal"); doc.setTextColor(r.it.moTa ? 20 : 150, r.it.moTa ? 30 : 110, r.it.moTa ? 45 : 0);
+    r.d.forEach((s, i) => doc.text(s, x + noW + lW + px, b + i * T.lh));
+    doc.setTextColor(60, 75, 92); r.l.forEach((s, i) => doc.text(s, x + noW + px, b + i * T.lh));
+    cy += r.h;
+  });
+  doc.setDrawColor(...line); doc.line(x + noW, y + T.th, x + noW, y + T.h); if (lW) doc.line(x + noW + lW, y + T.th, x + noW + lW, y + T.h);
+  doc.setDrawColor(...navy); doc.rect(x, y, w, T.h, "S");
+}
+async function buildPlanPdf(pl, withPhotos, prog) {
+  prog = prog || (() => {});
+  const F = await loadFonts(), L = await pdfLib();
+  const src = await L.getDocument({ data: await pl.blob.arrayBuffer() }).promise, pg = await src.getPage(pl.page || 1);
+  const rot = ((pg.rotate || 0) + (pl.rot || 0)) % 360, v1 = pg.getViewport({ scale: 1, rotation: rot }), W = v1.width, H = v1.height, M = Math.max(W, H);
+  prog("Đang vẽ bản vẽ…");
+  const R = Math.min(4400 / M, 5), cv = document.createElement("canvas"), vp = pg.getViewport({ scale: R, rotation: rot });
+  cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+  const pre = new RegExp("^" + pl.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*–\\s*");
+  const its = planItems(pl).map((i, k) => { const [px, py] = v1.convertToViewportPoint(i.x, i.y); return Object.assign({}, i, { no: k + 1, px, py, viTri: i.viTri === pl.name ? "" : (i.viTri || "").replace(pre, "") }); });
+  const pr = Math.max(6, Math.min(18, M / 140));
+  // lưới chiếm chỗ (bản vẽ + ghim)
+  prog("Đang tìm khoảng trống trên bản vẽ…");
+  const cell = M / 700, G = occGrid(cv, R, W, H, cell);
+  its.forEach(p => { const r = Math.ceil(pr * 1.6 / cell), cx = (p.px / cell) | 0, cy = (p.py / cell) | 0; for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < G.gw && y < G.gh) G.occ[y * G.gw + x] = 1; });
+  const sum = integral(G);
+  const doc = new window.jspdf.jsPDF({ unit: "pt", format: [W, H], orientation: W > H ? "l" : "p", compress: true });
+  [["n", "normal", "R"], ["b", "bold", "B"]].forEach(([k, st, f]) => { doc.addFileToVFS("LS-" + f + ".ttf", F[k]); doc.addFont("LS-" + f + ".ttf", "LS", st); });
+  const hasLoc = its.some(i => i.viTri), title = "DANH SÁCH LỖI – " + pl.name.toLocaleUpperCase("vi") + " – " + today();
+  // thử cỡ chữ từ lớn tới nhỏ, mỗi cỡ thử vài độ rộng cột mô tả; lấy chỗ trống gần góc bản vẽ nhất
+  const fsMax = Math.max(8, Math.min(18, M / 100)), fsMin = Math.max(4, Math.min(8, M / 380)), pad = Math.max(2, Math.round(M * 0.006 / cell));
+  let best = null;
+  for (let fs = fsMax; fs >= fsMin - 0.01 && !best; fs *= 0.9) {
+    for (const k of [18, 26, 36]) {
+      const T = tableLayout(doc, its, fs, fs * k, hasLoc, title), cw = Math.ceil(T.w / cell) + 2 * pad, ch = Math.ceil(T.h / cell) + 2 * pad;
+      if (cw > G.gw || ch > G.gh) continue;
+      for (let y = 0; y + ch <= G.gh; y++) for (let x = 0; x + cw <= G.gw; x++) {
+        if (sum(x, y, cw, ch)) continue;
+        const d = Math.min(x, G.gw - x - cw) + Math.min(y, G.gh - y - ch);
+        if (!best || best.T.fs < fs - 0.01 || d < best.d) best = { T, x: (x + pad) * cell, y: (y + pad) * cell, d };
+      }
+    }
+  }
+  let place = "trong", PW = W;
+  if (!best) {
+    // không đủ chỗ trống: thêm cột lề bên phải bản vẽ
+    place = "le";
+    const panel = Math.max(W * 0.28, 260), m = panel * 0.06;
+    let fs = Math.max(fsMin, Math.min(fsMax, M / 120)), T;
+    for (; ; fs *= 0.92) { const noW = fs * 2.6, lW = hasLoc ? fs * 13 : 0; T = tableLayout(doc, its, fs, Math.max(fs * 8, panel - 2 * m - noW - lW), hasLoc, title); if (T.h <= H - 2 * m || fs < 3) break; }
+    PW = W + panel; best = { T, x: W + m, y: m };
+    doc.deletePage(1); doc.addPage([PW, H], PW > H ? "l" : "p");
+  }
+  prog("Đang ghép file PDF…");
+  doc.addImage(cv.toDataURL("image/jpeg", 0.86), "JPEG", 0, 0, W, H, undefined, "FAST");
+  cv.width = cv.height = 0;
+  if (place === "le") { doc.setDrawColor(5, 29, 50); doc.setLineWidth(1); doc.line(W, 0, W, H); }
+  // ghim đánh số
+  its.forEach(p => {
+    doc.setLineWidth(pr * 0.18); doc.setDrawColor(255, 255, 255); doc.setFillColor(217, 45, 32); doc.circle(p.px, p.py, pr, "FD");
+    const fz = pr * (p.no > 99 ? 0.9 : p.no > 9 ? 1.15 : 1.35);
+    doc.setFont("LS", "bold"); doc.setFontSize(fz); doc.setTextColor(255, 255, 255); doc.text(String(p.no), p.px, p.py + fz * 0.34, { align: "center" });
+  });
+  drawTable(doc, best.T, best.x, best.y);
+  // trang ảnh: 4 lỗi mỗi trang A4
+  if (withPhotos) {
+    for (let k = 0; k < its.length; k += 4) {
+      prog("Đang thêm ảnh " + (k + 1) + "/" + its.length + "…");
+      doc.addPage([595.28, 841.89], "p");
+      doc.setFont("LS", "bold"); doc.setFontSize(13); doc.setTextColor(5, 29, 50); doc.text(NFC("ẢNH LỖI – " + pl.name.toLocaleUpperCase("vi")), 297.6, 40, { align: "center" });
+      doc.setFont("LS", "normal"); doc.setFontSize(9.5); doc.setTextColor(110, 124, 140); doc.text(NFC("Trang ảnh " + (k / 4 + 1) + "/" + Math.ceil(its.length / 4) + " · số lỗi khớp với số trên mặt bằng"), 297.6, 55, { align: "center" });
+      for (let j = 0; j < 4 && k + j < its.length; j++) {
+        const p = its[k + j], cx = 36 + (j % 2) * 266, cy = 72 + Math.floor(j / 2) * 378, bw = 257, bh = 280;
+        let bmp = null; try { bmp = await createImageBitmap(p.photo); } catch (e) {}
+        if (bmp) { const s = Math.min(bw / bmp.width, bh / bmp.height), w = bmp.width * s, h = bmp.height * s, c = document.createElement("canvas"), q = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+          c.width = Math.round(bmp.width * q); c.height = Math.round(bmp.height * q); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+          doc.addImage(c.toDataURL("image/jpeg", 0.8), "JPEG", cx + (bw - w) / 2, cy + (bh - h) / 2, w, h, undefined, "FAST"); c.width = c.height = 0; }
+        doc.setDrawColor(200, 208, 216); doc.setLineWidth(0.6); doc.rect(cx, cy, bw, bh);
+        doc.setFillColor(217, 45, 32); doc.circle(cx + 14, cy + 14, 11, "F"); doc.setFont("LS", "bold"); doc.setFontSize(12); doc.setTextColor(255, 255, 255); doc.text(String(p.no), cx + 14, cy + 18.2, { align: "center" });
+        let ty = cy + bh + 15; doc.setTextColor(20, 30, 45); doc.setFontSize(10.5);
+        doc.splitTextToSize(NFC(p.moTa || "(chưa có mô tả)"), bw).slice(0, 4).forEach(s => { doc.text(s, cx, ty); ty += 13; });
+        doc.setFont("LS", "normal"); doc.setFontSize(9); doc.setTextColor(90, 105, 120);
+        doc.splitTextToSize(NFC((p.viTri ? p.viTri + " · " : "") + dstr(p.created)), bw).slice(0, 2).forEach(s => { doc.text(s, cx, ty); ty += 11; });
+      }
+    }
+  }
+  return { blob: doc.output("blob"), place, fs: best.T.fs, n: its.length, W: PW, H };
+}
+let X = { photos: true, last: null };
+function exportPlan(pl) {
+  const n = planItems(pl).length, noDesc = planItems(pl).filter(i => !i.moTa).length;
+  const bg = mkSheet("<h3>Xuất " + esc(pl.name) + '</h3><div class="sub">' + n + " lỗi. Danh sách lỗi đặt vào chỗ trống trên bản vẽ; bản vẽ kín chỗ thì đặt ở lề phải." + (noDesc ? "\n⚠ " + noDesc + " lỗi chưa có mô tả." : "") + '</div>' +
+    '<div class="opt"><span>Kèm trang ảnh lỗi<small>4 ảnh mỗi trang A4, đánh số trùng với mặt bằng</small></span><button class="tg' + (X.photos ? " on" : "") + '" id="exPh"></button></div>' +
+    '<button class="btn p" id="exGo" style="width:100%;margin-top:12px">Xuất PDF</button>');
+  $("exPh").onclick = () => { X.photos = !X.photos; $("exPh").classList.toggle("on", X.photos); };
+  $("exGo").onclick = async () => {
+    bg.remove(); const t0 = Date.now();
+    try {
+      const r = await buildPlanPdf(pl, X.photos, s => toast(s, 20000));
+      const f = { name: "Mat-bang-loi_" + slug(pl.name) + "_" + today().replace(/\//g, "-") + ".pdf", blob: r.blob, info: r };
+      X.last = f; toast("Đã xuất xong (" + ((Date.now() - t0) / 1000).toFixed(1) + " giây)", 1500);
+      await openPreview(f);
+    } catch (e) { console.error(e); toast("Xuất lỗi: " + (e && e.message || e), 6000); }
+  };
+}
+async function openPreview(f) {
+  $("pvName").textContent = f.name; $("pvSub").textContent = f.info.n + " lỗi · " + (f.info.place === "le" ? "danh sách ở lề phải (bản vẽ không đủ chỗ trống)" : "danh sách nằm trong chỗ trống của bản vẽ") + " · " + Math.round(f.blob.size / 1024) + " KB";
+  $("pvSt").textContent = ""; $("pvImgs").innerHTML = '<div style="color:#fff;font-weight:700;margin-top:40px">Đang dựng xem trước…</div>';
+  show("sPrev");
+  const L = await pdfLib(), d = await L.getDocument({ data: await f.blob.arrayBuffer() }).promise, out = [];
+  for (let k = 1; k <= Math.min(d.numPages, 8); k++) {
+    const pg = await d.getPage(k), v = pg.getViewport({ scale: 1 }), s = (k === 1 ? 1800 : 900) / Math.max(v.width, v.height), vp = pg.getViewport({ scale: s }), c = document.createElement("canvas");
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height); await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    out.push('<img src="' + c.toDataURL("image/jpeg", 0.85) + '" data-pg="' + k + '">'); c.width = c.height = 0;
+  }
+  $("pvImgs").innerHTML = out.join("") + (d.numPages > 8 ? '<div style="color:#fff">… và ' + (d.numPages - 8) + " trang nữa</div>" : "");
+  $("pvImgs").querySelectorAll("img").forEach(i => i.onclick = () => { const v = document.createElement("div"); v.className = "phv"; v.innerHTML = '<img src="' + i.src + '" style="touch-action:pinch-zoom"><button>×</button>'; v.querySelector("button").onclick = () => v.remove(); document.body.appendChild(v); });
+}
+const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
+async function writeNative(name, blob, dir) {
+  const STEP = 3 * 262144;
+  for (let p = 0; p === 0 || p < blob.size; p += STEP) {
+    const o = { path: name, data: await b64(blob.slice(p, p + STEP)), directory: dir };
+    if (p) await FS.appendFile(o); else await FS.writeFile(Object.assign(o, { recursive: true }));
+  }
+  return (await FS.getUri({ path: name, directory: dir })).uri;
+}
+async function outFile(mode) {
+  const f = X.last; if (!f) return;
+  const set = t => { $("pvSt").textContent = t; };
+  try {
+    if (FS && Share) {
+      if (mode === "share") {
+        const uri = await writeNative(f.name, f.blob, "CACHE");
+        try { await Share.share({ title: f.name, files: [uri], dialogTitle: "Gửi mặt bằng lỗi" }); set("Đã mở bảng chia sẻ"); }
+        catch (e) { set(/cancel/i.test(String(e && e.message)) ? "Đã hủy chia sẻ" : "Không chia sẻ được: " + (e && e.message || e)); }
+      } else {
+        try { await writeNative("ChupLoi/" + f.name, f.blob, "DOCUMENTS"); set("Đã lưu: Documents/ChupLoi/" + f.name); toast("Đã lưu vào Documents/ChupLoi"); }
+        catch (e) { const uri = await writeNative(f.name, f.blob, "CACHE"); await Share.share({ title: f.name, files: [uri], dialogTitle: "Lưu file" }); set("Đã mở bảng lưu"); }
+      }
+      return;
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f.blob); a.download = f.name; a.click(); set("Đã tải về");
+  } catch (e) { set("Lỗi: " + (e && e.message || e)); }
+}
+$("pvShare").onclick = () => outFile("share");
+$("pvSave").onclick = () => outFile("save");
+
+// ---------- khởi động ----------
+(async () => {
+  try { DB = await openDB(); PLANS = (await tx("plans", "readonly", s => s.getAll())).sort((a, b) => a.created - b.created); ITEMS = await tx("items", "readonly", s => s.getAll()); }
+  catch (e) { toast("Không mở được dữ liệu: " + (e && e.message || e), 5000); }
+  show("sHome"); renderHome();
+  window.__ready = true;
+  // mở app là bật máy ảnh ngay (khi đã có mặt bằng)
+  if (CFG.auto && PLANS.length && !location.hash.includes("nocam")) setTimeout(() => shoot("cam"), 400);
+})();
+// cho bài thử: đưa ảnh vào như vừa chụp
+window.CL = { get PLANS() { return PLANS; }, get ITEMS() { return ITEMS; }, get PV() { return PV; }, importPlanFile, openPlan, placeNew, buildPlanPdf, exportPlan, planLoc, shrink, X, VER,
+  fakeShot: async blob => { await openPlan(null, { photo: await shrink(blob) }); } };
+</script>
+</body></html>

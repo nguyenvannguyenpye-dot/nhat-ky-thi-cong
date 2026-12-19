@@ -1,0 +1,6 @@
+{
+  "appId": "vn.baixep.chuploi",
+  "appName": "Chụp lỗi nhanh",
+  "webDir": "www",
+  "android": { "adjustMarginsForEdgeToEdge": "disable" }
+}

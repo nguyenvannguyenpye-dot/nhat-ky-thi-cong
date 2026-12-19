@@ -1,0 +1,165 @@
+// Điều khiển app Chụp lỗi nhanh trong máy giả lập qua WebView DevTools + adb (chạm thật).
+const { execSync } = require("child_process");
+const fs = require("fs");
+const WebSocket = require("./node_modules/ws");
+const OUT = "test-out", PKG = "vn.baixep.chuploi";
+const sh = c => { try { return execSync(c, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); } catch (e) { return "ERR " + (e.stderr || e.message); } };
+const shot = n => execSync(`adb exec-out screencap -p > ${OUT}/${n}.png`);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const results = [];
+const check = (name, ok, info) => { results.push({ name, ok: !!ok, info }); console.log((ok ? "PASS " : "FAIL ") + name + (info !== undefined ? " :: " + JSON.stringify(info) : "")); };
+const note = (name, info) => console.log("INFO " + name + " :: " + JSON.stringify(info));
+let ws, idn = 0; const pending = {};
+async function connect() {
+  if (ws) try { ws.close(); } catch (e) {}
+  for (let i = 0; i < 25; i++) {
+    const pid = sh(`adb shell pidof ${PKG}`);
+    if (pid && !pid.startsWith("ERR")) {
+      sh(`adb forward --remove-all`); sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
+      try {
+        const list = await (await fetch("http://127.0.0.1:9222/json")).json();
+        const t = list.find(x => x.type === "page" && x.webSocketDebuggerUrl);
+        if (t) {
+          ws = new WebSocket(t.webSocketDebuggerUrl);
+          await new Promise((res, rej) => { ws.on("open", res); ws.on("error", rej); });
+          ws.on("message", d => { const m = JSON.parse(d); if (m.id && pending[m.id]) { pending[m.id](m); delete pending[m.id]; } });
+          return true;
+        }
+      } catch (e) {}
+    }
+    await sleep(1500);
+  }
+  return false;
+}
+function ev(expr) {
+  return new Promise(res => {
+    const id = ++idn; pending[id] = m => res(m.result && m.result.result ? m.result.result.value : { error: JSON.stringify(m.error || m.result) });
+    ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression: `(async()=>{${expr}})()`, awaitPromise: true, returnByValue: true, userGesture: true } }));
+    setTimeout(() => res({ error: "timeout" }), 30000);
+  });
+}
+const TOP = () => sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1`);
+const waitTop = async (re, ms) => { for (let t = 0; t < ms; t += 500) { if (re.test(TOP())) return true; await sleep(500); } return false; };
+const vis = id => ev(`return !document.getElementById("${id}").hidden`);
+const photoJs = color => `const c=document.createElement("canvas"); c.width=1600; c.height=1200; const g=c.getContext("2d"); g.fillStyle="${color}"; g.fillRect(0,0,1600,1200); g.strokeStyle="#222"; g.lineWidth=20; g.beginPath(); g.moveTo(700,100); g.lineTo(900,700); g.lineTo(800,1150); g.stroke(); const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.85));`;
+(async () => {
+  check("Kết nối WebView", await connect());
+  for (let k = 0; k < 20 && !(await ev(`return !!window.__ready`)); k++) await sleep(500);
+  check("Lần đầu mở app (chưa có mặt bằng): hiện màn chính", (await vis("sHome")) === true);
+  check("Có Capacitor native + plugin Camera/App/Share/Filesystem", await ev(`return !!(Capacitor.isNativePlatform() && Capacitor.Plugins.Camera && Capacitor.Plugins.App && Capacitor.Plugins.Share && Capacitor.Plugins.Filesystem)`));
+  shot("02-man-chinh-trong");
+  // hiệu chỉnh tọa độ chạm thật
+  const szm = sh("adb shell wm size").match(/(\d+)x(\d+)/) || [0, 1080, 2400], H = +szm[2];
+  const dpr = await ev(`return devicePixelRatio`);
+  await ev(`window.__cal=null; document.addEventListener("touchstart", e=>{ if(!window.__cal) window.__cal={x:e.touches[0].clientX,y:e.touches[0].clientY}; }, {capture:true, once:true}); return 1`);
+  const calY = Math.round(H * 0.5); sh(`adb shell input tap 20 ${calY}`); await sleep(800);
+  const cal = await ev(`return window.__cal`);
+  const offY = cal ? calY - cal.y * dpr : 0;
+  console.log("hiệu chỉnh: " + JSON.stringify({ dpr, calY, cal, offY }));
+  check("Hiệu chỉnh tọa độ chạm", !!cal, cal);
+  const tapXY = (x, y) => sh(`adb shell input tap ${Math.round(x * dpr)} ${Math.round(y * dpr + offY)}`);
+  const tapEl = async sel => { const q = await ev(`const e=document.querySelector('${sel}'); if(!e||!e.offsetParent) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]`); if (!q) return false; tapXY(q[0], q[1]); await sleep(800); return true; };
+  // 1. Nạp mặt bằng PDF mẫu (vẽ bằng jsPDF, có trục + tên phòng)
+  const pimp = await ev(`const d=new window.jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"a3"}); d.rect(20,20,1150,802);
+    const X={"1":110,"2":230,"3":350,"4":470,"5":590}, Y={A:150,B:260,C:370,D:480};
+    Object.entries(X).forEach(([n,x])=>{d.line(x,120,x,520); d.setFontSize(12); d.text(n,x,105,{align:"center"}); d.text(n,x,545,{align:"center"});});
+    Object.entries(Y).forEach(([n,y])=>{d.line(80,y,620,y); d.setFontSize(12); d.text(n,62,y+4,{align:"center"}); d.text(n,640,y+4,{align:"center"});});
+    d.setFontSize(9); d.text("PHONG HOP",170,210); d.text("KHO",400,320); d.rect(900,700,250,100); d.text("MAT BANG TANG 2",910,760);
+    const f=new File([d.output("blob")],"mat-bang-thu.pdf",{type:"application/pdf"}); const m=await CL.importPlanFile(f); m[0].name="Tầng 2"; await putPlan(m[0]); CFG.plan=m[0].id; saveCfg(); renderHome();
+    return {ax:m[0].ax.map(a=>a.n).join(","), n:m.length}`);
+  check("Nạp PDF mặt bằng: đọc được 9 trục", pimp && pimp.ax && pimp.ax.split(",").length === 9, pimp);
+  check("Màn chính liệt kê mặt bằng Tầng 2", /Tầng 2/.test(await ev(`return document.getElementById("hPlans").innerText`)));
+  // 2. Chạm THẬT nút máy ảnh → mở app máy ảnh của điện thoại
+  await tapEl("#hCam");
+  const camOpen = await waitTop(/camera|Camera/, 8000);
+  shot("03-may-anh");
+  check("Chạm nút Chụp lỗi: mở máy ảnh điện thoại", camOpen && !TOP().includes(PKG + "/"), TOP());
+  // thử bấm chụp thật bằng phím máy ảnh (tùy máy giả lập; không tính điểm)
+  sh("adb shell input keyevent 27"); await sleep(3500);
+  const ui = sh("adb shell uiautomator dump /sdcard/ui.xml >/dev/null && adb shell cat /sdcard/ui.xml");
+  const done = (ui.match(/resource-id="[^"]*(done_button|btn_done|shutter_done)[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/) || ui.match(/content-desc="(Done|OK|Xong)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/));
+  if (done) { sh(`adb shell input tap ${(+done[2] + +done[4]) >> 1} ${(+done[3] + +done[5]) >> 1}`); await sleep(3500); }
+  let realShot = await waitTop(new RegExp(PKG), 4000) && await ev(`return !!(CL.PV && CL.PV.photo)`);
+  note("Chụp thật bằng máy ảnh giả lập", { realShot, done: !!done });
+  if (!realShot) { if (!TOP().includes(PKG)) sh("adb shell input keyevent 4"); await sleep(1500); }
+  if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
+  await connect();
+  check("Quay lại app sau khi mở máy ảnh", TOP().includes(PKG), TOP());
+  // 3. Mở lại app: có mặt bằng → tự bật máy ảnh ngay
+  sh(`adb shell am force-stop ${PKG}`); await sleep(1000); sh(`adb shell am start -n ${PKG}/.MainActivity`);
+  const auto = await waitTop(/camera|Camera/, 12000);
+  shot("04-mo-app-tu-bat-may-anh");
+  check("Mở app: tự bật máy ảnh (không cần chạm)", auto, TOP());
+  sh("adb shell input keyevent 4"); await sleep(2000);
+  if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
+  await connect(); for (let k = 0; k < 20 && !(await ev(`return !!window.__ready`)); k++) await sleep(500);
+  check("Hủy máy ảnh: về màn chính, không lỗi", (await vis("sHome")) === true);
+  // 4. Ảnh vừa chụp → tự chuyển sang mặt bằng ở chế độ ghim
+  await ev(`${photoJs("#998877")} await CL.fakeShot(blob); return 1`); await sleep(2500);
+  shot("05-sau-khi-chup");
+  check("Sau khi chụp: tự mở mặt bằng, hiện lời nhắc chạm ghim + ảnh", await ev(`return !document.getElementById("sPlan").hidden && !document.getElementById("plHint").hidden && !!CL.PV.vp && document.getElementById("plCv").width>500`));
+  const scr = (px, py) => ev(`const PV=CL.PV; const [lx,ly]=PV.vp.convertToViewportPoint(${px},${py}).map(v=>v/PV.q); const r=document.getElementById("plView").getBoundingClientRect(); return [r.left+PV.tx+lx*PV.s, r.top+PV.ty+ly*PV.s]`);
+  // điểm giữa ô (A-B)/(1-2) (PDF gốc dưới-trái, trang cao 842)
+  let [qx, qy] = await scr(170, 842 - 205); tapXY(qx, qy); await sleep(1000);
+  const c1 = await ev(`return document.getElementById("plCard").hidden ? null : {loc: document.querySelector("#plCard .plloc").textContent, mo: !!document.getElementById("pcMo"), no: document.querySelector("#plCard .no").textContent}`);
+  shot("06-cham-ghim-o-mo-ta");
+  check("Chạm THẬT lên bản vẽ: đặt ghim số 1, hiện ô mô tả + vị trí tự điền", c1 && c1.mo && c1.no === "1" && /\(A-B\)\/\(1-2\)/.test(c1.loc), c1);
+  await ev(`document.getElementById("pcMo").value="Tuong nut chan"; return 1`);
+  await tapEl("#pcSave"); await sleep(500);
+  check("Lưu: có 1 lỗi, ghim số 1 hiện trên bản vẽ", await ev(`return CL.ITEMS.length===1 && document.querySelectorAll("#plPins .pin:not(.new)").length===1 && CL.ITEMS[0].moTa==="Tuong nut chan"`));
+  // 5. Ảnh thứ hai, bấm "Lưu, chụp tiếp" → mở lại máy ảnh
+  await ev(`${photoJs("#556677")} await CL.fakeShot(blob); return 1`); await sleep(2000);
+  [qx, qy] = await scr(410, 842 - 315); tapXY(qx, qy); await sleep(1000);
+  await ev(`document.getElementById("pcMo").value="Tran bong troc"; return 1`);
+  await tapEl("#pcNext");
+  const cam2 = await waitTop(/camera|Camera/, 8000);
+  check("Lưu, chụp tiếp: lưu lỗi 2 và mở lại máy ảnh", cam2 && (await (async () => { sh("adb shell input keyevent 4"); await sleep(2000); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); } await connect(); return ev(`return CL.ITEMS.length===2`); })()), TOP());
+  // 6. Chạm THẬT vào ghim số 1 → hiện ô mô tả để xem / sửa
+  const p1 = await ev(`const e=document.querySelectorAll("#plPins .pin b")[0].getBoundingClientRect(); return [e.left+e.width/2, e.top+e.height/2]`);
+  tapXY(p1[0], p1[1]); await sleep(1000);
+  const c2 = await ev(`return document.getElementById("plCard").hidden ? null : {mo: document.getElementById("pcMo").value, img: !!document.querySelector("#plCard img").naturalWidth}`);
+  shot("07-cham-ghim-co-san");
+  check("Chạm THẬT vào ghim: hiện mô tả + ảnh của lỗi", c2 && c2.mo === "Tuong nut chan" && c2.img, c2);
+  await ev(`document.getElementById("pcMo").value="Tuong nut chan, vet nut 1m"; return 1`); await tapEl("#pcOk");
+  check("Sửa mô tả và lưu", await ev(`return CL.ITEMS.find(i=>/vet nut 1m/.test(i.moTa))!=null`));
+  // 7. Danh sách lỗi
+  await tapEl("#plList"); await sleep(500);
+  check("Nút danh sách: hiện 2 lỗi đánh số", await ev(`return document.querySelectorAll(".sheet .lst").length===2`));
+  shot("08-danh-sach");
+  sh("adb shell input keyevent 4"); await sleep(700);
+  check("Nút quay lại đóng bảng danh sách", await ev(`return !document.querySelector(".sheetbg") && !document.getElementById("sPlan").hidden`));
+  // 8. Xuất PDF: mặt bằng + danh sách lỗi trong chỗ trống
+  await tapEl("#plEx"); await sleep(600);
+  check("Nút Xuất mở bảng tùy chọn", await ev(`return !!document.getElementById("exGo")`));
+  await tapEl("#exGo");
+  let pv = null; for (let k = 0; k < 40 && !pv; k++) { await sleep(1000); pv = await ev(`return document.querySelector("#pvImgs img") && CL.X.last ? {name: CL.X.last.name, place: CL.X.last.info.place, n: document.querySelectorAll("#pvImgs img").length, size: CL.X.last.blob.size} : null`); }
+  shot("09-xem-truoc");
+  check("Xuất PDF: danh sách nằm trong chỗ trống bản vẽ + trang ảnh", pv && pv.place === "trong" && pv.n === 2 && /\.pdf$/.test(pv.name), pv);
+  await tapEl("#pvSave"); await sleep(2500);
+  const ls = sh("adb shell ls /sdcard/Documents/ChupLoi/");
+  check("Lưu vào Documents/ChupLoi", pv && ls.includes(pv.name), ls);
+  const head = pv ? sh(`adb shell "head -c 5 '/sdcard/Documents/ChupLoi/${pv.name}'"`) : "";
+  check("File PDF hợp lệ", head.startsWith("%PDF"), head);
+  await tapEl("#pvShare"); await sleep(2500);
+  const chooser = TOP();
+  shot("10-chia-se");
+  check("Gửi / chia sẻ: mở bảng chia sẻ Android", /intentresolver|ChooserActivity|ResolverActivity/i.test(chooser), chooser);
+  sh("adb shell input keyevent 4"); await sleep(1500);
+  if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }
+  await connect();
+  // 9. Nút quay lại của điện thoại
+  sh("adb shell input keyevent 4"); await sleep(800);
+  check("Quay lại: từ xem trước về mặt bằng", await vis("sPlan"));
+  sh("adb shell input keyevent 4"); await sleep(800);
+  check("Quay lại: từ mặt bằng về màn chính, đếm 2 lỗi", (await vis("sHome")) && /2 lỗi/.test(await ev(`return document.getElementById("hPlans").innerText`)));
+  shot("11-man-chinh");
+  // 10. Dữ liệu còn sau khi tắt mở app
+  sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
+  sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }
+  await connect(); for (let k = 0; k < 20 && !(await ev(`return !!window.__ready`)); k++) await sleep(500);
+  check("Tắt mở lại app: còn 2 lỗi kèm ảnh", await ev(`return CL.ITEMS.length===2 && CL.ITEMS.every(i=>i.photo && i.photo.size>1000)`));
+  const errs = await ev(`return window.__errs`);
+  check("Không có lỗi JS", Array.isArray(errs) && !errs.filter(e => !/cancel/i.test(e)).length, errs);
+  fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results, null, 1));
+  process.exit(0);
+})().catch(e => { console.log("FAIL lỗi bài thử " + e.stack); results.push({ name: "crash", ok: false }); fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results)); process.exit(0); });
