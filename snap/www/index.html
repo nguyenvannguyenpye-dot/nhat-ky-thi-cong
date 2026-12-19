@@ -300,7 +300,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.0 (19/12/2026)";
+const VER = "1.0.1 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

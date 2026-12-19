@@ -57,6 +57,8 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const offY = cal ? calY - cal.y * dpr : 0;
   console.log("hiệu chỉnh: " + JSON.stringify({ dpr, calY, cal, offY }));
   check("Hiệu chỉnh tọa độ chạm", !!cal, cal);
+  const ins = await ev(`return {h: innerHeight, sh: screen.height, dpr: devicePixelRatio}`);
+  check("Không vẽ đè thanh trạng thái / thanh điều hướng (khung web nhỏ hơn màn hình)", ins && ins.h * ins.dpr < H - 20, { ins, H });
   const tapXY = (x, y) => sh(`adb shell input tap ${Math.round(x * dpr)} ${Math.round(y * dpr + offY)}`);
   const tapEl = async sel => { const q = await ev(`const e=document.querySelector('${sel}'); if(!e||!e.offsetParent) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]`); if (!q) return false; tapXY(q[0], q[1]); await sleep(800); return true; };
   // 1. Nạp mặt bằng PDF mẫu (vẽ bằng jsPDF, có trục + tên phòng)
