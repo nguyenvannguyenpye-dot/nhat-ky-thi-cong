@@ -160,34 +160,42 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 #sHome .snh{border-radius:0 0 18px 18px}
 .snnav button:disabled{opacity:.35}
 .plhint div{font-size:13px}.plhint b{font-size:14px}#sHome .body{padding-top:16px}
+
+/* cài đặt dạng bảng bật lên trên màn mặt bằng (19/12 tối) */
+.setbg{position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:45;display:flex;align-items:flex-end}
+.setbg[hidden]{display:none}
+.setbg .sheet{background:#eef2f6;padding-top:8px}
+.setbg .card{margin:0 0 10px}
+.seth{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 10px}.seth h3{margin:0;font-size:18px}
+.seth button{width:36px;height:36px;border-radius:50%;border:0;background:#dde4ec;font-size:22px;line-height:1;color:#334}
+.plempty{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:4;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 </style>
 </head>
 <body>
 <!-- 1. Cài đặt (lần đầu: hướng dẫn nạp mặt bằng) -->
-<section class="scr" id="sHome">
-  <div class="snh"><button class="snlogo" data-back id="hBack" aria-label="Quay lại"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="hTitle">Cài đặt</h1><p id="hSub"></p></div></div>
-  <div class="body">
-    <div class="card wel" id="hWel"><div class="wic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></div><h3>Chụp lỗi nhanh</h3><p>Nạp file PDF mặt bằng một lần. Sau đó mỗi lần mở app là bật máy ảnh, chụp xong chạm lên bản vẽ để ghim lỗi.</p><button class="btn p" id="hAdd2" style="width:100%">Nạp mặt bằng PDF</button></div>
-    <div class="card"><h4>Tên dự án / căn hộ</h4><input class="inp" id="hProj" placeholder="VD: Căn hộ A12-08 – hiện ở đầu trang và file xuất"></div>
-    <div class="card" id="hPlC"><h4>Mặt bằng <button id="hAdd">＋ Nạp PDF</button></h4><div id="hPlans"></div></div>
-    <div class="card"><div class="sw"><span>Mở app là bật máy ảnh ngay</span><button class="tg on" id="hAuto" aria-label="Tự bật máy ảnh"></button></div></div>
-    <div class="ver" id="hVer"></div>
-  </div>
-</section>
+
 
 <!-- 2. Mặt bằng (giao diện chính) -->
-<section class="scr" id="sPlan" hidden>
+<section class="scr" id="sPlan">
   <div class="snh"><button class="snlogo" id="plHome" aria-label="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="t snpick" id="plMap"><h1 id="plTitle">Chụp lỗi nhanh</h1><p><span id="plSub"></span> ▾</p></button>
     <button class="snex" id="plEx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Xuất file</button></div>
   <div class="snt"><span class="snc"><b id="plN">0</b> lỗi</span><span class="snl" id="plLv"></span><button class="snfit" id="plFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vừa</button></div>
   <div class="plch" id="plChips" hidden></div>
   <div class="plv" id="plView"><div class="pll" id="plLayer"><canvas id="plCv"></canvas><div id="plPins"></div></div>
     <div class="plhint" id="plHint" hidden><img id="plHImg" alt=""><div id="plHT"></div><button class="btn o" id="plHU" style="flex:none;padding:8px 10px" hidden>Hoàn tác</button><button class="btn o" id="plHX" style="flex:none;padding:8px 10px">Hủy</button></div>
+    <div class="card wel plempty" id="plEmpty" hidden><div class="wic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></div><h3>Chưa có mặt bằng</h3><p>Nạp file PDF mặt bằng một lần. Sau đó mở app là bật máy ảnh, chụp xong chạm lên bản vẽ để ghim lỗi.</p><button class="btn p" id="hAdd2" style="width:100%">Nạp mặt bằng PDF</button></div>
     <div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div>
 </div></div>
   <div class="plcard" id="plCard" hidden></div>
   <nav class="snnav" id="plNav"><button id="plList" class="side"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg><b class="bd" id="plN2">0</b></span><span>Danh sách</span></button><button class="sncam" id="plCam" aria-label="Chụp hình lỗi"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></i></button><button class="side" id="plLib" aria-label="Chọn ảnh có sẵn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-8"/><circle cx="9" cy="10" r="1.8"/><path d="M20 15l-4.5-4.5L6 20M18 2v6M15 5h6"/></svg></span><span>Chọn ảnh</span></button></nav>
 </section>
+<div class="setbg" id="sSet" hidden><div class="sheet">
+  <div class="seth"><h3>Cài đặt</h3><button id="hX" aria-label="Đóng">×</button></div>
+  <div class="card"><h4>Tên dự án / căn hộ</h4><input class="inp" id="hProj" placeholder="VD: Căn hộ A12-08 – hiện ở đầu trang và file xuất"></div>
+  <div class="card"><h4>Mặt bằng <button id="hAdd">＋ Nạp PDF</button></h4><div id="hPlans"></div></div>
+  <div class="card"><div class="sw"><span>Mở app là bật máy ảnh ngay</span><button class="tg on" id="hAuto" aria-label="Tự bật máy ảnh"></button></div></div>
+  <div class="ver" id="hVer"></div>
+</div></div>
 
 <!-- 3. Xem trước file xuất -->
 <section class="scr" id="sPrev" hidden>
@@ -369,7 +377,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.3 (19/12/2026)";
+const VER = "1.3.1 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -473,7 +481,7 @@ async function importFromPicker() {
   try {
     const m = await importPlanFile(f); CFG.plan = m[0].id; saveCfg();
     toast(m.length > 1 ? "Đã nạp " + m.length + " mặt bằng" : "Đã nạp " + m[0].name + (m[0].ax.length ? " · đọc được " + m[0].ax.length + " trục" : " · không đọc được tên trục"), 3500);
-    renderHome();
+    renderHome(); closeSet(); await openPlan(m[0].id);
   } catch (e) { toast("Không nạp được: " + (e && e.message || e), 4500); }
 }
 $("hAdd").onclick = importFromPicker;
@@ -481,9 +489,6 @@ $("hAdd").onclick = importFromPicker;
 // ---------- màn chính ----------
 function renderHome() {
   const cp = curPlan();
-  const first = !PLANS.length;
-  $("hWel").hidden = !first; $("hPlC").hidden = first; $("hBack").hidden = first || STACK.length < 2;
-  $("hTitle").textContent = first ? "Chụp lỗi nhanh" : "Cài đặt"; $("hSub").textContent = first ? "Bắt đầu bằng nạp mặt bằng" : PLANS.length + " mặt bằng · " + ITEMS.length + " lỗi";
   $("hPlans").innerHTML = PLANS.length ? PLANS.map(p => { const n = planItems(p).length; return '<button class="plr' + (p === cp ? " on" : "") + '" data-pl="' + p.id + '"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span><div><b>' + esc(p.name) + "</b><span>" + (p.ax.length ? p.ax.length + " trục" : "Không đọc được trục") + " · " + esc(p.file || "") + (p.page > 1 ? " tr." + p.page : "") + '</span></div><span class="n' + (n ? "" : " z") + '">' + n + " lỗi</span></button>"; }).join("")
     : '<div class="empty">Chưa có bản vẽ. Bấm <b>＋ Nạp PDF</b> để nạp mặt bằng.</div>';
   $("hAuto").classList.toggle("on", !!CFG.auto); if (document.activeElement !== $("hProj")) $("hProj").value = CFG.proj || "";
@@ -501,15 +506,27 @@ function plMenu(p) {
   bg.onclick = async e => {
     const m = e.target.closest("[data-m]"); if (!m) { if (e.target === bg) bg.remove(); return; } bg.remove();
     const k = m.dataset.m;
-    if (k === "open") openPlan(p.id);
-    if (k === "ex") exportPlan(p);
-    if (k === "ren") { const v = await askText("Tên mặt bằng", p.name); if (v) { p.name = v; await putPlan(p); renderHome(); } }
-    if (k === "clr" && await confirmBox("Xóa hết " + planItems(p).length + " lỗi?", "Ảnh và mô tả của các lỗi trên " + p.name + " sẽ mất. Nên xuất file trước.", "Xóa hết")) { for (const i of planItems(p)) await delItem(i.id); ITEMS = ITEMS.filter(i => i.plan !== p.id); renderHome(); toast("Đã xóa"); }
-    if (k === "del" && await confirmBox("Xóa mặt bằng " + p.name + "?", planItems(p).length ? "Các lỗi đã ghim trên bản vẽ này cũng bị xóa." : "", "Xóa")) { for (const i of planItems(p)) await delItem(i.id); ITEMS = ITEMS.filter(i => i.plan !== p.id); await tx("plans", "readwrite", s => s.delete(p.id)); PLANS = PLANS.filter(x => x !== p); renderHome(); }
+    if (k === "open") { closeSet(); openPlan(p.id); }
+    if (k === "ex") { closeSet(); exportPlan(p); }
+    if (k === "ren") { const v = await askText("Tên mặt bằng", p.name); if (v) { p.name = v; await putPlan(p); renderHome(); syncPlan(); } }
+    if (k === "clr" && await confirmBox("Xóa hết " + planItems(p).length + " lỗi?", "Ảnh và mô tả của các lỗi trên " + p.name + " sẽ mất. Nên xuất file trước.", "Xóa hết")) { for (const i of planItems(p)) await delItem(i.id); ITEMS = ITEMS.filter(i => i.plan !== p.id); renderHome(); syncPlan(); toast("Đã xóa"); }
+    if (k === "del" && await confirmBox("Xóa mặt bằng " + p.name + "?", planItems(p).length ? "Các lỗi đã ghim trên bản vẽ này cũng bị xóa." : "", "Xóa")) { for (const i of planItems(p)) await delItem(i.id); ITEMS = ITEMS.filter(i => i.plan !== p.id); await tx("plans", "readwrite", s => s.delete(p.id)); PLANS = PLANS.filter(x => x !== p); renderHome(); syncPlan(); }
   };
 }
-$("hAdd2").onclick = async () => { await importFromPicker(); if (PLANS.length) { STACK.length = 0; await openPlan(PLANS[0].id); } };
-$("hProj").onchange = () => { CFG.proj = $("hProj").value.trim(); saveCfg(); };
+$("hAdd2").onclick = importFromPicker;
+function syncPlan() { if (PV && PV.pl && PLANS.includes(PV.pl)) { renderTop(); drawPins(); } else if (PLANS.length) openPlan(PLANS[0].id); else renderEmpty(); }
+function openSet() { renderHome(); $("sSet").hidden = false; }
+function closeSet() { $("sSet").hidden = true; if (document.activeElement === $("hProj")) $("hProj").blur(); }
+$("hX").onclick = closeSet;
+$("sSet").onclick = e => { if (e.target === $("sSet")) closeSet(); };
+$("hProj").oninput = () => { CFG.proj = $("hProj").value.trim(); saveCfg(); if (PV && PV.pl) renderTop(); else renderEmpty(); };
+// chưa có mặt bằng: màn mặt bằng trống, có nút nạp PDF ở giữa
+function renderEmpty() {
+  PV = null; $("plEmpty").hidden = false; $("plLayer").hidden = true; $("plCard").hidden = true; $("plHint").hidden = true;
+  $("plTitle").textContent = CFG.proj || "Chụp lỗi nhanh"; $("plSub").textContent = "Chạm để nạp mặt bằng";
+  $("plN").textContent = 0; $("plN2").hidden = true; $("plLv").innerHTML = ""; $("plEx").hidden = true; $("plFit").hidden = true;
+  $("plCam").disabled = true; $("plLib").disabled = true; $("plList").disabled = true; $("plNav").hidden = false;
+}
 $("hAuto").onclick = () => { CFG.auto = !CFG.auto; saveCfg(); renderHome(); toast(CFG.auto ? "Mở app sẽ bật máy ảnh ngay" : "Mở app sẽ vào màn chính"); };
 
 // ---------- điều hướng ----------
@@ -517,14 +534,14 @@ const STACK = [];
 function show(id) { document.querySelectorAll(".scr").forEach(s => s.hidden = s.id !== id); const k = STACK.indexOf(id); if (k >= 0) STACK.length = k + 1; else STACK.push(id); }
 function back() {
   const sb = document.querySelector(".sheetbg"); if (sb) { sb.remove(); return true; }
+  if (!$("sSet").hidden) { closeSet(); return true; }
   const pv = document.querySelector(".phv"); if (pv) { pv.remove(); return true; }
   if (!$("sPlan").hidden && PV && PV.reuse) { reuseEnd(); return true; }
   if (!$("sPlan").hidden && PV && PV.photo && !PV.pin) { cancelPick(); return true; }
   if (!$("sPlan").hidden && !$("plCard").hidden) { closeCard(); return true; }
   if (STACK.length <= 1) return false;
   STACK.pop(); const id = STACK[STACK.length - 1]; document.querySelectorAll(".scr").forEach(s => s.hidden = s.id !== id);
-  if (id === "sHome") { PV = null; renderHome(); }
-  if (id === "sPlan" && PV) { if (PLANS.includes(PV.pl)) { renderTop(); drawPins(); } else if (PLANS.length) { PV = null; openPlan(PLANS[0].id); } else { STACK.length = 0; show("sHome"); renderHome(); } }
+  if (id === "sPlan" && PV) { if (PLANS.includes(PV.pl)) { renderTop(); drawPins(); } else if (PLANS.length) { PV = null; openPlan(PLANS[0].id); } else { STACK.length = 0; show("sPlan"); renderEmpty(); } }
   return true;
 }
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => back());
@@ -571,8 +588,8 @@ function planPicker() {
   bg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { bg.remove(); goPlan(PLANS.find(p => p.id === b.dataset.pl)); });
   $("ppAdd").onclick = async () => { bg.remove(); const n0 = PLANS.length; await importFromPicker(); if (PLANS.length > n0) goPlan(PLANS[n0]); };
 }
-$("plMap").onclick = planPicker;
-$("plHome").onclick = () => { show("sHome"); renderHome(); };
+$("plMap").onclick = () => PLANS.length ? planPicker() : importFromPicker();
+$("plHome").onclick = openSet;
 $("plLib").onclick = e => { e.stopPropagation(); shoot("lib"); };
 function zoomBy(k, mx, my) { const lx = (mx - PV.tx) / PV.s, ly = (my - PV.ty) / PV.s; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s * k, PV.s0 * 40)); PV.tx = mx - lx * PV.s; PV.ty = my - ly * PV.s; applyPV(); }
 $("plChips").onclick = e => {
@@ -585,7 +602,7 @@ $("plChips").onclick = e => {
 };
 function goPlan(p) { if (!p || p === PV.pl) return; PV.pin = null; PV.focus = null; $("plCard").hidden = true; showPlan(p); }
 async function showPlan(pl) {
-  PV.pl = pl; CFG.plan = pl.id; saveCfg(); renderTop();
+  PV.pl = pl; CFG.plan = pl.id; saveCfg(); $("plEmpty").hidden = true; $("plLayer").hidden = false; $("plEx").hidden = false; $("plFit").hidden = false; $("plList").disabled = false; renderTop();
   const box = $("plView"), cv = $("plCv"); $("plPins").innerHTML = ""; $("plLoad").hidden = false;
   try {
     const L = await pdfLib(), doc = await L.getDocument({ data: await pl.blob.arrayBuffer() }).promise, pg = await doc.getPage(pl.page || 1);
@@ -1052,7 +1069,7 @@ $("pvSave").onclick = () => outFile("save");
 (async () => {
   try { DB = await openDB(); PLANS = (await tx("plans", "readonly", s => s.getAll())).sort((a, b) => a.created - b.created); ITEMS = await tx("items", "readonly", s => s.getAll()); }
   catch (e) { toast("Không mở được dữ liệu: " + (e && e.message || e), 5000); }
-  if (PLANS.length) await openPlan(CFG.plan); else { show("sHome"); renderHome(); }
+  if (PLANS.length) await openPlan(CFG.plan); else { show("sPlan"); renderEmpty(); }
   new MutationObserver(updFab).observe($("plCard"), { attributes: true, attributeFilter: ["hidden"] });
   window.__ready = true;
   // mở app là bật máy ảnh ngay (khi đã có mặt bằng)
