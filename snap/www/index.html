@@ -379,7 +379,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.4 (19/12/2026)";
+const VER = "1.4.1 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -965,7 +965,7 @@ async function buildPlanPdf(pl, withPhotos, prog) {
   // phụ lục ảnh lỗi: 4 lỗi mỗi trang A4 dọc, khung đồng nhất (19/12 tối)
   if (withPhotos) {
     const NV = [29, 73, 113], BD = [169, 183, 198], LB = [238, 241, 245], np = Math.ceil(its.length / 4);
-    const M = 34, GAP = 12, CW = (595.28 - 2 * M - GAP) / 2, TOP = 92, CH = (800 - TOP - GAP) / 2, BAR = 22, PH = CH - BAR - 74;
+    const M = 34, GAP = 12, CW = (595.28 - 2 * M - GAP) / 2, TOP = 92, CH = (800 - TOP - GAP) / 2, BAR = 22, PH = CH - BAR - 54;
     for (let k = 0; k < its.length; k += 4) {
       prog("Đang thêm ảnh " + (k + 1) + "/" + its.length + "…");
       doc.addPage([595.28, 841.89], "p");
@@ -992,11 +992,11 @@ async function buildPlanPdf(pl, withPhotos, prog) {
           doc.addImage(c.toDataURL("image/jpeg", 0.82), "JPEG", cx + (CW - w) / 2, py + (PH - h) / 2, w, h, undefined, "FAST"); c.width = c.height = 0; }
         else { doc.setFont("LS", "normal"); doc.setFontSize(9); doc.setTextColor(140, 150, 160); doc.text(NFC("(không có ảnh)"), cx + CW / 2, py + PH / 2, { align: "center" }); }
         // bảng thông tin
-        const LW = 50, rows = [["Mô tả", p.moTa || "(chưa có mô tả)", 2, true], ["Vị trí", p.viTri || "–", 2, false], ["Thời gian", dstr(p.created), 1, false]];
+        const LW = 50, rows = [["Mô tả", p.moTa || "(chưa có mô tả)", 2, true], ["Vị trí", p.viTri || "–", 2, false]];
         let ry = py + PH; doc.setLineWidth(0.5);
         rows.forEach(([lb, v, mx, bold], ri) => {
           doc.setFont("LS", bold ? "bold" : "normal"); doc.setFontSize(9);
-          const ls = doc.splitTextToSize(NFC(v), CW - LW - 10).slice(0, mx), rh = ri === 2 ? Math.max(18, 74 - (ry - py - PH)) : Math.max(1, ls.length) * 11 + 8;
+          const ls = doc.splitTextToSize(NFC(v), CW - LW - 10).slice(0, mx), rh = ri === rows.length - 1 ? Math.max(18, 54 - (ry - py - PH)) : Math.max(1, ls.length) * 11 + 8;
           doc.setFillColor(...LB); doc.rect(cx, ry, LW, rh, "F");
           doc.setDrawColor(...BD); doc.line(cx, ry, cx + CW, ry);
           doc.setFont("LS", "bold"); doc.setFontSize(8.5); doc.setTextColor(...NV); doc.text(NFC(lb), cx + 5, ry + 12.5);
