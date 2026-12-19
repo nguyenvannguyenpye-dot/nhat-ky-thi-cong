@@ -109,13 +109,13 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .snz em{font-style:normal;font-size:12.5px;font-weight:700;min-width:38px;text-align:center}
 #sPlan .plv{background-color:#eef1f5;background-image:linear-gradient(#dfe4ea 1px,transparent 1px),linear-gradient(90deg,#dfe4ea 1px,transparent 1px);background-size:28px 28px}
 #sPlan .pll canvas{border-radius:6px;box-shadow:0 0 0 6px #fff,0 0 0 7px #d5dde6,0 6px 18px rgba(15,27,45,.18)}
-.snnav .sncen{flex:none;display:flex;gap:10px;align-items:flex-end;margin-top:-26px;padding:0 4px}
+.snnav .sncen{flex:none;display:flex;gap:12px;align-items:center;align-self:center;padding:0 4px}
 .snnav .sncen button{flex:none;padding:0;gap:3px;color:#56677a}
-.snnav .sncen i{display:grid;place-items:center;border-radius:50%;border:4px solid #fff;box-shadow:0 4px 14px rgba(15,27,45,.28)}
-.sncam i{width:74px;height:74px;background:var(--or);color:var(--dk)}.sncam i svg{width:34px!important;height:34px!important}.sncam span{color:var(--dk);font-weight:800}
-.snlib i{width:54px;height:54px;background:var(--dk);color:#fff;margin-bottom:10px}.snlib i svg{width:24px!important;height:24px!important}
+.snnav .sncen i{display:grid;place-items:center;border-radius:50%;box-shadow:0 3px 10px rgba(15,27,45,.22)}
+.sncam i{width:52px;height:52px;background:var(--or);color:var(--dk)}.sncam i svg{width:27px!important;height:27px!important}.sncam span{color:var(--dk);font-weight:800}
+.snlib i{width:52px;height:52px;background:var(--dk);color:#fff}.snlib i svg{width:24px!important;height:24px!important}
 .snnav .sncen button:disabled{opacity:.4}
-.snnav{display:flex;align-items:flex-end;background:#fff;border-top:1px solid #e3e8ee;flex:none;padding-bottom:var(--sab,0px);position:relative;z-index:4;border-radius:18px 18px 0 0;box-shadow:0 -4px 14px rgba(15,27,45,.08)}
+.snnav{display:flex;align-items:center;background:#fff;border-top:1px solid #e3e8ee;flex:none;padding-bottom:var(--sab,0px);position:relative;z-index:4;border-radius:18px 18px 0 0;box-shadow:0 -4px 14px rgba(15,27,45,.08)}
 .snnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 8px;color:#56677a;font-size:11.5px;font-weight:600}.snnav svg{width:25px;height:25px}.snnav .on{color:var(--or)}
 .snnav .ic{position:relative}.snnav .bd{position:absolute;top:-6px;right:-12px;background:var(--cao);color:#fff;font-size:10.5px;font-weight:800;min-width:19px;height:19px;border-radius:10px;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
 /* ghim giọt nước theo mức độ */
@@ -124,7 +124,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .pin b span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#fff}
 .pin::after{display:none}
 .pin.new{--c:#94a3b8}.pin.foc b{outline:none;box-shadow:0 0 0 4px #ffd54a,0 3px 8px rgba(0,0,0,.35)}
-.plcard{border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:3;padding-bottom:36px}
+.plcard{border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:3}
 .lvl{display:flex;gap:6px;margin:6px 0 2px;align-items:center;font-size:12.5px;color:var(--mute)}.lvl button{flex:1;border:1.5px solid #d5dde6;border-radius:9px;padding:7px 0;font-weight:700;font-size:13.5px;color:#56677a;display:flex;align-items:center;justify-content:center;gap:5px}.lvl button i{width:10px;height:10px;border-radius:50%}
 .lvl button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--ink)}
 .lst .no{background:var(--c,var(--tb))}
@@ -162,7 +162,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
     <div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div>
 </div></div>
   <div class="plcard" id="plCard" hidden></div>
-  <nav class="snnav" id="plNav"><button id="plNavMap" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Mặt bằng</span></button><div class="sncen" id="plFab"><button class="sncam" id="plCam" aria-label="Chụp hình lỗi"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></i><span>Chụp lỗi</span></button><button class="snlib" id="plLib" aria-label="Chọn ảnh có sẵn"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-8"/><circle cx="9" cy="10" r="1.8"/><path d="M20 15l-4.5-4.5L6 20M18 2v6M15 5h6"/></svg></i><span>Chọn ảnh</span></button></div><button id="plList"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg><b class="bd" id="plN2">0</b></span><span>Danh sách</span></button></nav>
+  <nav class="snnav" id="plNav"><button id="plNavMap" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Mặt bằng</span></button><div class="sncen" id="plFab"><button class="sncam" id="plCam" aria-label="Chụp hình lỗi"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></i></button><button class="snlib" id="plLib" aria-label="Chọn ảnh có sẵn"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-8"/><circle cx="9" cy="10" r="1.8"/><path d="M20 15l-4.5-4.5L6 20M18 2v6M15 5h6"/></svg></i></button></div><button id="plList"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg><b class="bd" id="plN2">0</b></span><span>Danh sách</span></button></nav>
 </section>
 
 <!-- 3. Xem trước file xuất -->
@@ -345,7 +345,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.2.1 (19/12/2026)";
+const VER = "1.2.2 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
