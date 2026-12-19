@@ -143,7 +143,7 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   tapXY(p1[0], p1[1]); await sleep(900);
   await tapEl("#pcRe"); await sleep(600);
   check("Nút Ghim lỗi này ở vị trí khác: vào chế độ ghim lại", await ev(`return !!CL.PV.reuse && !document.getElementById("plHint").hidden && document.getElementById("plCard").hidden`));
-  for (const [px, py] of [[290, 842 - 315], [530, 842 - 205]]) { const [mx, my] = await scr(px, py); tapXY(mx, my); await sleep(1000); }
+  for (const [px, py] of [[290, 842 - 315], [470, 842 - 430]]) { const [mx, my] = await scr(px, py); tapXY(mx, my); await sleep(1000); }
   shot("07b-ghim-lai-loi-cu");
   const ru = await ev(`const g=CL.ITEMS.filter(i=>i.grp); return {n: CL.ITEMS.length, g: g.length, same: g.every(i=>i.moTa===g[0].moTa && i.photo===g[0].photo), loc: g.map(i=>i.viTri)}`);
   check("Chạm 2 chỗ: thêm 2 lỗi cùng mô tả + ảnh, vị trí mới tự điền", ru && ru.n === 4 && ru.g === 3 && ru.same && new Set(ru.loc).size === 3, ru);
