@@ -79,6 +79,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     static boolean visible = false;
+    static boolean resumed = false;
     // đang mở màn phụ để chụp / chọn ảnh, chọn file hoặc nói: không hiện bong bóng che lên
     static boolean picking = false;
 
@@ -107,6 +108,7 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         visible = true;
+        resumed = true;
         picking = false;
         // chỉ dừng khi dịch vụ đã chạy xong onCreate (đã startForeground); nếu còn đang khởi động thì dịch vụ tự dừng khi thấy app đang hiện
         if (BubbleService.instance != null) stopService(new Intent(this, BubbleService.class));
@@ -115,6 +117,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
+        resumed = false;
         // Khởi động dịch vụ nền khi app còn ở trên cùng; bong bóng chỉ hiện khi app thật sự bị che (onStop).
         if (bubbleWanted() && !isFinishing()) {
             try {
