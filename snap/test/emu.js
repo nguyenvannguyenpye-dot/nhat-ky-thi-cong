@@ -46,7 +46,7 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
 (async () => {
   check("Kết nối WebView", await connect());
   for (let k = 0; k < 20 && !(await ev(`return !!window.__ready`)); k++) await sleep(500);
-  check("Lần đầu mở app (chưa có mặt bằng): hiện màn chính", (await vis("sHome")) === true);
+  check("Lần đầu mở app (chưa có mặt bằng): màn mặt bằng trống có nút Nạp mặt bằng PDF", (await vis("sPlan")) === true && (await vis("plEmpty")) === true);
   check("Có Capacitor native + plugin Camera/App/Share/Filesystem", await ev(`return !!(Capacitor.isNativePlatform() && Capacitor.Plugins.Camera && Capacitor.Plugins.App && Capacitor.Plugins.Share && Capacitor.Plugins.Filesystem)`));
   shot("02-man-chinh-trong");
   // hiệu chỉnh tọa độ chạm thật
@@ -68,12 +68,12 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
     Object.entries(X).forEach(([n,x])=>{d.line(x,120,x,520); d.setFontSize(12); d.text(n,x,105,{align:"center"}); d.text(n,x,545,{align:"center"});});
     Object.entries(Y).forEach(([n,y])=>{d.line(80,y,620,y); d.setFontSize(12); d.text(n,62,y+4,{align:"center"}); d.text(n,640,y+4,{align:"center"});});
     d.setFontSize(9); d.text("PHONG HOP",170,210); d.text("KHO",400,320); d.rect(900,700,250,100); d.text("MAT BANG TANG 2",910,760);
-    const f=new File([d.output("blob")],"mat-bang-thu.pdf",{type:"application/pdf"}); const m=await CL.importPlanFile(f); m[0].name="Tầng 2"; await putPlan(m[0]); CFG.plan=m[0].id; saveCfg(); renderHome();
+    const f=new File([d.output("blob")],"mat-bang-thu.pdf",{type:"application/pdf"}); const m=await CL.importPlanFile(f); m[0].name="Tầng 2"; await putPlan(m[0]); CFG.plan=m[0].id; saveCfg(); renderHome(); await openPlan(m[0].id);
     return {ax:m[0].ax.map(a=>a.n).join(","), n:m.length}`);
   check("Nạp PDF mặt bằng: đọc được 9 trục", pimp && pimp.ax && pimp.ax.split(",").length === 9, pimp);
-  check("Màn chính liệt kê mặt bằng Tầng 2", /Tầng 2/.test(await ev(`return document.getElementById("hPlans").innerText`)));
+  check("Nạp xong: hiện bản vẽ Tầng 2, ô trống biến mất", /Tầng 2/.test(await ev(`return document.getElementById("plSub").textContent`)) && (await vis("plEmpty")) === false);
   // 2. Chạm THẬT nút máy ảnh → mở app máy ảnh của điện thoại
-  await tapEl("#hCam");
+  await tapEl("#plCam");
   const camOpen = await waitTop(/camera|Camera/, 8000);
   shot("03-may-anh");
   check("Chạm nút Chụp lỗi: mở máy ảnh điện thoại", camOpen && !TOP().includes(PKG + "/"), TOP());
@@ -96,7 +96,8 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   sh("adb shell input keyevent 4"); await sleep(2000);
   if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
   await connect(); for (let k = 0; k < 20 && !(await ev(`return !!window.__ready`)); k++) await sleep(500);
-  check("Hủy máy ảnh: ở lại màn mặt bằng (giao diện chính), không lỗi", (await vis("sPlan")) === true && (await ev(`return !document.getElementById("plCam").disabled && /Tầng 2/.test(document.getElementById("plSub").textContent)`)));
+  check("Mở app bằng máy ảnh: bản vẽ đã vẽ ngầm sẵn phía sau", await ev(`return !!(CL.PV && CL.PV.vp && CL.PV.ready)`));
+  check("Hủy máy ảnh: ở lại màn mặt bằng (giao diện chính), không lỗi", (await vis("sPlan")) === true && (await vis("camCov")) === false && (await ev(`return !document.getElementById("plCam").disabled && /Tầng 2/.test(document.getElementById("plSub").textContent)`)));
   shot("04b-giao-dien-chinh");
   // 4. Ảnh vừa chụp → tự chuyển sang mặt bằng ở chế độ ghim
   await ev(`${photoJs("#998877")} await CL.fakeShot(blob); return 1`); await sleep(2500);
@@ -105,7 +106,7 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const scr = (px, py) => ev(`const PV=CL.PV; const [lx,ly]=PV.vp.convertToViewportPoint(${px},${py}).map(v=>v/PV.q); const r=document.getElementById("plView").getBoundingClientRect(); return [r.left+PV.tx+lx*PV.s, r.top+PV.ty+ly*PV.s]`);
   // điểm giữa ô (A-B)/(1-2) (PDF gốc dưới-trái, trang cao 842)
   let [qx, qy] = await scr(170, 842 - 205); tapXY(qx, qy); await sleep(1000);
-  const c1 = await ev(`return document.getElementById("plCard").hidden ? null : {loc: document.querySelector("#plCard .plloc").textContent, mo: !!document.getElementById("pcMo"), no: document.querySelector("#plCard .no").textContent}`);
+  const c1 = await ev(`return document.getElementById("plCard").hidden ? null : {loc: document.getElementById("pcLoc").textContent, mo: !!document.getElementById("pcMo"), no: document.getElementById("pcNo").textContent.trim()}`);
   shot("06-cham-ghim-o-mo-ta");
   check("Chạm THẬT lên bản vẽ: đặt ghim số 1, hiện ô mô tả + vị trí tự điền", c1 && c1.mo && c1.no === "1" && /\(A-B\)\/\(1-2\)/.test(c1.loc), c1);
   // nút micro: chạm THẬT → mở nhận giọng nói của máy (hoặc báo máy chưa có)
@@ -122,8 +123,12 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   await tapEl("#pcSave"); await sleep(500);
   check("Lưu: có 1 lỗi mức Cao, ghim số 1 màu đỏ hiện trên bản vẽ", await ev(`return CL.ITEMS.length===1 && document.querySelectorAll("#plPins .pin:not(.new)").length===1 && CL.ITEMS[0].moTa==="Tuong nut chan" && CL.ITEMS[0].mucDo==="cao" && /239, 68, 68|#ef4444/i.test(getComputedStyle(document.querySelector("#plPins .pin b")).backgroundColor + document.querySelector("#plPins .pin").style.cssText)`));
   check("Nút Chụp hình lỗi hiện lại sau khi lưu", await ev(`return !document.getElementById("plCam").disabled`));
-  const z0 = await ev(`return CL.PV.s`); await tapEl("#plZi"); await sleep(300); const z1 = await ev(`return CL.PV.s`); await tapEl("#plFit"); await sleep(300);
-  check("Thanh trên: nút phóng to + và Vừa", z1 > z0 * 1.3 && Math.abs((await ev(`return CL.PV.s`)) - z0) < 1e-6, { z0, z1 });
+  const TT = (type, pts) => cdp("Input.dispatchTouchEvent", { type, touchPoints: pts.map((q, i) => ({ x: q[0], y: q[1], id: i })) });
+  const vc = await ev(`const r=document.getElementById("plView").getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]`);
+  const z0 = await ev(`return CL.PV.s0`);
+  await TT("touchStart", [[vc[0] - 40, vc[1]], [vc[0] + 40, vc[1]]]); for (let k = 1; k <= 8; k++) { await TT("touchMove", [[vc[0] - 40 - k * 10, vc[1]], [vc[0] + 40 + k * 10, vc[1]]]); await sleep(40); } await TT("touchEnd", []);
+  await sleep(500); const z1 = await ev(`return CL.PV.s`); await tapEl("#plFit"); await sleep(400);
+  check("Bản vẽ: hai ngón phóng to, nút Vừa đưa về", z1 > z0 * 1.3 && Math.abs((await ev(`return CL.PV.s`)) - z0) < 1e-6, { z0, z1 });
   // 5. Ảnh thứ hai, bấm "Lưu, chụp tiếp" → mở lại máy ảnh
   await ev(`${photoJs("#556677")} await CL.fakeShot(blob); return 1`); await sleep(2000);
   [qx, qy] = await scr(410, 842 - 315); tapXY(qx, qy); await sleep(1000);
@@ -201,10 +206,10 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   sh("adb shell input keyevent 4"); await sleep(800);
   check("Quay lại: từ xem trước về mặt bằng", await vis("sPlan"));
   await tapEl("#plHome"); await sleep(600);
-  check("Nút logo cam: mở màn mặt bằng & cài đặt, đếm 4 lỗi", (await vis("sHome")) && /4 lỗi/.test(await ev(`return document.getElementById("hPlans").innerText`)));
+  check("Nút ☰: mở bảng Cài đặt trên mặt bằng, đếm 4 lỗi", (await vis("sSet")) && (await vis("sPlan")) && /4 lỗi/.test(await ev(`return document.getElementById("hPlans").innerText`)));
   shot("11-man-chinh");
   sh("adb shell input keyevent 4"); await sleep(800);
-  check("Quay lại: về màn mặt bằng", await vis("sPlan"));
+  check("Quay lại: đóng bảng Cài đặt, về mặt bằng", (await vis("sPlan")) && (await vis("sSet")) === false);
   // 10. Dữ liệu còn sau khi tắt mở app
   sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
   sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }

@@ -169,6 +169,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .seth{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 10px}.seth h3{margin:0;font-size:18px}
 .seth button{width:36px;height:36px;border-radius:50%;border:0;background:#dde4ec;font-size:22px;line-height:1;color:#334}
 .plempty{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:4;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.camcov{position:fixed;inset:0;z-index:80;background:#0f1b2d;color:#f59e0b;display:grid;place-items:center;font:600 15px system-ui}.camcov[hidden]{display:none}.camcov div{display:flex;flex-direction:column;align-items:center;gap:10px}.camcov svg{width:56px;height:56px}
 </style>
 </head>
 <body>
@@ -189,6 +190,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
   <div class="plcard" id="plCard" hidden></div>
   <nav class="snnav" id="plNav"><button id="plList" class="side"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg><b class="bd" id="plN2">0</b></span><span>Danh sách</span></button><button class="sncam" id="plCam" aria-label="Chụp hình lỗi"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></i></button><button class="side" id="plLib" aria-label="Chọn ảnh có sẵn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-8"/><circle cx="9" cy="10" r="1.8"/><path d="M20 15l-4.5-4.5L6 20M18 2v6M15 5h6"/></svg></span><span>Chọn ảnh</span></button></nav>
 </section>
+<div class="camcov" id="camCov" hidden><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Đang mở máy ảnh…</div></div>
 <div class="setbg" id="sSet" hidden><div class="sheet">
   <div class="seth"><h3>Cài đặt</h3><button id="hX" aria-label="Đóng">×</button></div>
   <div class="card"><h4>Tên dự án / căn hộ</h4><input class="inp" id="hProj" placeholder="VD: Căn hộ A12-08 – hiện ở đầu trang và file xuất"></div>
@@ -377,7 +379,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.3.1 (19/12/2026)";
+const VER = "1.3.2 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -445,7 +447,7 @@ async function shoot(src, at) {
   if (SHOOTING) return; SHOOTING = true;
   try {
     if (!PLANS.length) { await needPlan(); if (!PLANS.length) return; }
-    const raw = await getPhoto(src); if (!raw) return;
+    const raw = await getPhoto(src); $("camCov").hidden = true; if (!raw) return;
     const blob = await shrink(raw);
     if (at) { await openPlan(at.plan); placeNew(at.x, at.y, blob); return; }
     await openPlan(null, { photo: blob });
@@ -563,11 +565,15 @@ async function openPlan(planId, opt) {
   opt = opt || {};
   const pl = PLANS.find(p => p.id === planId) || curPlan(); if (!pl) return;
   if (PV && PV.photoUrl) URL.revokeObjectURL(PV.photoUrl);
-  PV = { pl: null, photo: opt.photo || null, pin: null, focus: opt.focus || null };
+  // cùng bản vẽ đã vẽ sẵn (hoặc đang vẽ ngầm lúc máy ảnh mở): dùng lại, không vẽ lại PDF → hiện mặt bằng tức thì
+  const same = PV && PV.pl === pl && PV.ready && !opt.focus && !PV.reuse;
+  if (same) Object.assign(PV, { photo: opt.photo || null, photoUrl: null, pin: null, focus: null, drag: null });
+  else PV = { pl: null, photo: opt.photo || null, pin: null, focus: opt.focus || null };
   if (PV.photo) { PV.photoUrl = URL.createObjectURL(PV.photo); $("plHImg").src = PV.photoUrl; }
   hintPick(); $("plHint").hidden = !PV.photo; $("plCard").hidden = true;
   if ($("sPlan").hidden) show("sPlan");
-  await showPlan(pl);
+  if (same) { await PV.ready; renderTop(); drawPins(); updFab(); return; }
+  PV.ready = showPlan(pl); await PV.ready;
 }
 const LV = { cao: ["Cao", "#ef4444"], tb: ["TB", "#f59e0b"], thap: ["Thấp", "#3b82f6"] };
 const lvC = i => (LV[i.mucDo] || LV.tb)[1];
@@ -1069,11 +1075,13 @@ $("pvSave").onclick = () => outFile("save");
 (async () => {
   try { DB = await openDB(); PLANS = (await tx("plans", "readonly", s => s.getAll())).sort((a, b) => a.created - b.created); ITEMS = await tx("items", "readonly", s => s.getAll()); }
   catch (e) { toast("Không mở được dữ liệu: " + (e && e.message || e), 5000); }
-  if (PLANS.length) await openPlan(CFG.plan); else { show("sPlan"); renderEmpty(); }
+  $("camCov").onclick = () => { $("camCov").hidden = true; };
   new MutationObserver(updFab).observe($("plCard"), { attributes: true, attributeFilter: ["hidden"] });
+  // mở app là bật máy ảnh NGAY; bản vẽ vẽ ngầm phía sau (màn tối che), chụp xong mặt bằng đã sẵn để ghim
+  const cam = CFG.auto && PLANS.length && !location.hash.includes("nocam");
+  if (cam) { $("camCov").hidden = false; shoot("cam").finally(() => { $("camCov").hidden = true; }); }
+  if (PLANS.length) { const o = openPlan(CFG.plan); if (!cam) await o; } else { show("sPlan"); renderEmpty(); }
   window.__ready = true;
-  // mở app là bật máy ảnh ngay (khi đã có mặt bằng)
-  if (CFG.auto && PLANS.length && !location.hash.includes("nocam")) setTimeout(() => shoot("cam"), 400);
 })();
 // cho bài thử: đưa ảnh vào như vừa chụp
 window.CL = { get PLANS() { return PLANS; }, get ITEMS() { return ITEMS; }, get PV() { return PV; }, importPlanFile, openPlan, placeNew, buildPlanPdf, PZ, pzTo, reuseStart, voiceFix, micInput, exportPlan, planLoc, shrink, X, VER,
