@@ -30,7 +30,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .taw{position:relative}.taw textarea{padding-right:50px}
 .mic{position:absolute;right:6px;bottom:6px;width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}.mic svg{width:21px;height:21px}
 .mic.rec{background:var(--red);animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(217,45,32,.25)}}
-.toast{position:fixed;left:50%;top:196px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 14px;border-radius:10px;font-size:13.5px;z-index:99;max-width:92%;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .25s;text-align:center;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 14px;border-radius:10px;font-size:13.5px;z-index:99;max-width:92%;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .25s;text-align:center;pointer-events:none}
 .sheetbg{position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:50;display:flex;align-items:flex-end}
 .sheet{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px calc(18px + var(--sab,0px));max-height:88%;overflow-y:auto}
 .sheet h3{font-size:16px;color:var(--navy);margin-bottom:4px}.sheet .sub{font-size:13px;color:var(--mute);margin-bottom:12px;line-height:1.45;white-space:pre-line}
@@ -130,20 +130,46 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .lst .no{background:var(--c,var(--tb))}
 .hero{background:var(--dk)}.hero .cam{background:var(--or);color:var(--dk)}.hero .cam svg{color:var(--dk)}
 .btn.p{background:var(--dk)}
+
+/* ===== tối ưu (19/12 tối) ===== */
+.snh{padding:8px 10px 10px;gap:8px}
+.snlogo{width:42px;height:42px;border-radius:11px}.snlogo svg{width:22px;height:22px}
+.snpick{flex:1;min-width:0;text-align:left;color:#fff;padding:2px 4px;border-radius:8px}.snpick:active{background:rgba(255,255,255,.08)}
+.snpick p{font-size:13px;color:#ffc861;font-weight:600}
+.snex{height:38px;font-size:13.5px;padding:0 11px}
+.snt{padding:13px 10px 6px;gap:8px}
+.snc{border:0;padding:0;font-size:13.5px}.snc b{font-size:15px}
+.snl{gap:8px;font-size:12.5px}.snl span{display:flex;align-items:center;gap:3px}.snl i{margin:0}
+.snfit{display:flex;align-items:center;gap:4px;height:30px;border:1.3px solid #d5dde6;border-radius:9px;padding:0 9px;font-size:12.5px;font-weight:700;color:var(--ink);flex:none}.snfit svg{width:15px;height:15px}
+.snnav{align-items:center;justify-content:space-around;padding:6px 0 calc(6px + var(--sab,0px))}
+.snnav .side{flex:1;max-width:130px;position:relative}.snnav .ic{position:relative;display:grid;place-items:center}
+.snnav .sncam{flex:none;padding:0}.snnav .sncam i{width:60px;height:60px;border-radius:50%;background:var(--or);color:var(--dk);display:grid;place-items:center;box-shadow:0 3px 10px rgba(15,27,45,.25)}.snnav .sncam i svg{width:30px;height:30px}
+.pin b{width:28px;height:28px;border-width:2.5px;margin-bottom:3px}.pin b span{font-size:12.5px}
+.plcard{padding:10px 12px calc(10px + var(--sab,0px));max-height:58%;margin-top:-12px}
+.plk{text-transform:none;letter-spacing:0;font-size:13px;color:#3a4b5c;font-weight:600}.plk .no{background:var(--c,var(--tb));flex:none}
+.plk .loc{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plk .x{margin-left:0}
+.plrow{margin:8px 0 6px;gap:9px}.plrow img{width:62px;height:62px}
+.plrow textarea.inp{min-height:62px;font-size:15px;padding:8px 46px 8px 10px}
+.mic{width:36px;height:36px;right:5px;bottom:5px}.mic svg{width:19px;height:19px}
+.lvl{margin:0 0 2px}.lvl button{padding:6px 0;font-size:13px}
+.plb{margin-top:8px;gap:7px}.plb .btn{padding:11px 4px;font-size:14px}
+.ib3{flex:none!important;width:46px;padding:0!important;border:1.5px solid #d5dde6;border-radius:10px;color:#3a4b5c;display:grid!important;place-items:center}.ib3 svg{width:21px;height:21px}.ib3.r{color:var(--red2);border-color:#f0c4c0}
+.oldd{margin:0 0 4px;font-size:12.5px}
+.plmv{font-size:11.5px;color:var(--mute);margin-top:4px;text-align:center}
+.wel{text-align:center;padding:20px 16px}.wel .wic{width:64px;height:64px;border-radius:16px;background:var(--or);color:var(--dk);display:grid;place-items:center;margin:0 auto 10px}.wel .wic svg{width:34px;height:34px}.wel h3{font-size:18px;margin-bottom:6px}.wel p{font-size:13.5px;color:var(--mute);line-height:1.5;margin-bottom:14px}
+#sHome .snh{border-radius:0 0 18px 18px}
+.snnav button:disabled{opacity:.35}
+.plhint div{font-size:13px}.plhint b{font-size:14px}#sHome .body{padding-top:16px}
 </style>
 </head>
 <body>
-<!-- 1. Màn chính -->
+<!-- 1. Cài đặt (lần đầu: hướng dẫn nạp mặt bằng) -->
 <section class="scr" id="sHome">
-  <div class="hero">
-    <button class="cam" id="hCam" aria-label="Chụp lỗi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></button>
-    <h2>Chụp lỗi</h2><p id="hSub">Chụp ảnh rồi chạm lên mặt bằng để ghim</p>
-    <button class="lib" id="hLib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Chọn ảnh có sẵn</button>
-  </div>
+  <div class="snh"><button class="snlogo" data-back id="hBack" aria-label="Quay lại"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1 id="hTitle">Cài đặt</h1><p id="hSub"></p></div></div>
   <div class="body">
-    <div class="card"><h4>Mặt bằng <button id="hAdd">＋ Nạp PDF</button></h4><div id="hPlans"></div></div>
-    <div class="card" id="hExC"><button class="btn p" id="hEx" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Xuất mặt bằng + danh sách lỗi</button></div>
-    <div class="card"><h4>Tên dự án / căn hộ</h4><input class="inp" id="hProj" placeholder="VD: Căn hộ A12-08 (hiện ở đầu trang và trên file xuất)"></div>
+    <div class="card wel" id="hWel"><div class="wic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></div><h3>Chụp lỗi nhanh</h3><p>Nạp file PDF mặt bằng một lần. Sau đó mỗi lần mở app là bật máy ảnh, chụp xong chạm lên bản vẽ để ghim lỗi.</p><button class="btn p" id="hAdd2" style="width:100%">Nạp mặt bằng PDF</button></div>
+    <div class="card"><h4>Tên dự án / căn hộ</h4><input class="inp" id="hProj" placeholder="VD: Căn hộ A12-08 – hiện ở đầu trang và file xuất"></div>
+    <div class="card" id="hPlC"><h4>Mặt bằng <button id="hAdd">＋ Nạp PDF</button></h4><div id="hPlans"></div></div>
     <div class="card"><div class="sw"><span>Mở app là bật máy ảnh ngay</span><button class="tg on" id="hAuto" aria-label="Tự bật máy ảnh"></button></div></div>
     <div class="ver" id="hVer"></div>
   </div>
@@ -151,18 +177,16 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 
 <!-- 2. Mặt bằng (giao diện chính) -->
 <section class="scr" id="sPlan" hidden>
-  <div class="snh"><button class="snlogo" id="plHome" aria-label="Mặt bằng và cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></button><div class="t"><h1 id="plTitle">Chụp lỗi nhanh</h1><p id="plSub"></p></div>
-    <button class="snmap" id="plMap" aria-label="Chọn mặt bằng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></button>
+  <div class="snh"><button class="snlogo" id="plHome" aria-label="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="t snpick" id="plMap"><h1 id="plTitle">Chụp lỗi nhanh</h1><p><span id="plSub"></span> ▾</p></button>
     <button class="snex" id="plEx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Xuất file</button></div>
-  <div class="snt"><span class="snc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><b id="plN">0</b> lỗi</span><span class="snl"><i style="background:var(--cao)"></i>Cao<i style="background:var(--tb)"></i>TB<i style="background:var(--thap)"></i>Thấp</span>
-    <span class="snz"><button id="plZo" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button><em id="plZ">100%</em><button id="plZi" aria-label="Phóng to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button><button id="plFit" class="w">Vừa</button></span></div>
+  <div class="snt"><span class="snc"><b id="plN">0</b> lỗi</span><span class="snl" id="plLv"></span><button class="snfit" id="plFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vừa</button></div>
   <div class="plch" id="plChips" hidden></div>
   <div class="plv" id="plView"><div class="pll" id="plLayer"><canvas id="plCv"></canvas><div id="plPins"></div></div>
     <div class="plhint" id="plHint" hidden><img id="plHImg" alt=""><div id="plHT"></div><button class="btn o" id="plHU" style="flex:none;padding:8px 10px" hidden>Hoàn tác</button><button class="btn o" id="plHX" style="flex:none;padding:8px 10px">Hủy</button></div>
     <div class="plload" id="plLoad" hidden>Đang mở bản vẽ…</div>
 </div></div>
   <div class="plcard" id="plCard" hidden></div>
-  <nav class="snnav" id="plNav"><button id="plNavMap" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Mặt bằng</span></button><div class="sncen" id="plFab"><button class="sncam" id="plCam" aria-label="Chụp hình lỗi"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></i></button><button class="snlib" id="plLib" aria-label="Chọn ảnh có sẵn"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-8"/><circle cx="9" cy="10" r="1.8"/><path d="M20 15l-4.5-4.5L6 20M18 2v6M15 5h6"/></svg></i></button></div><button id="plList"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg><b class="bd" id="plN2">0</b></span><span>Danh sách</span></button></nav>
+  <nav class="snnav" id="plNav"><button id="plList" class="side"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg><b class="bd" id="plN2">0</b></span><span>Danh sách</span></button><button class="sncam" id="plCam" aria-label="Chụp hình lỗi"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></i></button><button class="side" id="plLib" aria-label="Chọn ảnh có sẵn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-8"/><circle cx="9" cy="10" r="1.8"/><path d="M20 15l-4.5-4.5L6 20M18 2v6M15 5h6"/></svg></span><span>Chọn ảnh</span></button></nav>
 </section>
 
 <!-- 3. Xem trước file xuất -->
@@ -345,7 +369,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.2.2 (19/12/2026)";
+const VER = "1.3 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -457,10 +481,11 @@ $("hAdd").onclick = importFromPicker;
 // ---------- màn chính ----------
 function renderHome() {
   const cp = curPlan();
-  $("hSub").textContent = cp ? "Ghim lên: " + cp.name : "Chưa có mặt bằng";
+  const first = !PLANS.length;
+  $("hWel").hidden = !first; $("hPlC").hidden = first; $("hBack").hidden = first || STACK.length < 2;
+  $("hTitle").textContent = first ? "Chụp lỗi nhanh" : "Cài đặt"; $("hSub").textContent = first ? "Bắt đầu bằng nạp mặt bằng" : PLANS.length + " mặt bằng · " + ITEMS.length + " lỗi";
   $("hPlans").innerHTML = PLANS.length ? PLANS.map(p => { const n = planItems(p).length; return '<button class="plr' + (p === cp ? " on" : "") + '" data-pl="' + p.id + '"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span><div><b>' + esc(p.name) + "</b><span>" + (p.ax.length ? p.ax.length + " trục" : "Không đọc được trục") + " · " + esc(p.file || "") + (p.page > 1 ? " tr." + p.page : "") + '</span></div><span class="n' + (n ? "" : " z") + '">' + n + " lỗi</span></button>"; }).join("")
     : '<div class="empty">Chưa có bản vẽ. Bấm <b>＋ Nạp PDF</b> để nạp mặt bằng.</div>';
-  $("hExC").hidden = !ITEMS.length;
   $("hAuto").classList.toggle("on", !!CFG.auto); if (document.activeElement !== $("hProj")) $("hProj").value = CFG.proj || "";
   $("hVer").textContent = "Chụp lỗi nhanh " + VER;
 }
@@ -483,9 +508,7 @@ function plMenu(p) {
     if (k === "del" && await confirmBox("Xóa mặt bằng " + p.name + "?", planItems(p).length ? "Các lỗi đã ghim trên bản vẽ này cũng bị xóa." : "", "Xóa")) { for (const i of planItems(p)) await delItem(i.id); ITEMS = ITEMS.filter(i => i.plan !== p.id); await tx("plans", "readwrite", s => s.delete(p.id)); PLANS = PLANS.filter(x => x !== p); renderHome(); }
   };
 }
-$("hCam").onclick = () => shoot("cam");
-$("hLib").onclick = () => shoot("lib");
-$("hEx").onclick = () => { const ps = PLANS.filter(p => planItems(p).length); if (ps.length === 1) exportPlan(ps[0]); else { const bg = mkSheet('<h3>Xuất mặt bằng nào?</h3><div class="plpk">' + ps.map(p => '<button data-pl="' + p.id + '"><span class="ck"></span><div><b>' + esc(p.name) + "</b><span>" + planItems(p).length + " lỗi</span></div></button>").join("") + "</div>"); bg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { bg.remove(); exportPlan(PLANS.find(p => p.id === b.dataset.pl)); }); } };
+$("hAdd2").onclick = async () => { await importFromPicker(); if (PLANS.length) { STACK.length = 0; await openPlan(PLANS[0].id); } };
 $("hProj").onchange = () => { CFG.proj = $("hProj").value.trim(); saveCfg(); };
 $("hAuto").onclick = () => { CFG.auto = !CFG.auto; saveCfg(); renderHome(); toast(CFG.auto ? "Mở app sẽ bật máy ảnh ngay" : "Mở app sẽ vào màn chính"); };
 
@@ -534,23 +557,23 @@ const lvC = i => (LV[i.mucDo] || LV.tb)[1];
 const lvHtml = v => '<div class="lvl">Mức độ' + Object.keys(LV).map(k => '<button data-lv="' + k + '" style="--c:' + LV[k][1] + '"' + (k === v ? ' class="on"' : "") + '><i style="background:' + LV[k][1] + '"></i>' + LV[k][0] + "</button>").join("") + "</div>";
 function lvBind(set) { $("plCard").querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { $("plCard").querySelectorAll("[data-lv]").forEach(x => x.classList.toggle("on", x === b)); set(b.dataset.lv); }); }
 function renderTop() {
-  const pl = PV.pl, n = planItems(pl).length;
-  $("plTitle").textContent = PV.reuse ? "Ghim lại lỗi cũ" : PV.photo ? "Ghim lỗi mới" : "Chụp lỗi nhanh";
-  $("plSub").textContent = (CFG.proj ? CFG.proj + " • " : "") + pl.name + (PLANS.length > 1 ? " (" + (PLANS.indexOf(pl) + 1) + "/" + PLANS.length + ")" : "");
+  const pl = PV.pl, its = planItems(pl), n = its.length;
+  $("plTitle").textContent = CFG.proj || "Chụp lỗi nhanh";
+  $("plSub").textContent = pl.name + (PLANS.length > 1 ? " (" + (PLANS.indexOf(pl) + 1) + "/" + PLANS.length + ")" : "");
   $("plN").textContent = n; $("plN2").textContent = n; $("plN2").hidden = !n;
+  $("plLv").innerHTML = Object.keys(LV).map(k => '<span><i style="background:' + LV[k][1] + '"></i>' + LV[k][0] + " " + its.filter(i => (i.mucDo || "tb") === k).length + "</span>").join("");
   updFab();
 }
-function updFab() { if (!PV) return; const off = !$("plCard").hidden || !!PV.photo || !!PV.reuse; $("plCam").disabled = off; $("plLib").disabled = off; }
+// thanh dưới ẩn khi đang mở ô mô tả (để ô mô tả và các nút không bị che); khóa nút chụp khi đang ghim
+function updFab() { if (!PV) return; $("plNav").hidden = !$("plCard").hidden; const off = !!PV.photo || !!PV.reuse; $("plCam").disabled = off; $("plLib").disabled = off; }
 function planPicker() {
   const bg = mkSheet('<h3>Chọn mặt bằng</h3><div class="plpk">' + PLANS.map(p => '<button data-pl="' + p.id + '"' + (PV && p === PV.pl ? ' class="on"' : "") + '><span class="ck">' + (PV && p === PV.pl ? "✓" : "") + "</span><div><b>" + esc(p.name) + "</b><span>" + planItems(p).length + " lỗi</span></div></button>").join("") + '</div><button class="btn o" id="ppAdd" style="width:100%;margin-top:10px">＋ Nạp thêm PDF mặt bằng</button>');
   bg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { bg.remove(); goPlan(PLANS.find(p => p.id === b.dataset.pl)); });
   $("ppAdd").onclick = async () => { bg.remove(); const n0 = PLANS.length; await importFromPicker(); if (PLANS.length > n0) goPlan(PLANS[n0]); };
 }
-$("plMap").onclick = planPicker; $("plNavMap").onclick = planPicker;
+$("plMap").onclick = planPicker;
 $("plHome").onclick = () => { show("sHome"); renderHome(); };
 $("plLib").onclick = e => { e.stopPropagation(); shoot("lib"); };
-$("plZo").onclick = () => { if (PV && PV.vp) { const b = $("plView"); zoomBy(0.67, b.clientWidth / 2, b.clientHeight / 2); } };
-$("plZi").onclick = () => { if (PV && PV.vp) { const b = $("plView"); zoomBy(1.5, b.clientWidth / 2, b.clientHeight / 2); } };
 function zoomBy(k, mx, my) { const lx = (mx - PV.tx) / PV.s, ly = (my - PV.ty) / PV.s; PV.s = Math.max(PV.s0 * 0.8, Math.min(PV.s * k, PV.s0 * 40)); PV.tx = mx - lx * PV.s; PV.ty = my - ly * PV.s; applyPV(); }
 $("plChips").onclick = e => {
   if (!PV) return;
@@ -592,7 +615,7 @@ function applyPV() {
   PV.ty = h < bh ? (bh - h) / 2 : Math.min(bh * 0.3, Math.max(bh * 0.7 - h, PV.ty));
   $("plLayer").style.transform = "translate(" + PV.tx + "px," + PV.ty + "px) scale(" + PV.s + ")";
   $("plPins").style.setProperty("--k", 1 / PV.s);
-  $("plZ").textContent = Math.round(PV.s / PV.s0 * 100) + "%";
+
 }
 function fit() { const box = $("plView"); PV.s = PV.s0; PV.tx = (box.clientWidth - PV.W * PV.s) / 2; PV.ty = (box.clientHeight - PV.H * PV.s) / 2; applyPV(); }
 $("plFit").onclick = () => { if (PV && PV.vp) fit(); };
@@ -612,20 +635,22 @@ $("plHU").onclick = () => reuseUndo();
 // chạm lên bản vẽ khi có ảnh mới: đặt ghim + hiện ô mô tả
 function placeNew(x, y, photo) {
   if (photo) { PV.photo = photo; if (PV.photoUrl) URL.revokeObjectURL(PV.photoUrl); PV.photoUrl = URL.createObjectURL(photo); }
-  PV.pin = { x: +x.toFixed(2), y: +y.toFixed(2) }; PV.focus = null; $("plHint").hidden = true;
-  const loc = planLoc(PV.pl, x, y); PV.pin.loc = loc; drawPins();
+  const loc = planLoc(PV.pl, x, y), keep = PV.pin && !$("plCard").hidden && $("pcSave");
+  PV.pin = { x: +x.toFixed(2), y: +y.toFixed(2), loc }; PV.focus = null; $("plHint").hidden = true; drawPins();
   try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+  if (keep) { $("pcLoc").textContent = loc || "Theo dấu ghim trên bản vẽ"; return; } // chạm chỗ khác: dời ghim, giữ chữ đã gõ
   const no = planItems(PV.pl).length + 1;
   $("plCard").hidden = false;
-  $("plCard").innerHTML = '<div class="plk"><span class="no">' + no + "</span>Lỗi mới<button class=\"x\" id=\"pcX\" aria-label=\"Đóng\">×</button></div>" +
-    '<div class="plrow"><img src="' + PV.photoUrl + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(loc || "") + (loc ? "" : "<i>Bản vẽ không có tên trục, vị trí theo dấu ghim</i>") + '</div><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi (VD: Tường nứt chân, trát bong) – bấm micro để nói"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
-    lvHtml(PV.lv = PV.lv || CFG.lv || "tb") +
-    '<div class="plb"><button class="btn o" id="pcAgain" style="flex:.8">Chạm lại chỗ khác</button><button class="btn p" id="pcSave">Lưu</button><button class="btn k" id="pcNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Lưu, chụp tiếp</button></div>';
+  $("plCard").innerHTML = '<div class="plk"><span class="no" id="pcNo" style="--c:' + (LV[PV.lv = PV.lv || CFG.lv || "tb"] || LV.tb)[1] + '">' + no + '</span><span class="loc" id="pcLoc">' + esc(loc || "Theo dấu ghim trên bản vẽ") + '</span><button class="x" id="pcX" aria-label="Bỏ ghim">×</button></div>' +
+    '<div class="plrow"><img src="' + PV.photoUrl + '" id="pcImg" alt=""><div class="r"><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi – gõ hoặc bấm micro"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
+    lvHtml(PV.lv) +
+    '<div class="plb"><button class="btn o" id="pcSave">Lưu</button><button class="btn k" id="pcNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Lưu, chụp tiếp</button></div>' +
+    '<div class="plmv">Ghim sai chỗ? Chạm chỗ khác trên bản vẽ để dời.</div>';
   $("pcImg").onclick = () => viewPhoto(PV.photo);
-  lvBind(v => { PV.lv = v; CFG.lv = v; saveCfg(); drawPins(); });
-  $("pcX").onclick = $("pcAgain").onclick = () => { PV.pin = null; $("plCard").hidden = true; $("plHint").hidden = false; drawPins(); };
+  lvBind(v => { PV.lv = v; CFG.lv = v; saveCfg(); $("pcNo").style.setProperty("--c", LV[v][1]); drawPins(); });
+  $("pcX").onclick = () => { PV.pin = null; $("plCard").hidden = true; $("plHint").hidden = false; drawPins(); };
   $("pcMic").onclick = micInput;
-  if (ITEMS.some(i => i.moTa)) { $("pcMo").closest(".r").insertAdjacentHTML("beforeend", '<button class="oldd" id="pcOld">↺ Dùng mô tả lỗi cũ</button>'); $("pcOld").onclick = pickOldDesc; }
+  if (ITEMS.some(i => i.moTa)) { $("pcMo").closest(".r").insertAdjacentHTML("afterbegin", '<button class="oldd" id="pcOld">↺ Dùng mô tả lỗi cũ</button>'); $("pcOld").onclick = pickOldDesc; }
   $("pcSave").onclick = () => saveNew(false); $("pcNext").onclick = () => saveNew(true);
 }
 async function saveNew(next) {
@@ -642,18 +667,17 @@ function itemCard(it) {
   PV.focus = it.id; drawPins();
   const url = URL.createObjectURL(it.photo);
   $("plCard").hidden = false;
-  $("plCard").innerHTML = '<div class="plk"><span class="no">' + noOf(it) + "</span>" + esc(dstr(it.created)) + '<button class="x" id="pcX" aria-label="Đóng">×</button></div>' +
-    '<div class="plrow"><img src="' + url + '" id="pcImg" alt=""><div class="r"><div class="plloc">📍 ' + esc(it.viTri || "Theo dấu ghim trên bản vẽ") + '</div><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
+  $("plCard").innerHTML = '<div class="plk"><span class="no" id="pcNo" style="--c:' + lvC(it) + '">' + noOf(it) + '</span><span class="loc">' + esc(it.viTri || "Theo dấu ghim trên bản vẽ") + '</span><button class="x" id="pcX" aria-label="Đóng">×</button></div>' +
+    '<div class="plrow"><img src="' + url + '" id="pcImg" alt=""><div class="r"><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
     lvHtml(it.mucDo || "tb") +
-    '<button class="reuse" id="pcRe">📍 Ghim lỗi này ở vị trí khác</button>' +
-    '<div class="plb"><button class="btn r" id="pcDel" style="flex:.7">Xóa</button><button class="btn o" id="pcPh" style="flex:.9">Chụp lại ảnh</button><button class="btn p" id="pcOk">Lưu</button></div>';
+    '<div class="plb"><button class="ib3 r" id="pcDel" aria-label="Xóa lỗi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><button class="ib3" id="pcPh" aria-label="Chụp lại ảnh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg></button><button class="btn o" id="pcRe">📍 Ghim thêm chỗ khác</button><button class="btn p" id="pcOk" style="flex:.8">Lưu</button></div>';
   $("pcMo").value = it.moTa || "";
   $("pcImg").onclick = () => viewPhoto(it.photo);
   $("pcMic").onclick = micInput;
-  let lv = it.mucDo || "tb"; lvBind(v => { lv = v; });
-  $("pcRe").onclick = async () => { const v = $("pcMo").value.trim(); if (v !== (it.moTa || "")) { it.moTa = v; it.updated = Date.now(); await putItem(it); } reuseStart(it); };
+  let lv = it.mucDo || "tb"; lvBind(v => { lv = v; $("pcNo").style.setProperty("--c", LV[v][1]); });
+  $("pcRe").onclick = async () => { const v = $("pcMo").value.trim(); if (v !== (it.moTa || "") || lv !== (it.mucDo || "tb")) { it.moTa = v; it.mucDo = lv; it.updated = Date.now(); await putItem(it); } reuseStart(it); };
   $("pcX").onclick = () => closeCard();
-  $("pcOk").onclick = async () => { it.moTa = $("pcMo").value.trim(); it.mucDo = lv; it.updated = Date.now(); await putItem(it); closeCard(); toast("Đã lưu lỗi số " + noOf(it)); };
+  $("pcOk").onclick = async () => { it.moTa = $("pcMo").value.trim(); it.mucDo = lv; it.updated = Date.now(); await putItem(it); closeCard(); renderTop(); toast("Đã lưu lỗi số " + noOf(it)); };
   $("pcPh").onclick = async () => { const raw = await getPhoto("cam"); if (!raw) return; it.photo = await shrink(raw); it.moTa = $("pcMo").value.trim(); await putItem(it); itemCard(it); toast("Đã thay ảnh"); };
   $("pcDel").onclick = async () => { if (!(await confirmBox("Xóa lỗi số " + noOf(it) + "?", it.moTa || "", "Xóa"))) return; await delItem(it.id); ITEMS = ITEMS.filter(i => i !== it); closeCard(); renderTop(); toast("Đã xóa, các số sau được đánh lại"); };
 }
@@ -662,10 +686,11 @@ function viewPhoto(blob) {
   d.innerHTML = '<img src="' + u + '"><button>×</button>'; d.onclick = () => { d.remove(); URL.revokeObjectURL(u); }; document.body.appendChild(d);
 }
 function emptyTap(x, y) {
+  if (!$("plCard").hidden) { closeCard(); return; } // đang mở ô thì chạm ra ngoài là đóng
   PV.focus = null; drawPins();
   const loc = planLoc(PV.pl, x, y);
   $("plCard").hidden = false;
-  $("plCard").innerHTML = '<div class="plk">Vị trí<button class="x" id="pcX" aria-label="Đóng">×</button></div><div class="plloc" style="margin-top:6px">📍 ' + esc(loc || "(bản vẽ không có tên trục)") + '</div><div class="plb"><button class="btn k" id="pcHere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Chụp lỗi tại đây</button></div>';
+  $("plCard").innerHTML = '<div class="plk"><span class="loc">📍 ' + esc(loc || "Vị trí trên bản vẽ") + '</span><button class="x" id="pcX" aria-label="Đóng">×</button></div><div class="plb"><button class="btn k" id="pcHere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.8"/></svg>Chụp lỗi tại đây</button></div>';
   $("pcX").onclick = () => closeCard();
   $("pcHere").onclick = () => shoot("cam", { plan: PV.pl.id, x, y });
 }
@@ -773,7 +798,7 @@ function reuseStart(it) {
 }
 function reuseHint() {
   const it = PV.reuse, n = PV.made.length;
-  $("plHT").innerHTML = "<b>Chạm vị trí mới cho lỗi số " + noOf(it) + "</b>" + esc(it.moTa || "(chưa có mô tả)") + (n ? ' · <span style="color:#0a7a3d;font-weight:700">đã thêm ' + n + "</span>" : "");
+  $("plHT").innerHTML = "<b>Ghim thêm cho lỗi số " + noOf(it) + "</b>" + (n ? '<span style="color:#0a7a3d;font-weight:700">Đã thêm ' + n + " chỗ</span> · " : "") + "chạm chỗ khác trên bản vẽ";
   $("plHX").textContent = "Xong"; $("plHU").hidden = !n;
 }
 async function reuseAdd(x, y) {
