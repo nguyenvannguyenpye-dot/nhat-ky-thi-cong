@@ -402,7 +402,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.37.1 (19/12/2026)";
+const VER = "1.37.2 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -3233,12 +3233,38 @@ function txtItems(tc) {
     return { s: i.str.trim(), x: t[4], y: t[5], ux, uy, w, sz, cx: t[4] + ux * w / 2 - uy * sz * 0.35, cy: t[5] + uy * w / 2 + ux * sz * 0.35 };
   });
 }
-// mỗi hướng chỉ giữ một họ nhãn (số hoặc chữ); nhãn lẻ khác họ là nhầm (vd chữ D lọt vào hàng trục số)
-function axClean(ax) {
-  let r = ax;
-  ["v", "h"].forEach(k => { const a = r.filter(x => x.k === k), nL = a.filter(x => x.f === "L").length, nN = a.length - nL;
-    if (nL && nN && Math.min(nL, nN) <= Math.max(nL, nN) * 0.34) { const keep = nL > nN ? "L" : "N"; r = r.filter(x => x.k !== k || x.f === keep); } });
-  return r;
+const axFam = s => /\//.test(s) ? (/[A-Z]/.test(s.split("/")[1]) ? "L" : "N") : (/^[A-Z]/.test(s) ? "L" : "N");
+// Trục theo HÀNG / CỘT nhãn: nhãn thẳng hàng ngang (cùng y) là các trục đứng, thẳng cột (cùng x) là các trục ngang.
+// Mỗi nhãn chỉ cần xuất hiện một lần. Một tờ có thể có nhiều lưới trục (vd hai tòa nhà): mỗi lưới là một nhóm riêng.
+function axGrids(items, fs) {
+  const tol = Math.max(3, fs * 0.6);
+  const lines = key => { const so = items.slice().sort((a, b) => key(a) - key(b)), out = [];
+    for (let i = 0; i < so.length;) { let j = i; while (j + 1 < so.length && key(so[j + 1]) - key(so[j]) <= tol) j++; const g = so.slice(i, j + 1); if (new Set(g.map(t => t.s)).size >= 3) out.push(g); i = j + 1; }
+    return out; };
+  const rows = lines(t => t.cy), cols = lines(t => t.cx), rs = new Map(), cs = new Map();
+  rows.forEach(g => g.forEach(t => rs.set(t, g.length))); cols.forEach(g => g.forEach(t => cs.set(t, g.length)));
+  const rowG = rows.map(g => g.filter(t => !cs.has(t) || rs.get(t) > cs.get(t))), colG = cols.map(g => g.filter(t => !rs.has(t) || cs.get(t) > rs.get(t)));
+  const res = [];
+  [["v", rowG, t => t.cx, t => t.cy], ["h", colG, t => t.cy, t => t.cx]].forEach(([k, gs, pos, anc]) => {
+    const grids = [];
+    gs.filter(g => new Set(g.map(t => t.s)).size >= 3).forEach(g => {
+      const names = new Set(g.map(t => t.s)); let m = null;
+      grids.forEach(G => { const com = [...names].filter(n => G.names.has(n)).length; if (!m && com >= 0.6 * Math.min(names.size, G.names.size)) m = G; });
+      if (!m) { m = { names: new Set(), lines: [] }; grids.push(m); }
+      names.forEach(n => m.names.add(n)); m.lines.push(g);
+    });
+    grids.forEach((G, gi) => {
+      const by = {}; G.lines.forEach(g => { const seen = new Set(); g.slice().sort((a, b) => pos(a) - pos(b)).forEach(t => { if (seen.has(t.s)) return; seen.add(t.s); (by[t.s] = by[t.s] || []).push(t); }); });
+      const an = G.lines.map(g => +(g.reduce((a, t) => a + anc(t), 0) / g.length).toFixed(1));
+      let ax = Object.keys(by).map(n => ({ n, k, p: +(by[n].reduce((a, t) => a + pos(t), 0) / by[n].length).toFixed(2), f: axFam(n), g: k + gi, an }));
+      // bỏ ký hiệu lẻ loi (ký hiệu mặt cắt…) nằm quá xa dãy trục
+      const a = ax.slice().sort((p, q) => p.p - q.p);
+      if (a.length >= 3) { const gaps = a.slice(1).map((x, i) => x.p - a[i].p).sort((p, q) => p - q), med = gaps[gaps.length >> 1] || 1;
+        ax = ax.filter(x => { const i = a.indexOf(x), g = Math.min(i ? x.p - a[i - 1].p : 1e9, i < a.length - 1 ? a[i + 1].p - x.p : 1e9); return g <= med * 4; }); }
+      res.push(...ax);
+    });
+  });
+  return res;
 }
 function analyzeText(T) {
   const out = { ax: [], bm: [], rm: [], title: "" };
@@ -3246,40 +3272,7 @@ function analyzeText(T) {
   const cand = T.filter(t => AXRE.test(t.s));
   const cls = {}; cand.forEach(t => { const k = Math.round(t.sz * 4) / 4; (cls[k] = cls[k] || []).push(t); });
   let best = null; Object.keys(cls).forEach(k => { const v = cls[k], u = new Set(v.map(t => t.s)).size; if (u >= 3 && (!best || u > best.u || (u === best.u && +k > best.k))) best = { k: +k, u, v }; });
-  if (best) {
-    const lab = {}; best.v.forEach(t => (lab[t.s] = lab[t.s] || []).push(t));
-    const fam = s => /\//.test(s) ? (/[A-Z]/.test(s.split("/")[1]) ? "L" : "N") : (/^[A-Z]/.test(s) ? "L" : "N");
-    const dirOf = {}, posOf = {}; // hướng + vị trí theo cặp nhãn thẳng hàng (đầu và cuối trục)
-    const vote = { L: { v: 0, h: 0 }, N: { v: 0, h: 0 } }, tolA = Math.max(3, best.k * 0.6);
-    // nhãn trùng tên nhưng nằm lạc chỗ khác (chữ ghi chú cùng cỡ) không được kéo vị trí trục đi
-    const aligned = o => { let bc = null;
-      ["v", "h"].forEach(k => { const key = t => k === "v" ? t.cx : t.cy, oth = t => k === "v" ? t.cy : t.cx, so = o.slice().sort((a, b) => key(a) - key(b));
-        for (let i = 0; i < so.length;) { let j = i; while (j + 1 < so.length && key(so[j + 1]) - key(so[j]) <= tolA) j++;
-          const g = so.slice(i, j + 1); if (g.length >= 2) { const sp = Math.max(...g.map(oth)) - Math.min(...g.map(oth)); if (sp >= best.k * 4) { const c = { k, p: g.reduce((a, t) => a + key(t), 0) / g.length, n: g.length, sp }; if (!bc || c.n > bc.n || (c.n === bc.n && c.sp > bc.sp)) bc = c; } }
-          i = j + 1; } });
-      return bc; };
-    Object.keys(lab).forEach(s => { const o = lab[s]; if (o.length < 2) return; const c = aligned(o); if (!c) { dirOf[s] = "x"; return; } dirOf[s] = c.k; posOf[s] = c.p; vote[fam(s)][c.k]++; });
-    const fd = f => vote[f].v === vote[f].h ? null : vote[f].v > vote[f].h ? "v" : "h";
-    let dL = fd("L"), dN = fd("N");
-    if (!dL && dN) dL = dN === "v" ? "h" : "v"; if (!dN && dL) dN = dL === "v" ? "h" : "v";
-    if (!dL && !dN) { // không có cặp: nhãn cùng họ xếp thành hàng → trục vuông góc với hàng
-      const spread = f => { const o = best.v.filter(t => fam(t.s) === f); if (o.length < 2) return null; const sx = Math.max(...o.map(t => t.cx)) - Math.min(...o.map(t => t.cx)), sy = Math.max(...o.map(t => t.cy)) - Math.min(...o.map(t => t.cy)); return sx > sy ? "v" : "h"; };
-      dL = spread("L"); dN = spread("N");
-    }
-    Object.keys(lab).forEach(s => {
-      if (dirOf[s] === "x") return; // nhiều nhãn trùng tên mà không thẳng hàng: không tin, bỏ
-      const f = fam(s), k = dirOf[s] || (f === "L" ? dL : dN); if (!k) return;
-      const o = lab[s], pos = posOf[s] != null ? posOf[s] : o.reduce((a, t) => a + (k === "v" ? t.cx : t.cy), 0) / o.length;
-      out.ax.push({ n: s, k, p: +pos.toFixed(2), f });
-    });
-    out.ax = axClean(out.ax);
-    // bỏ ký hiệu lẻ loi (ký hiệu mặt cắt…) nằm quá xa dãy trục cùng hướng
-    ["v", "h"].forEach(k => {
-      const a = out.ax.filter(x => x.k === k).sort((p, q) => p.p - q.p); if (a.length < 3) return;
-      const gaps = a.slice(1).map((x, i) => x.p - a[i].p).sort((p, q) => p - q), med = gaps[gaps.length >> 1] || 1;
-      a.forEach((x, i) => { const g = Math.min(i ? x.p - a[i - 1].p : 1e9, i < a.length - 1 ? a[i + 1].p - x.p : 1e9); if (g > med * 4) out.ax = out.ax.filter(y => y !== x); });
-    });
-  }
+  if (best) out.ax = axGrids(best.v, best.k);
   out.axT = best ? best.v : [];
   const axS = new Set(out.ax.map(a => a.n));
   // 2. nhãn dầm
@@ -3323,15 +3316,19 @@ async function importPlanFile(file) {
 }
 // ---- tính vị trí từ điểm chạm (tọa độ PDF) ----
 function planLoc(pl, x, y) {
-  const near = (k, v) => {
-    const a = axClean(pl.ax).filter(q => q.k === k).sort((p, q) => p.p - q.p); if (!a.length) return null;
+  const near = (k, v, o) => {
+    let a = pl.ax.filter(q => q.k === k); if (!a.length) return null;
+    const gs = {}; a.forEach(q => (gs[q.g || "0"] = gs[q.g || "0"] || []).push(q));
+    const gk = Object.keys(gs); // nhiều lưới trục: lấy lưới có hàng/cột nhãn gần điểm chạm nhất
+    if (gk.length > 1) { const d = g => { const an = gs[g][0].an; return an && an.length ? Math.min(...an.map(c => Math.abs(c - o))) : 1e9; }; gk.sort((p, q) => d(p) - d(q)); }
+    a = gs[gk[0]].sort((p, q) => p.p - q.p);
     const gaps = a.slice(1).map((q, i) => q.p - a[i].p), med = gaps.length ? gaps.slice().sort((p, q) => p - q)[gaps.length >> 1] : 50;
     const tol = Math.max(1.5, med * 0.05);
     for (const q of a) if (Math.abs(q.p - v) <= tol) return { on: true, t: q.n, f: q.f, med };
     for (let i = 0; i < a.length - 1; i++) if (v > a[i].p && v < a[i + 1].p) { const pr = [a[i].n, a[i + 1].n].sort((p, q) => p.localeCompare(q, "vi", { numeric: true })); return { on: false, t: pr.join("-"), f: a[i].f, med }; }
     return { on: false, out: true, t: v < a[0].p ? a[0].n : a[a.length - 1].n, f: a[0].f, med };
   };
-  const V = near("v", x), H = near("h", y), axes = [V, H].filter(Boolean);
+  const V = near("v", x, y), H = near("h", y, x), axes = [V, H].filter(Boolean);
   const med = axes.length ? Math.min(...axes.map(a => a.med)) : 60;
   // dầm: nhãn nằm dọc theo dầm; tìm nhãn có đường tâm gần điểm chạm và cùng nhịp
   let bm = null, bd = 1e9;
@@ -3379,7 +3376,7 @@ function renderPlChips() {
   const pl = PV && PV.pl, k = PLANS.indexOf(pl), n = pl ? ITEMS.filter(i => i.pin && i.pin.plan === pl.id).length : 0;
   $("plChips").innerHTML = '<button class="plnv" data-nv="-1"' + (k <= 0 ? " disabled" : "") + '>‹</button><button class="pldd" id="plDD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><div><b>' + esc(pl ? pl.name : "") + "</b><span>Bản vẽ " + (k + 1) + "/" + PLANS.length + " · " + n + ' lỗi đã ghim</span></div><i>▾</i></button><button class="plnv" data-nv="1"' + (k >= PLANS.length - 1 ? " disabled" : "") + ">›</button>";
 }
-const AXV = 2; // phiên bản bộ đọc trục: mặt bằng nạp bằng bản cũ được đọc lại một lần khi mở
+const AXV = 3; // phiên bản bộ đọc trục: mặt bằng nạp bằng bản cũ được đọc lại một lần khi mở
 async function reanalyze(pl) {
   if (pl.av === AXV || !pl.blob) return;
   try { const L = await pdfLib(), doc = await L.getDocument({ data: await pl.blob.arrayBuffer() }).promise, r = await readPlanPage(doc, pl.page || 1);

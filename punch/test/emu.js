@@ -631,6 +631,11 @@ const addPhoto = (btn, color) => `
     const a=analyzeText(T), pl={ax:a.ax,bm:[],rm:[],name:"T"}; const v=a.ax.filter(x=>x.k==="v"), h=a.ax.filter(x=>x.k==="h");
     return {nv:v.length, nh:h.length, v10:(v.find(x=>x.n==="10")||{}).p, loc:planLoc(pl,550,500), loc2:planLoc(pl,420,700)}`);
   check("1.37.1 Đọc trục: nhãn lạc (số 10, chữ D) không làm lệch; ghim giữa trục 5-6 ra (C-D)/(5-6), không ra (10-D)", z371 && z371.nv === 10 && z371.nh === 6 && z371.v10 === 1000 && /\(C-D\)\/\(5-6\)/.test(z371.loc) && /\(E-F\)\/\(4-5\)/.test(z371.loc2), z371);
+  // 1.37.2: bản vẽ mỗi nhãn trục chỉ xuất hiện một lần (số ở hàng trên, chữ ở cột trái) và có hai lưới trục (hai tòa nhà)
+  const z372 = await ev(`const T=[], mk=(s,cx,cy)=>T.push({s,x:cx,y:cy,ux:1,uy:0,w:6,sz:5.75,cx,cy});
+    for(let n=1;n<=9;n++) mk(String(n),50+52*n,103); mk("10",576,103); mk("11",704,103); "ABCDEFG".split("").forEach((c,k)=>mk(c,52,155+52*k)); ["A1","B1","C1","D1","E1","F1","G1","H1"].forEach((c,k)=>mk(c,750,175+36*k));
+    const a=analyzeText(T), pl={ax:a.ax,bm:[],rm:[],name:"T"}; return {n:a.ax.length, l1:planLoc(pl,330,335), l2:planLoc(pl,640,265)}`);
+  check("1.37.2 Đọc trục khi nhãn chỉ có một lần và có hai lưới trục: tòa trái ra (D-E)/(5-6), tòa phải ra (C1-D1)", z372 && z372.n === 11 + 7 + 8 && /\(D-E\)\/\(5-6\)/.test(z372.l1) && /\(C1-D1\)/.test(z372.l2), z372);
   const z37 = await ev(`const Z=await jszip(), z=new Z(); const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     const P=(t,b)=>'<w:p><w:r>'+(b?'<w:rPr><w:b/></w:rPr>':'')+'<w:t xml:space="preserve">'+t+'</w:t></w:r></w:p>';
     z.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
