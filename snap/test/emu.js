@@ -210,6 +210,23 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   shot("11-man-chinh");
   sh("adb shell input keyevent 4"); await sleep(800);
   check("Quay lại: đóng bảng Cài đặt, về mặt bằng", (await vis("sPlan")) && (await vis("sSet")) === false);
+  // 1.5: chuyển lỗi sang Defect list — bảng Xuất file có nút, bấm thật mở bảng chia sẻ Android với file .json
+  await tapEl("#plEx"); await sleep(700);
+  const z15a = await ev(`const b=document.getElementById("exDL"); return b ? b.innerText : ""`);
+  check("1.5 Bảng Xuất file có nút Chuyển sang Defect list (4 lỗi chưa chuyển)", /Chuyển sang Defect list/.test(z15a) && /4 lỗi chưa chuyển/.test(z15a), z15a);
+  await tapEl("#exDL"); await sleep(1200);
+  if (await ev(`return !!document.querySelector(".sheetbg [data-a='1']")`)) { await tapEl(".sheetbg .btn.k"); }
+  let z15c = ""; for (let k = 0; k < 10; k++) { await sleep(1000); z15c = TOP(); if (/intentresolver|ChooserActivity|ResolverActivity/i.test(z15c)) break; }
+  shot("12-chuyen-defect-list");
+  const z15f = sh(`adb shell run-as ${PKG} sh -c 'ls cache; head -c 120 cache/Chuyen-Defect-list_*.json'`);
+  check("1.5 Chạm thật Chuyển: mở bảng chia sẻ, file .json có 4 lỗi của Chụp lỗi nhanh", /intentresolver|ChooserActivity|ResolverActivity/i.test(z15c) && /Chuyen-Defect-list_.*\.json/.test(z15f) && /"app":"chup-loi"/.test(z15f) && /"items":4/.test(z15f), { z15c, z15f });
+  sh("adb shell input keyevent 4"); await sleep(1500);
+  if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }
+  await connect(); await sleep(800);
+  const z15d = await ev(`return CL.ITEMS.filter(i=>i.sent).length`);
+  check("1.5 Hủy bảng chia sẻ: lỗi chưa bị đánh dấu đã chuyển", z15d === 0, z15d);
+  const z15t = await ev(`const b=await buildTransfer(CL.ITEMS); const t=await b.text(); const L=t.trim().split("\\n").map(x=>JSON.parse(x)); return {n:L.filter(x=>x.k==="item").length, pl:L.filter(x=>x.k==="plan").length, f:L.filter(x=>x.k==="file").length, ph:L.filter(x=>x.k==="item").every(x=>x.photo.length>1000), md:L.filter(x=>x.k==="item").every(x=>/^(cao|tb|thap)$/.test(x.mucDo)), end:L[L.length-1].k}`);
+  check("1.5 File chuyển đủ: 4 lỗi có ảnh và mức độ, bản vẽ PDF, dòng kết thúc", z15t && z15t.n === 4 && z15t.pl >= 1 && z15t.f >= 1 && z15t.ph && z15t.md && z15t.end === "end", z15t);
   // 10. Dữ liệu còn sau khi tắt mở app
   sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
   sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }

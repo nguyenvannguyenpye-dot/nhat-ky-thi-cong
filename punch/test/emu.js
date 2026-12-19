@@ -680,6 +680,28 @@ const addPhoto = (btn, color) => `
   const z29nh2 = await ev(`const pd=await LN().getPending(); return {on: document.getElementById("nhSw").classList.contains("on"), n: pd.notifications.length}`);
   check("1.29 Chạm thật tắt nhắc hạn: hủy hết lịch", z29nh2 && !z29nh2.on && z29nh2.n === 0, z29nh2);
   await tapDev("#nhSw"); await sleep(800); await ev(`tab(0); return 1`);
+  // 1.39: nhận lỗi từ Chụp lỗi nhanh — Android gửi file .json sang (SEND), app mở màn Nhận lỗi, chạm thật nút Nhận
+  await ev(`tab(0); return 1`); await sleep(500);
+  const z39u = await ev(`const d=new window.jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"a4"}); d.setFontSize(10); [100,220,340,460,580,700].forEach((x,k)=>{d.text(String(k+1),x,70); d.text(String(k+1),x,540); d.line(x,80,x,530);}); ["D","C","B","A"].forEach((c,k)=>{const y=[120,240,360,480][k]; d.text(c,60,y); d.text(c,760,y); d.line(70,y,750,y);});
+    const b64=b=>new Promise(r=>{const f=new FileReader(); f.onload=()=>r(String(f.result).split(",")[1]); f.readAsDataURL(b);});
+    const c=document.createElement("canvas"); c.width=400; c.height=300; const g=c.getContext("2d"); g.fillStyle="#a33"; g.fillRect(0,0,400,300); const ph=await b64(await new Promise(r=>c.toBlob(r,"image/jpeg",.8)));
+    const L=[{app:"chup-loi",kind:"defect-transfer",v:1,proj:"Thu",at:Date.now(),items:2,plans:1},{k:"file",f:"f0",name:"tang-thu.pdf",data:await b64(d.output("blob"))},{k:"plan",id:"spl1",name:"Tầng thử",file:"tang-thu.pdf",page:1,f:"f0"},
+      {k:"item",id:"si1",plan:"spl1",x:280,y:300,viTri:"",moTa:"Tường nứt chân (thử chuyển)",mucDo:"cao",grp:"",no:1,created:Date.now(),upd:1,photo:ph,type:"image/jpeg"},
+      {k:"item",id:"si2",plan:"spl1",x:650,y:420,viTri:"",moTa:"Gạch sứt mép (thử chuyển)",mucDo:"thap",grp:"",no:2,created:Date.now(),upd:1,photo:ph,type:"image/jpeg"},{k:"end",items:2,plans:1}];
+    window.__z39 = new Blob([L.map(x=>JSON.stringify(x)).join("\\n")+"\\n"]);
+    return await PL.writeNative("thu-chuyen.json", window.__z39, "CACHE")`);
+  const z39am = sh(`adb shell am start -a android.intent.action.SEND -t application/json --eu android.intent.extra.STREAM ${z39u} -n ${PKG}/.MainActivity`);
+  let z39a = null; for (let k = 0; k < 15; k++) { await sleep(1000); z39a = await ev(`return {cur, n: document.querySelectorAll("#rList .rcvi").length, b: document.getElementById("rGo").textContent}`); if (z39a && z39a.cur === "sRcv") break; }
+  shot("21-nhan-loi-chup-loi-nhanh");
+  check("1.39 Android gửi file Chụp lỗi nhanh sang: mở màn Nhận lỗi, đọc 2 lỗi", z39a && z39a.cur === "sRcv" && z39a.n === 2 && /Nhận 2 lỗi/.test(z39a.b), { z39u, z39am, z39a });
+  await tapDev("#rGo"); await sleep(4000);
+  const z39b = await ev(`const a=(await rawItems()).filter(i=>i.src==="si1"||i.src==="si2"); const pl=(await rawPlans()).find(p=>p.src==="spl1"); return {cur, n:a.length, md:a.map(i=>i.mucDo).join(","), loc:a.map(i=>i.viTri).join(" | "), pin:a.every(i=>i.pin&&pl&&i.pin.plan===pl.id), ph:a.every(i=>i.before.length===1), code:a.map(i=>i.code).join(","), ax: pl ? pl.ax.length : -1}`);
+  shot("22-da-nhan-loi");
+  check("1.39 Chạm thật Nhận: 2 lỗi mới có mã, mức độ Nghiêm trọng/Nhẹ, ảnh TRƯỚC, ghim trên bản vẽ mới, vị trí tính lại theo trục", z39b && z39b.cur === "sList" && z39b.n === 2 && z39b.md === "Nghiêm trọng,Nhẹ" && z39b.pin && z39b.ph && /\(B-C\)\/\(2-3\)/.test(z39b.loc), z39b);
+  const z39c = await ev(`await PL.openRcv(window.__z39); await new Promise(r=>setTimeout(r,500)); const t=document.getElementById("rGo").textContent; back(); return t`);
+  check("1.39 Gửi lại cùng file: không tạo lỗi trùng", /Đã nhận hết/.test(z39c || ""), z39c);
+  const jsErr39 = await ev(`return window.__errs`);
+  check("1.39 Không có lỗi JavaScript khi nhận lỗi", Array.isArray(jsErr39) && jsErr39.length === 0, jsErr39);
   // 1.26.1: xóa hết lỗi thì thanh Xuất/Xóa phải ẩn
   await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); SEL.clear(); ITEMS.forEach(i=>SEL.add(i.id)); renderList(); document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,600)); const ok=[...document.querySelectorAll(".sheet .mi")].find(x=>/^Xóa \\d+ lỗi/.test(x.textContent.trim())); if(ok) ok.click(); return !!ok`);
   let dx = null; for (let k = 0; k < 60; k++) { await sleep(2000); dx = await ev(`return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`); if (dx && dx.n === 0) break; }

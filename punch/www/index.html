@@ -186,6 +186,13 @@ textarea.inp{overflow:hidden}
 .gh{cursor:pointer;margin:0 0 8px}.gh .rd2{width:24px;height:24px;font-size:13px}.gh .chev{width:20px;height:20px;flex:none;transition:transform .2s;color:#fff;display:grid;place-items:center}.gh .chev svg{width:18px;height:18px}.gh.open .chev{transform:rotate(180deg)}
 .gh .cnt{background:rgba(255,255,255,.16);border-radius:10px;padding:2px 8px;font-weight:700;color:#fff;font-size:11.5px}
 .gw{margin-bottom:8px}.gw .gb{padding:0 0 2px 8px;border-left:2px solid #c9d5e2;margin:-2px 0 10px 10px}
+.rcvl{padding:4px 12px}.rcvh{font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--mute);padding:8px 0 4px;text-transform:uppercase}
+.rcvi{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #eef2f6}.rcvh+.rcvi{border-top:0}
+.rcvi img{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none;background:#c4ccd4}.rcvi div{flex:1;min-width:0;font-size:14px;color:var(--ink)}
+.rcvi small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcvi .md{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;color:#fff;flex:none}.rcvi .old{font-size:11px;color:#8a6d00;font-weight:700}
+.rcvm{font-size:12.5px;color:var(--mute);padding:6px 0 8px}.rcvn{line-height:1.5;margin-top:4px}
+.srcg{display:inline-block;background:#e8f1fb;color:#1d4971;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px}
 #sPrev{background:#525a66}#sPrev .body{padding:14px 10px 20px;overflow:auto;touch-action:pan-x pan-y}
 .pvz{display:flex;gap:6px}.pvz button{width:34px;height:34px;border-radius:8px;border:1.3px solid rgba(255,255,255,.55);color:#fff;font-size:18px;font-weight:700}
 .pvf{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line);padding:9px 12px;flex:none}
@@ -371,6 +378,25 @@ textarea.inp{overflow:hidden}
 </section>
 
 <!-- 6. Cài đặt -->
+<section class="scr" id="sRcv" hidden>
+  <div class="top"><button class="ib" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="t"><h1>Nhận lỗi từ Chụp lỗi nhanh</h1><p class="sub2" id="rSub"></p></div></div>
+  <div class="body">
+    <div class="box rcvl" id="rList"></div>
+    <div class="sec">Điền chung cho các lỗi</div>
+    <div class="box" style="padding:10px 10px 1px">
+      <div class="fld" id="rGoiW"><label>Gói thầu</label><select class="inp" id="rGoi"></select></div>
+      <div class="g2">
+        <div class="fld"><label>Hạng mục</label><select class="inp" id="rHM"></select></div>
+        <div class="fld"><label>Nhóm</label><select class="inp" id="rCN"></select></div>
+      </div>
+      <div class="fld"><label>Đơn vị thực hiện</label><select class="inp" id="rDV"></select></div>
+      <div class="fld"><label>Hạn xử lý</label><div class="hanr"><input class="inp" id="rHan" type="date"><div class="hanq" id="rHanQ"><button type="button" data-d="3">+3 ngày</button><button type="button" data-d="7">+7</button><button type="button" data-d="14">+14</button></div></div></div>
+    </div>
+    <p class="note rcvn">✓ Mức độ: Cao → Nghiêm trọng, TB → Trung bình, Thấp → Nhẹ<br>✓ Ghim giữ nguyên chỗ trên bản vẽ (bản vẽ chưa có thì tự thêm vào gói)<br>✓ Ảnh vào mục Ảnh TRƯỚC · từng lỗi sửa lại hoặc nhờ AI phân tích sau</p>
+  </div>
+  <div class="act"><button class="btn p" id="rGo" style="flex:1">Nhận lỗi</button></div>
+</section>
+
 <section class="scr" id="sSetS" hidden>
   <div class="top hd"><div class="t"><h1>Cài đặt</h1><p class="sub2">Sao lưu, nhắc hạn và bong bóng nổi trên máy này</p></div></div>
   <div class="body">
@@ -381,6 +407,8 @@ textarea.inp{overflow:hidden}
       <div class="swr" style="padding:8px 0"><div class="tx"><b>Tự động sao lưu</b><span id="bakAuto"></span></div><button class="sw" id="bakSw" aria-label="Bật tắt tự động sao lưu"></button></div>
       <div class="g2"><button class="btn o" id="pBackup">Sao lưu</button><button class="btn o" id="pRestore">Khôi phục</button></div>
     </div>
+    <div class="sec">Chụp lỗi nhanh</div>
+    <div class="box" style="padding:10px"><p class="note" style="margin:0 0 8px">Trong app Chụp lỗi nhanh bấm Xuất file → "Chuyển sang Defect list" rồi chọn Defect list. Nếu đã lưu file thì chọn file ở đây.</p><button class="btn o" id="pRcv" style="width:100%">Nhận lỗi từ file Chụp lỗi nhanh</button></div>
     <div class="sec">Nhắc hạn xử lý</div>
     <div class="box"><div class="swr"><div class="tx"><b>Thông báo mỗi sáng 7:00</b><span id="nhSt">Báo số lỗi đến hạn hôm nay và số lỗi quá hạn mà nhà thầu chưa báo sửa.</span></div><button class="sw" id="nhSw" aria-label="Bật tắt nhắc hạn"></button></div></div>
     <div class="sec">Bong bóng chat nổi</div>
@@ -402,7 +430,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.37.3 (19/12/2026)";
+const VER = "1.39 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -757,7 +785,7 @@ async function renderList() {
   if (!arr.length) { $("lCnt").innerHTML = "<i>0 nhóm ·</i> <i>0 lỗi</i>"; box.innerHTML = '<div class="empty">Không có tồn tại phù hợp bộ lọc.</div>'; LISTED = []; updSel(); return; }
   const card = i => {
     const d = dueText(i), on = SEL.has(i.id);
-    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + "" + '<div class="in">' + (SEL.size ? '<span class="pck' + (on ? " on" : "") + '" data-pck>' + (on ? "✓" : "") + "</span>" : "") + (((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0])) ? '<div class="thw"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div>' + (i.after && i.after.length && i.status !== "mo" ? '<span class="sau">SAU</span>' : "") + '</div>' : "") + '<div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span>" + (i.status === "dasua" && stDate(i, "dasua") ? "<span>Báo sửa " + dm(stDate(i, "dasua")) + "</span>" : "") + "</div></div></div></button>";
+    return '<button class="card' + (on ? " on" : "") + '" data-id="' + i.id + '"><div class="bar" style="background:' + STC[i.status] + '"></div>' + "" + '<div class="in">' + (SEL.size ? '<span class="pck' + (on ? " on" : "") + '" data-pck>' + (on ? "✓" : "") + "</span>" : "") + (((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0])) ? '<div class="thw"><div class="thumb" data-ph="' + ((i.after && i.status !== "mo" && i.after[0]) || (i.before && i.before[0]) || "") + '">' + IC.img + '</div>' + (i.after && i.after.length && i.status !== "mo" ? '<span class="sau">SAU</span>' : "") + '</div>' : "") + '<div style="flex:1;min-width:0"><div class="c1"><span class="code">' + esc(i.code) + '</span><span class="tag ' + i.status + '">' + ST[i.status] + '</span></div><div class="desc">' + esc(i.moTa) + '</div><div class="meta"><span>' + esc(i.viTri) + '</span></div><div class="meta" style="margin-top:2px"><span>' + esc(i.hm) + "</span><span>" + esc(i.dv) + '</span><span class="' + (d.late ? "late" : "") + '">' + d.t + "</span>" + (i.src ? '<span class="srcg">📷 Chụp lỗi nhanh</span>' : "") + (i.status === "dasua" && stDate(i, "dasua") ? "<span>Báo sửa " + dm(stDate(i, "dasua")) + "</span>" : "") + "</div></div></div></button>";
   };
   const groups = {}; arr.forEach(i => (groups[i.cn || "Khác"] = groups[i.cn || "Khác"] || []).push(i));
   const keys = CFG.cn.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !CFG.cn.includes(k)));
@@ -3163,6 +3191,7 @@ async function* fileLines(f) {
 }
 $("inBak").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
+  if (await isClFile(f)) { openRcv(f); return; }
   try {
     const unb64 = (t, type) => { const bin = atob(t), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); return new Blob([u], { type }); };
     const first = new TextDecoder().decode(await f.slice(0, 1 << 20).arrayBuffer()).split("\n");
@@ -3745,6 +3774,107 @@ if (CFG.bub === undefined && Bubble) setTimeout(async () => {
   CFG.bub = false; saveCfg();
   if (await confirmBox("Bật bong bóng chat nổi?", "Giống Zalo, Messenger: thoát app sẽ có bong bóng tròn nổi trên màn hình, chạm vào là quay lại Defect list ngay. Bật/tắt lại ở tab Cài đặt.", "Bật bong bóng", "#1d4971")) bubOn();
 }, 1200);
-window.PL = { writeNative, autoBackup, bakInfo, bakSet, voiceFix, planLoc, analyzeText, get plans() { return PLANS; },  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
+// ---------- nhận lỗi từ app Chụp lỗi nhanh (file .json từng dòng, gửi qua bảng chia sẻ) ----------
+const CL_MD = { cao: "Nghiêm trọng", tb: "Trung bình", thap: "Nhẹ" }, CL_MC = { cao: "#d92d20", tb: "#c98a0a", thap: "#3b82f6" };
+let RCV = null;
+const unb64b = (t, type) => { const bin = atob(t), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); return new Blob([u], { type }); };
+async function isClFile(f) { try { const h = JSON.parse(new TextDecoder().decode(await f.slice(0, 4096).arrayBuffer()).split("\n")[0]); return h && h.app === "chup-loi" ? h : null; } catch (e) { return null; } }
+async function parseCl(f) {
+  const d = { head: null, files: {}, plans: [], items: [], end: null }; let i = 0;
+  for await (const l of fileLines(f)) {
+    if (!l) continue; const r = JSON.parse(l);
+    if (!i++) { d.head = r; continue; }
+    if (r.k === "file") d.files[r.f] = r; else if (r.k === "plan") d.plans.push(r); else if (r.k === "item") d.items.push(r); else if (r.k === "end") d.end = r;
+  }
+  if (!d.head || d.head.app !== "chup-loi") throw new Error("Không phải file của Chụp lỗi nhanh");
+  if (!d.end || d.end.items !== d.items.length) throw new Error("File bị thiếu hoặc hỏng (gửi lại từ Chụp lỗi nhanh)");
+  return d;
+}
+async function openRcv(f) {
+  try { toast("Đang đọc lỗi từ Chụp lỗi nhanh…", 8000); RCV = await parseCl(f); }
+  catch (e) { RCV = null; toast("Không đọc được: " + (e && e.message || e), 6000); return; }
+  if (!RCV.items.length) { toast("File không có lỗi nào"); return; }
+  const r = RCV, all = await rawItems(), om = {}; all.forEach(i => { if (i.src) om[i.src] = i.srcUpd || 0; }); const old = { has: id => id in om };
+  r.old = r.items.filter(i => old.has(i.id)).length; r.upd = r.items.filter(i => old.has(i.id) && om[i.id] < i.upd).length;
+  const pn = r.plans.map(p => p.name).join(", ");
+  $("rSub").textContent = r.items.length + " lỗi" + (r.head.proj ? " · " + r.head.proj : "");
+  $("rList").innerHTML = '<div class="rcvh">' + esc(r.items.length + " lỗi" + (pn ? " · " + pn : "")) + "</div>" + r.items.slice(0, 3).map(i => '<div class="rcvi">' + (i.photo ? '<img src="data:' + (i.type || "image/jpeg") + ";base64," + i.photo + '">' : "<img>") + "<div>" + esc(i.moTa || "Chưa có mô tả") + "<small>" + esc(i.viTri || (r.plans.find(p => p.id === i.plan) || {}).name || "") + (old.has(i.id) ? ' · <span class="old">đã nhận trước đây</span>' : "") + '</small></div><span class="md" style="background:' + (CL_MC[i.mucDo] || CL_MC.tb) + '">' + (CL_MD[i.mucDo] || CL_MD.tb) + "</span></div>").join("") +
+    '<div class="rcvm">' + (r.items.length > 3 ? "+ " + (r.items.length - 3) + " lỗi nữa · " : "") + r.items.filter(i => i.photo).length + " ảnh" + (r.plans.length ? " · " + r.plans.length + " bản vẽ" : "") + (r.old ? "<br>" + r.old + " lỗi đã nhận trước đây" + (r.upd ? ", " + r.upd + " lỗi có sửa sẽ được cập nhật mô tả, mức độ, vị trí, ảnh (giữ mã và quá trình xử lý)" : ", không có gì mới") : "") + "</div>";
+  $("rGoiW").hidden = CFG.goiList.length < 2;
+  $("rGoi").innerHTML = CFG.goiList.map(g => '<option value="' + g.id + '">' + esc(gName(g)) + "</option>").join(""); $("rGoi").value = CFG.cur;
+  rcvGoi(); fillSel($("rCN"), CFG.cn, CFG.cn.includes("Xây – trát – hoàn thiện") ? "Xây – trát – hoàn thiện" : CFG.cn[0]);
+  $("rHan").value = iso(new Date(Date.now() + 7 * 864e5)); rHanQ();
+  const nn = r.items.length - r.old; $("rGo").textContent = nn ? "Nhận " + nn + " lỗi vào Defect list" + (r.upd ? " · cập nhật " + r.upd : "") : r.upd ? "Cập nhật " + r.upd + " lỗi đã nhận" : "Đã nhận hết, không có gì mới";
+  show("sRcv"); $("sRcv").querySelector(".body").scrollTop = 0;
+}
+function rcvGoi() { const g = CFG.goiList.find(x => x.id === $("rGoi").value) || curG(); fillSel($("rHM"), g.hm, g.hm[0]); fillSel($("rDV"), g.dv && g.dv.length ? g.dv : CFG.dv, (g.dv && g.dv[0]) || CFG.dv[0]); }
+$("rGoi").onchange = rcvGoi;
+const rHanQ = () => { const v = $("rHan").value; $("rHanQ").querySelectorAll("[data-d]").forEach(b => b.classList.toggle("on", v === iso(new Date(Date.now() + b.dataset.d * 864e5)))); };
+$("rHan").onchange = rHanQ;
+$("rHanQ").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) return; $("rHan").value = iso(new Date(Date.now() + b.dataset.d * 864e5)); rHanQ(); };
+async function rcvApply(r, o) {
+  const now = Date.now(), g = CFG.goiList.find(x => x.id === o.goi) || curG(), gsN = CFG.gs ? "Giám sát " + CFG.gs : "";
+  const items = (await rawItems()).filter(i => gOf(i) === g.id), plans = (await rawPlans()).filter(p => gOf(p) === g.id), pmap = {};
+  for (const sp of r.plans) {
+    let p = plans.find(x => x.src === sp.id) || plans.find(x => sp.file && x.file === sp.file && (x.page || 1) === sp.page);
+    if (!p && r.files[sp.f]) {
+      const blob = unb64b(r.files[sp.f].data, "application/pdf");
+      const L = await pdfLib(), doc = await L.getDocument({ data: await blob.arrayBuffer() }).promise;
+      const rr = await readPlanPage(doc, Math.min(sp.page || 1, doc.numPages));
+      p = Object.assign({ id: uid(), name: sp.name, file: sp.file || "Chup-loi-nhanh.pdf", page: sp.page || 1, blob }, rr, { name: sp.name, created: now + plans.length, goi: g.id, src: sp.id });
+      await putPlan(p); plans.push(p);
+    }
+    if (p) pmap[sp.id] = p;
+  }
+  const made = [], upd = [];
+  for (const si of r.items) {
+    const pl = pmap[si.plan], pin = pl && si.x != null ? { plan: pl.id, x: si.x, y: si.y } : null;
+    const loc = (pl && pin && planLoc(pl, si.x, si.y)) || (pl && si.viTri ? pl.name + " – " + si.viTri : si.viTri) || "—";
+    const ph = si.photo ? unb64b(si.photo, si.type || "image/jpeg") : null;
+    const ex = (await rawItems()).find(i => i.src === si.id);
+    if (ex) {
+      if ((ex.srcUpd || 0) >= si.upd) continue;
+      Object.assign(ex, { moTa: si.moTa || ex.moTa, mucDo: CL_MD[si.mucDo] || ex.mucDo, viTri: loc, srcUpd: si.upd, updated: now });
+      if (pin) ex.pin = Object.assign({}, ex.pin && ex.pin.plan === pin.plan && ex.pin.cloud ? { cloud: ex.pin.cloud } : {}, pin);
+      if (ph && ex.srcPh && (ex.before || []).includes(ex.srcPh)) { await putPhoto(ex.srcPh, ph); delete urls[ex.srcPh]; }
+      (ex.hist = ex.hist || []).push({ t: now, a: "Cập nhật từ Chụp lỗi nhanh", st: ex.status, n: gsN });
+      await putItem(ex); upd.push(ex); continue;
+    }
+    let pid = null; if (ph) { pid = uid(); await putPhoto(pid, ph); }
+    const it = { id: uid(), created: si.created || now, status: "mo", hist: [{ t: now, a: "Ghi nhận tồn tại (từ Chụp lỗi nhanh)", st: "mo", n: gsN }], dot: g.dot || CFG.dot, after: [], goi: g.id,
+      hm: o.hm, cn: o.cn, viTri: loc, moTa: si.moTa || "Chưa có mô tả", mucDo: CL_MD[si.mucDo] || "Trung bình", dv: o.dv, han: o.han, yeuCau: "", before: pid ? [pid] : [], updated: now, src: si.id, srcUpd: si.upd, srcPh: pid };
+    if (pin) it.pin = pin;
+    if (si.grp) it.grp = "cl" + si.grp;
+    it.code = nextCodeG(it.cn, null, items); items.push(it);
+    await putItem(it); made.push(it);
+  }
+  return { made, upd, goi: g.id };
+}
+$("rGo").onclick = async () => {
+  if (!RCV) return; if (!$("rHan").value) { toast("Chọn hạn xử lý"); return; }
+  const b = $("rGo"); b.disabled = true; toast("Đang nhận lỗi…", 30000);
+  try {
+    const res = await rcvApply(RCV, { goi: $("rGoi").value, hm: $("rHM").value, cn: $("rCN").value, dv: $("rDV").value, han: $("rHan").value });
+    RCV = null; stack.length = 0; res.made.concat(res.upd).forEach(i => OPEN.add(i.cn)); saveOpen();
+    if (res.goi !== CFG.cur) await switchGoi(res.goi); else { ITEMS = await allItems(); await loadPlans(); }
+    tab(0);
+    const m = res.made;
+    toast(m.length ? "Đã nhận " + m.length + " lỗi (" + m[0].code + (m.length > 1 ? " → " + m[m.length - 1].code : "") + ")" + (res.upd.length ? ", cập nhật " + res.upd.length : "") : res.upd.length ? "Đã cập nhật " + res.upd.length + " lỗi" : "Các lỗi này đã nhận rồi, không có gì mới", 5000);
+  } catch (e) { console.error(e); toast("Nhận lỗi không được: " + (e && e.message || e), 6000); }
+  finally { b.disabled = false; }
+};
+// file chia sẻ từ app khác (Android gửi sang): MainActivity chép vào bộ nhớ đệm, trang hỏi plugin lấy đường dẫn
+async function nkImport() {
+  if (!Ai || !Ai.takeImport) return;
+  try {
+    const r = await Ai.takeImport(); if (!r || !r.path) return;
+    const blob = await (await fetch(Cap.convertFileSrc("file://" + r.path))).blob();
+    if (await isClFile(blob)) openRcv(blob); else toast("File gửi sang không phải của Chụp lỗi nhanh", 5000);
+  } catch (e) { toast("Không mở được file gửi sang: " + (e && e.message || e), 6000); }
+}
+window.nkImport = nkImport;
+$("pRcv").onclick = () => { $("inBak").value = ""; $("inBak").click(); };
+setTimeout(nkImport, 600);
+window.PL = { openRcv, rcvApply, parseCl, writeNative, autoBackup, bakInfo, bakSet, voiceFix, planLoc, analyzeText, get plans() { return PLANS; },  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
 </script>
 </body></html>

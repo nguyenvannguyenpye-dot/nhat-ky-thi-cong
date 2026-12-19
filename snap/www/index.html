@@ -95,6 +95,10 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .pvst{font-size:12.5px;color:var(--mute);padding:8px 12px 0;background:#fff;flex:none}
 .opt{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14.5px;border-top:1px solid #edf1f5}.opt:first-of-type{border-top:0}.opt span{flex:1}.opt small{display:block;font-size:12px;color:var(--mute)}
 
+.dlx{width:100%;margin-top:10px;display:flex;gap:12px;align-items:center;text-align:left;background:#f0f6fc;border:2px solid #051D32;border-radius:14px;padding:11px 12px}
+.dlx i{font-style:normal;width:40px;height:40px;border-radius:10px;background:#051D32;color:#fff;display:grid;place-items:center;flex:none}.dlx i svg{width:22px;height:22px}
+.dlx b{display:block;font-size:15px;color:#0f1b2d}.dlx small{display:block;font-size:12.5px;color:var(--mute);line-height:1.35;margin-top:2px}
+.lst .sent{display:inline-block;font-size:11px;font-weight:700;color:#0a7a3d;background:#e3f5ea;border-radius:6px;padding:1px 6px;margin-left:5px;vertical-align:1px}
 /* ===== giao diện mới (19/12) ===== */
 :root{--dk:#0f1b2d;--or:#f59e0b;--gr:#10b981;--cao:#ef4444;--tb:#f59e0b;--thap:#3b82f6}
 .snh{background:var(--dk);color:#fff;padding:10px 10px 12px;display:flex;align-items:center;gap:10px;flex:none;border-radius:0 0 18px 18px;position:relative;z-index:3}
@@ -379,7 +383,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.4.1 (19/12/2026)";
+const VER = "1.5 (19/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -701,7 +705,7 @@ function itemCard(it) {
   $("pcRe").onclick = async () => { const v = $("pcMo").value.trim(); if (v !== (it.moTa || "") || lv !== (it.mucDo || "tb")) { it.moTa = v; it.mucDo = lv; it.updated = Date.now(); await putItem(it); } reuseStart(it); };
   $("pcX").onclick = () => closeCard();
   $("pcOk").onclick = async () => { it.moTa = $("pcMo").value.trim(); it.mucDo = lv; it.updated = Date.now(); await putItem(it); closeCard(); renderTop(); toast("Đã lưu lỗi số " + noOf(it)); };
-  $("pcPh").onclick = async () => { const raw = await getPhoto("cam"); if (!raw) return; it.photo = await shrink(raw); it.moTa = $("pcMo").value.trim(); await putItem(it); itemCard(it); toast("Đã thay ảnh"); };
+  $("pcPh").onclick = async () => { const raw = await getPhoto("cam"); if (!raw) return; it.photo = await shrink(raw); it.moTa = $("pcMo").value.trim(); it.updated = Date.now(); await putItem(it); itemCard(it); toast("Đã thay ảnh"); };
   $("pcDel").onclick = async () => { if (!(await confirmBox("Xóa lỗi số " + noOf(it) + "?", it.moTa || "", "Xóa"))) return; await delItem(it.id); ITEMS = ITEMS.filter(i => i !== it); closeCard(); renderTop(); toast("Đã xóa, các số sau được đánh lại"); };
 }
 function viewPhoto(blob) {
@@ -722,7 +726,7 @@ $("plList").onclick = () => {
   const its = planItems(PV.pl);
   if (!its.length) { toast("Mặt bằng này chưa có lỗi"); return; }
   const urls = [];
-  const bg = mkSheet("<h3>" + esc(PV.pl.name) + " · " + its.length + ' lỗi</h3><div class="plpk" style="max-height:66vh">' + its.map((i, k) => { const u = URL.createObjectURL(i.photo); urls.push(u); return '<button class="lst' + (i.moTa ? "" : " none") + '" data-it="' + i.id + '"><span class="no" style="--c:' + lvC(i) + '">' + (k + 1) + '</span><img src="' + u + '"><div><b>' + esc(i.moTa || "Chưa có mô tả") + "</b><span>" + esc(i.viTri || "") + "</span></div></button>"; }).join("") + "</div>");
+  const bg = mkSheet("<h3>" + esc(PV.pl.name) + " · " + its.length + ' lỗi</h3><div class="plpk" style="max-height:66vh">' + its.map((i, k) => { const u = URL.createObjectURL(i.photo); urls.push(u); return '<button class="lst' + (i.moTa ? "" : " none") + '" data-it="' + i.id + '"><span class="no" style="--c:' + lvC(i) + '">' + (k + 1) + '</span><img src="' + u + '"><div><b>' + esc(i.moTa || "Chưa có mô tả") + "</b><span>" + esc(i.viTri || "") + (i.sent && (i.updated || i.created) <= i.sent ? '<em class="sent">✓ Đã chuyển</em>' : "") + "</span></div></button>"; }).join("") + "</div>");
   bg.querySelectorAll("[data-it]").forEach(b => b.onclick = () => { bg.remove(); const it = ITEMS.find(i => i.id === b.dataset.it); const [lx, ly] = toLayer(it.x, it.y), box = $("plView"); PV.s = Math.max(PV.s, PV.s0 * 3); PV.tx = box.clientWidth / 2 - lx * PV.s; PV.ty = box.clientHeight / 2 - ly * PV.s; applyPV(); itemCard(it); });
 };
 $("plEx").onclick = () => { if (!planItems(PV.pl).length) { toast("Mặt bằng này chưa có lỗi để xuất"); return; } exportPlan(PV.pl); };
@@ -1019,7 +1023,9 @@ function exportPlan(pl) {
   const n = planItems(pl).length, noDesc = planItems(pl).filter(i => !i.moTa).length;
   const bg = mkSheet("<h3>Xuất " + esc(pl.name) + '</h3><div class="sub">' + n + " lỗi. Danh sách lỗi đặt vào chỗ trống trên bản vẽ; bản vẽ kín chỗ thì đặt ở lề phải." + (noDesc ? "\n⚠ " + noDesc + " lỗi chưa có mô tả." : "") + '</div>' +
     '<div class="opt"><span>Kèm trang ảnh lỗi<small>4 ảnh mỗi trang A4, đánh số trùng với mặt bằng</small></span><button class="tg' + (X.photos ? " on" : "") + '" id="exPh"></button></div>' +
-    '<button class="btn p" id="exGo" style="width:100%;margin-top:12px">Xuất PDF</button>');
+    '<button class="btn p" id="exGo" style="width:100%;margin-top:12px">Xuất PDF</button>' +
+    '<button class="dlx" id="exDL"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><span><b>Chuyển sang Defect list</b><small>' + dlSub() + '</small></span></button>');
+  $("exDL").onclick = () => { bg.remove(); sendDefect(); };
   $("exPh").onclick = () => { X.photos = !X.photos; $("exPh").classList.toggle("on", X.photos); };
   $("exGo").onclick = async () => {
     bg.remove(); const t0 = Date.now();
@@ -1030,6 +1036,48 @@ function exportPlan(pl) {
       await openPreview(f);
     } catch (e) { console.error(e); toast("Xuất lỗi: " + (e && e.message || e), 6000); }
   };
+}
+// ---------- chuyển lỗi sang app Defect list ----------
+// File .json dạng từng dòng: dòng đầu là thông tin, sau đó file bản vẽ, mặt bằng, từng lỗi (ảnh base64), dòng cuối "end".
+const unsent = () => ITEMS.filter(i => !i.sent || (i.updated || i.created) > i.sent);
+function dlSub() {
+  const u = unsent(), n = u.length, np = new Set(u.map(i => i.plan)).size;
+  return n ? "Gửi " + n + " lỗi chưa chuyển" + (np > 1 ? " (" + np + " mặt bằng)" : "") + " kèm ảnh, mô tả, mức độ, ghim và bản vẽ để theo dõi khắc phục" : "Các lỗi đã chuyển hết. Chạm để gửi lại (Defect list cập nhật, không tạo trùng)";
+}
+async function buildTransfer(its) {
+  const pls = PLANS.filter(p => its.some(i => i.plan === p.id)), files = {}, parts = [];
+  const line = o => parts.push(JSON.stringify(o) + "\n");
+  line({ app: "chup-loi", kind: "defect-transfer", v: 1, proj: CFG.proj || "", at: Date.now(), items: its.length, plans: pls.length, ver: VER });
+  for (const p of pls) {
+    const fk = (p.file || "") + "|" + p.blob.size;
+    if (!files[fk]) { files[fk] = "f" + Object.keys(files).length; line({ k: "file", f: files[fk], name: p.file || "", data: await b64(p.blob) }); }
+    line({ k: "plan", id: p.id, name: p.name, file: p.file || "", page: p.page || 1, f: files[fk] });
+  }
+  const ord = its.slice().sort((a, b) => pls.findIndex(p => p.id === a.plan) - pls.findIndex(p => p.id === b.plan) || a.created - b.created);
+  for (const i of ord) line({ k: "item", id: i.id, plan: i.plan, x: i.x, y: i.y, viTri: i.viTri || "", moTa: i.moTa || "", mucDo: i.mucDo || "tb", grp: i.grp || "", no: noOf(i), created: i.created, upd: i.updated || i.created, photo: i.photo ? await b64(i.photo) : "", type: i.photo ? i.photo.type || "image/jpeg" : "" });
+  line({ k: "end", items: its.length, plans: pls.length });
+  return new Blob(parts, { type: "application/json" });
+}
+async function sendDefect() {
+  if (!ITEMS.length) { toast("Chưa có lỗi để chuyển"); return; }
+  let its = unsent();
+  if (!its.length) { if (!(await confirmBox("Các lỗi đã chuyển hết", "Gửi lại cả " + ITEMS.length + " lỗi? Defect list sẽ cập nhật các lỗi đã nhận, không tạo lỗi trùng.", "Gửi lại tất cả"))) return; its = ITEMS.slice(); }
+  const noD = its.filter(i => !i.moTa).length;
+  if (noD && !(await confirmBox(noD + " lỗi chưa có mô tả", "Vẫn chuyển được, sang Defect list rồi nhập mô tả sau.", "Vẫn chuyển"))) return;
+  toast("Đang đóng gói " + its.length + " lỗi…", 30000);
+  try {
+    const blob = await buildTransfer(its), at = Date.now();
+    const name = "Chuyen-Defect-list_" + slug(CFG.proj || "loi") + "_" + its.length + "-loi.json";
+    X.dl = { blob, name, n: its.length };
+    if (FS && Share) {
+      const uri = await writeNative(name, blob, "CACHE");
+      toast("Chọn Defect list trong bảng chia sẻ", 4000);
+      try { await Share.share({ title: name, files: [uri], dialogTitle: "Chọn Defect list để chuyển lỗi" }); }
+      catch (e) { if (/cancel/i.test(String(e && e.message))) { toast("Đã hủy, chưa chuyển"); return; } throw e; }
+    } else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+    for (const i of its) { i.sent = at; await putItem(i); }
+    toast("Đã gửi " + its.length + " lỗi sang Defect list", 3500);
+  } catch (e) { console.error(e); toast("Không chuyển được: " + (e && e.message || e), 6000); }
 }
 async function openPreview(f) {
   $("pvName").textContent = f.name; $("pvSub").textContent = f.info.n + " lỗi · " + (f.info.place === "le" ? "danh sách ở lề phải (bản vẽ không đủ chỗ trống)" : "danh sách nằm trong chỗ trống của bản vẽ") + " · " + Math.round(f.blob.size / 1024) + " KB";

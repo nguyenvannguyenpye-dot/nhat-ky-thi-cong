@@ -101,4 +101,16 @@ public class AiPlugin extends Plugin {
         } else r.put("result", "cancel");
         call.resolve(r);
     }
+
+    /** File do app khác chia sẻ sang (MainActivity đã chép vào bộ nhớ đệm): trả đường dẫn một lần rồi xóa. */
+    static volatile String pendingImport = null;
+
+    @PluginMethod
+    public void takeImport(PluginCall call) {
+        JSObject r = new JSObject();
+        String p = pendingImport;
+        pendingImport = null;
+        r.put("path", p != null ? p : "");
+        call.resolve(r);
+    }
 }
