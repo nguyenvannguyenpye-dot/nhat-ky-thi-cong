@@ -38,6 +38,7 @@ function ev(expr) {
     setTimeout(() => res({ error: "timeout" }), 30000);
   });
 }
+function cdp(method, params) { return new Promise(res => { const id = ++idn; pending[id] = m => res(m); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => res({ error: "timeout" }), 10000); }); }
 const TOP = () => sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1`);
 const waitTop = async (re, ms) => { for (let t = 0; t < ms; t += 500) { if (re.test(TOP())) return true; await sleep(500); } return false; };
 const vis = id => ev(`return !document.getElementById("${id}").hidden`);
@@ -133,9 +134,30 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("Chạm THẬT vào ghim: hiện mô tả + ảnh của lỗi", c2 && c2.mo === "Tuong nut chan" && c2.img, c2);
   await ev(`document.getElementById("pcMo").value="Tuong nut chan, vet nut 1m"; return 1`); await tapEl("#pcOk");
   check("Sửa mô tả và lưu", await ev(`return CL.ITEMS.find(i=>/vet nut 1m/.test(i.moTa))!=null`));
+  // 6b. Dùng lại lỗi cũ: ghim lỗi số 1 ở 2 vị trí mới (chạm THẬT), hoàn tác 1, Xong
+  tapXY(p1[0], p1[1]); await sleep(900);
+  await tapEl("#pcRe"); await sleep(600);
+  check("Nút Ghim lỗi này ở vị trí khác: vào chế độ ghim lại", await ev(`return !!CL.PV.reuse && !document.getElementById("plHint").hidden && document.getElementById("plCard").hidden`));
+  for (const [px, py] of [[290, 842 - 315], [530, 842 - 205]]) { const [mx, my] = await scr(px, py); tapXY(mx, my); await sleep(1000); }
+  shot("07b-ghim-lai-loi-cu");
+  const ru = await ev(`const g=CL.ITEMS.filter(i=>i.grp); return {n: CL.ITEMS.length, g: g.length, same: g.every(i=>i.moTa===g[0].moTa && i.photo===g[0].photo), loc: g.map(i=>i.viTri)}`);
+  check("Chạm 2 chỗ: thêm 2 lỗi cùng mô tả + ảnh, vị trí mới tự điền", ru && ru.n === 4 && ru.g === 3 && ru.same && new Set(ru.loc).size === 3, ru);
+  await tapEl("#plHU"); await sleep(500);
+  check("Hoàn tác bỏ vị trí vừa ghim", (await ev(`return CL.ITEMS.length`)) === 3);
+  await tapEl("#plHX"); await sleep(500);
+  check("Xong: thoát chế độ ghim lại, còn 3 lỗi trên bản vẽ", await ev(`return !CL.PV.reuse && document.getElementById("plHint").hidden && document.querySelectorAll("#plPins .pin").length===3`));
+  // 6c. Lỗi mới: chọn mô tả lỗi cũ
+  await ev(`${photoJs("#887766")} await CL.fakeShot(blob); return 1`); await sleep(2000);
+  [qx, qy] = await scr(530, 842 - 425); tapXY(qx, qy); await sleep(1000);
+  await tapEl("#pcOld"); await sleep(600);
+  const od = await ev(`return document.querySelectorAll(".sheet [data-k]").length`);
+  await tapEl('.sheet [data-k="0"]'); await sleep(400);
+  const ov = await ev(`return document.getElementById("pcMo").value`);
+  check("Dùng mô tả lỗi cũ: chọn từ danh sách, điền vào ô mô tả", od >= 2 && /Tuong nut chan|Tran bong troc/.test(ov), { od, ov });
+  await tapEl("#pcSave"); await sleep(500);
   // 7. Danh sách lỗi
   await tapEl("#plList"); await sleep(500);
-  check("Nút danh sách: hiện 2 lỗi đánh số", await ev(`return document.querySelectorAll(".sheet .lst").length===2`));
+  check("Nút danh sách: hiện 4 lỗi đánh số", await ev(`return document.querySelectorAll(".sheet .lst").length===4`));
   shot("08-danh-sach");
   sh("adb shell input keyevent 4"); await sleep(700);
   check("Nút quay lại đóng bảng danh sách", await ev(`return !document.querySelector(".sheetbg") && !document.getElementById("sPlan").hidden`));
@@ -146,6 +168,18 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   let pv = null; for (let k = 0; k < 40 && !pv; k++) { await sleep(1000); pv = await ev(`return document.querySelector("#pvImgs img") && CL.X.last ? {name: CL.X.last.name, place: CL.X.last.info.place, n: document.querySelectorAll("#pvImgs img").length, size: CL.X.last.blob.size} : null`); }
   shot("09-xem-truoc");
   check("Xuất PDF: danh sách nằm trong chỗ trống bản vẽ + trang ảnh", pv && pv.place === "trong" && pv.n === 2 && /\.pdf$/.test(pv.name), pv);
+  // xem trước: phóng to bằng hai ngón (sự kiện chạm thật qua DevTools) và chạm đúp
+  const pc = await ev(`const r=document.getElementById("pvImgs").getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/3]`);
+  const T = (type, pts) => cdp("Input.dispatchTouchEvent", { type, touchPoints: pts.map((q, i) => ({ x: q[0], y: q[1], id: i })) });
+  await T("touchStart", [[pc[0] - 40, pc[1]], [pc[0] + 40, pc[1]]]); for (let k = 1; k <= 8; k++) { await T("touchMove", [[pc[0] - 40 - k * 10, pc[1]], [pc[0] + 40 + k * 10, pc[1]]]); await sleep(40); } await T("touchEnd", []);
+  await sleep(600); shot("09b-xem-truoc-phong-to");
+  const zm = await ev(`return {z: CL.PZ.z, w: document.getElementById("pvIn").offsetWidth, bw: document.getElementById("pvImgs").clientWidth, lbl: document.getElementById("pvZ").textContent}`);
+  check("Xem trước: hai ngón phóng to (ảnh rộng hơn khung)", zm && zm.z > 2 && zm.w > zm.bw * 2, zm);
+  await tapEl("#pvFit"); await sleep(400);
+  check("Nút Vừa màn hình đưa về 100%", (await ev(`return CL.PZ.z`)) === 1);
+  await T("touchStart", [[pc[0], pc[1]]]); await T("touchEnd", []); await sleep(120); await T("touchStart", [[pc[0], pc[1]]]); await T("touchEnd", []); await sleep(400);
+  check("Chạm đúp phóng nhanh 300%", (await ev(`return CL.PZ.z`)) === 3);
+  await tapEl("#pvFit"); await sleep(300);
   await tapEl("#pvSave"); await sleep(2500);
   const ls = sh("adb shell ls /sdcard/Documents/ChupLoi/");
   check("Lưu vào Documents/ChupLoi", pv && ls.includes(pv.name), ls);
@@ -162,13 +196,13 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   sh("adb shell input keyevent 4"); await sleep(800);
   check("Quay lại: từ xem trước về mặt bằng", await vis("sPlan"));
   sh("adb shell input keyevent 4"); await sleep(800);
-  check("Quay lại: từ mặt bằng về màn chính, đếm 2 lỗi", (await vis("sHome")) && /2 lỗi/.test(await ev(`return document.getElementById("hPlans").innerText`)));
+  check("Quay lại: từ mặt bằng về màn chính, đếm 4 lỗi", (await vis("sHome")) && /4 lỗi/.test(await ev(`return document.getElementById("hPlans").innerText`)));
   shot("11-man-chinh");
   // 10. Dữ liệu còn sau khi tắt mở app
   sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
   sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }
   await connect(); for (let k = 0; k < 20 && !(await ev(`return !!window.__ready`)); k++) await sleep(500);
-  check("Tắt mở lại app: còn 2 lỗi kèm ảnh", await ev(`return CL.ITEMS.length===2 && CL.ITEMS.every(i=>i.photo && i.photo.size>1000)`));
+  check("Tắt mở lại app: còn 4 lỗi kèm ảnh", await ev(`return CL.ITEMS.length===4 && CL.ITEMS.every(i=>i.photo && i.photo.size>1000)`));
   const errs = await ev(`return window.__errs`);
   check("Không có lỗi JS", Array.isArray(errs) && !errs.filter(e => !/cancel/i.test(e)).length, errs);
   fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(results, null, 1));
