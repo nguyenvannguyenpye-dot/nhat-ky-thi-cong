@@ -705,6 +705,28 @@ const addPhoto = (btn, color) => `
   check("1.39 Gửi lại cùng file: không tạo lỗi trùng", /Đã nhận hết/.test(z39c || ""), z39c);
   const jsErr39 = await ev(`return window.__errs`);
   check("1.39 Không có lỗi JavaScript khi nhận lỗi", Array.isArray(jsErr39) && jsErr39.length === 0, jsErr39);
+  // 1.40: AI sửa mô tả hàng loạt cho các lỗi đã chọn
+  await ev(`tab(0); SEL.clear(); ITEMS.slice(0,3).forEach(i=>SEL.add(i.id)); renderList(); return 1`); await sleep(700);
+  await tapDev("#selAi"); await sleep(700);
+  const z40a = await ev(`const g=document.getElementById("baiGo"); return g ? g.textContent : ""`);
+  check("1.40 Chạm thật ✨ AI sửa mô tả trên thanh chọn: mở bảng gửi 3 câu", /Gửi 3 câu cho/.test(z40a || ""), z40a);
+  await tapDev("#baiSeg [data-ai=gemini]"); await sleep(400);
+  const z40g = await ev(`return document.getElementById("baiGo").textContent`);
+  shot("23-ai-sua-mo-ta");
+  check("1.40 Chạm thật nút Gemini: nút gửi đổi theo", /cho Gemini/.test(z40g || ""), z40g);
+  await tapDev("#baiSeg [data-ai=claude]"); await sleep(300);
+  await tapDev("#baiGo"); await sleep(3500);
+  const z40top = TOP();
+  sh("adb shell input keyevent 4"); await sleep(1200); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
+  await connect(); await sleep(800);
+  const z40r = await ev(`const W=PL.BAIW; if(!W) return {w:false}; const s=W.its.map((i,k)=>({ma:"L"+(k+1), mo_ta:"Câu AI sửa số "+(k+1)+".", doi:"thử"})); await Ai.writeClip({text:"\`\`\`json\\n"+JSON.stringify({defect:1,sua:s})+"\\n\`\`\`"}); const ok=await baiClip(false); await new Promise(r=>setTimeout(r,500)); return {w:true, ok, n: document.querySelectorAll("#baiRv button.on").length, b: (document.getElementById("baiOk")||{}).textContent}`);
+  shot("24-ai-xem-cau-moi");
+  check("1.40 Gửi AI (mở Claude/bản web), quay lại đọc kết quả từ bộ nhớ tạm, hiện 3 câu cũ/mới", z40r && z40r.w && z40r.ok && z40r.n === 3 && /Áp dụng 3 câu/.test(z40r.b || "") && !/punchlist/.test(z40top), { top: z40top, z40r });
+  await sleep(6000);
+  await tapDev("#baiOk"); await sleep(1000);
+  const z40d = await ev(`return {n: ITEMS.filter(i=>/^Câu AI sửa số/.test(i.moTa)).length, h: ITEMS.filter(i=>(i.hist||[]).some(h=>h.st==="suamota")).length}`);
+  check("1.40 Chạm thật Áp dụng: thay 3 câu, lưu câu cũ trong lịch sử", z40d && z40d.n === 3 && z40d.h === 3, z40d);
+  await ev(`SEL.clear(); renderList(); return 1`);
   // 1.26.1: xóa hết lỗi thì thanh Xuất/Xóa phải ẩn
   await ev(`tab(0); await new Promise(r=>setTimeout(r,300)); SEL.clear(); ITEMS.forEach(i=>SEL.add(i.id)); renderList(); document.getElementById("selDel").click(); await new Promise(r=>setTimeout(r,600)); const ok=[...document.querySelectorAll(".sheet .mi")].find(x=>/^Xóa \\d+ lỗi/.test(x.textContent.trim())); if(ok) ok.click(); return !!ok`);
   let dx = null; for (let k = 0; k < 60; k++) { await sleep(2000); dx = await ev(`return {n: ITEMS.length, bar: !document.getElementById("selBar").hidden, fab: !document.getElementById("btnNew").hidden}`); if (dx && (dx.n === 0 || dx.error)) break; }
