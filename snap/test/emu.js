@@ -228,6 +228,14 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("1.5 Hủy bảng chia sẻ: lỗi chưa bị đánh dấu đã chuyển", z15d === 0, z15d);
   const z15t = await ev(`const b=await buildTransfer(CL.ITEMS); const t=await b.text(); const L=t.trim().split("\\n").map(x=>JSON.parse(x)); return {n:L.filter(x=>x.k==="item").length, pl:L.filter(x=>x.k==="plan").length, f:L.filter(x=>x.k==="file").length, ph:L.filter(x=>x.k==="item").every(x=>x.photo.length>1000), md:L.filter(x=>x.k==="item").every(x=>/^(cao|tb|thap)$/.test(x.mucDo)), end:L[L.length-1].k}`);
   check("1.5 File chuyển đủ: 4 lỗi có ảnh và mức độ, bản vẽ PDF, dòng kết thúc", z15t && z15t.n === 4 && z15t.pl >= 1 && z15t.f >= 1 && z15t.ph && z15t.md && z15t.end === "end", z15t);
+  // 1.6: chế độ xóa nhiều lỗi trong Danh sách (thử chọn rồi Thôi, không xóa thật) + dàn ghim PDF không đè nhau
+  await tapEl("#plList"); await sleep(700); await tapEl("#lsDel"); await sleep(400); await tapEl("#lsAll"); await sleep(400);
+  const z16a = await ev(`return {g: document.getElementById("lsGo").textContent, on: document.querySelectorAll(".lsel .lst.on").length}`);
+  shot("13-chon-xoa-loi");
+  check("1.6 Chạm thật Xóa lỗi → Chọn tất cả: chọn đủ 4 lỗi, nút Xóa 4 lỗi", z16a && z16a.on === 4 && /Xóa 4 lỗi/.test(z16a.g), z16a);
+  await tapEl("#lsCancel"); await sleep(300); sh("adb shell input keyevent 4"); await sleep(600);
+  const z16b = await ev(`const its=[[300,300],[304,302],[298,306],[306,297],[302,309]].map((p,k)=>({px:p[0],py:p[1],no:k+1})); const G={gw:700,gh:500,occ:new Uint8Array(350000)}; spreadPins(its,8,842,595,G,842/700); let mn=1e9; for(let i=0;i<its.length;i++) for(let j=i+1;j<its.length;j++) mn=Math.min(mn,Math.hypot(its[i].lx-its[j].lx,its[i].ly-its[j].ly)); return {mn:+mn.toFixed(1), moved: its.filter(p=>p.moved).length, n: CL.ITEMS.length}`);
+  check("1.6 Ghim sát nhau trong PDF được tách ra (cách nhau ≥ 2 lần bán kính), dữ liệu còn nguyên", z16b && z16b.mn >= 16 && z16b.moved >= 4 && z16b.n === 4, z16b);
   // 10. Dữ liệu còn sau khi tắt mở app
   sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
   sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }

@@ -81,6 +81,13 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .lst .no{width:30px;height:30px;border-radius:15px;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;flex:none}
 .lst img{width:46px;height:46px;border-radius:7px;object-fit:cover;flex:none;background:#e5e9ee}.lst div{flex:1;min-width:0}.lst b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.lst span{font-size:12px;color:var(--mute)}
 .lst.none b{color:#b07a00;font-style:italic}
+.lsth{display:flex;align-items:center;gap:8px;margin-bottom:6px}.lsth h3{flex:1;margin:0}
+.lsdel{font-size:13.5px;font-weight:700;color:#b42318;border:1.5px solid #e7b4b4;border-radius:10px;padding:6px 12px;background:#fff}
+.lsdel.on{color:var(--navy);border-color:#c3ccd6}
+.lschip{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.lschip button{font-size:12.5px;font-weight:700;color:var(--navy);background:#eef2f6;border-radius:14px;padding:6px 11px}
+.lst .ck{width:24px;height:24px;border-radius:50%;border:2px solid #c3ccd6;display:none;place-items:center;font-size:13px;font-weight:800;color:#fff;flex:none}
+.lsel .lst .ck{display:grid}.lsel .lst.on .ck{background:#d92d20;border-color:#d92d20}.lsel .lst.on{background:#fff4f3}
+.lsbar{display:flex;gap:8px;margin-top:10px}.lsbar .btn{flex:1}
 /* xem ảnh, xem trước */
 .phv{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}.phv img{max-width:100%;max-height:100%}.phv button{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:24px}
 .pvw{flex:1;position:relative;min-height:0;background:#7b838e}
@@ -383,7 +390,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.5 (19/12/2026)";
+const VER = "1.6 (20/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -722,13 +729,37 @@ function emptyTap(x, y) {
   $("pcHere").onclick = () => shoot("cam", { plan: PV.pl.id, x, y });
 }
 $("plCam").onclick = e => { e.stopPropagation(); shoot("cam"); };
-$("plList").onclick = () => {
+$("plList").onclick = () => openList();
+// danh sách lỗi của mặt bằng; nút "Xóa lỗi" bật chế độ chọn để xóa nhiều lỗi cũ một lần (1.6)
+function openList(selMode) {
   const its = planItems(PV.pl);
   if (!its.length) { toast("Mặt bằng này chưa có lỗi"); return; }
-  const urls = [];
-  const bg = mkSheet("<h3>" + esc(PV.pl.name) + " · " + its.length + ' lỗi</h3><div class="plpk" style="max-height:66vh">' + its.map((i, k) => { const u = URL.createObjectURL(i.photo); urls.push(u); return '<button class="lst' + (i.moTa ? "" : " none") + '" data-it="' + i.id + '"><span class="no" style="--c:' + lvC(i) + '">' + (k + 1) + '</span><img src="' + u + '"><div><b>' + esc(i.moTa || "Chưa có mô tả") + "</b><span>" + esc(i.viTri || "") + (i.sent && (i.updated || i.created) <= i.sent ? '<em class="sent">✓ Đã chuyển</em>' : "") + "</span></div></button>"; }).join("") + "</div>");
-  bg.querySelectorAll("[data-it]").forEach(b => b.onclick = () => { bg.remove(); const it = ITEMS.find(i => i.id === b.dataset.it); const [lx, ly] = toLayer(it.x, it.y), box = $("plView"); PV.s = Math.max(PV.s, PV.s0 * 3); PV.tx = box.clientWidth / 2 - lx * PV.s; PV.ty = box.clientHeight / 2 - ly * PV.s; applyPV(); itemCard(it); });
-};
+  const urls = [], SEL = new Set(), sentOk = i => i.sent && (i.updated || i.created) <= i.sent, nSent = its.filter(sentOk).length;
+  const bg = mkSheet('<div class="lsth"><h3>' + esc(PV.pl.name) + " · " + its.length + ' lỗi</h3><button class="lsdel" id="lsDel">Xóa lỗi</button></div>' +
+    '<div class="lschip" id="lsChip" hidden><button id="lsAll">Chọn tất cả</button>' + (nSent ? '<button id="lsSent">Chọn ' + nSent + " lỗi đã chuyển</button>" : "") + '<button id="lsNone">Bỏ chọn</button></div>' +
+    '<div class="plpk" id="lsBox" style="max-height:62vh">' + its.map((i, k) => { const u = URL.createObjectURL(i.photo); urls.push(u); return '<button class="lst' + (i.moTa ? "" : " none") + '" data-it="' + i.id + '"><span class="ck">✓</span><span class="no" style="--c:' + lvC(i) + '">' + (k + 1) + '</span><img src="' + u + '"><div><b>' + esc(i.moTa || "Chưa có mô tả") + "</b><span>" + esc(i.viTri || "") + (sentOk(i) ? '<em class="sent">✓ Đã chuyển</em>' : "") + "</span></div></button>"; }).join("") + "</div>" +
+    '<div class="lsbar" id="lsBar" hidden><button class="btn o" id="lsCancel">Thôi</button><button class="btn k" id="lsGo" disabled>Xóa 0 lỗi</button></div>');
+  const box = bg.querySelector("#lsBox"), sel = () => box.classList.contains("lsel");
+  const upd = () => { bg.querySelectorAll("[data-it]").forEach(b => b.classList.toggle("on", SEL.has(b.dataset.it))); const g = bg.querySelector("#lsGo"); g.textContent = "Xóa " + SEL.size + " lỗi"; g.disabled = !SEL.size; };
+  const mode = on => { box.classList.toggle("lsel", on); bg.querySelector("#lsChip").hidden = !on; bg.querySelector("#lsBar").hidden = !on; bg.querySelector("#lsDel").textContent = on ? "Xong" : "Xóa lỗi"; bg.querySelector("#lsDel").classList.toggle("on", on); if (!on) SEL.clear(); upd(); };
+  bg.querySelector("#lsDel").onclick = () => mode(!sel());
+  bg.querySelector("#lsCancel").onclick = () => mode(false);
+  bg.querySelector("#lsAll").onclick = () => { its.forEach(i => SEL.add(i.id)); upd(); };
+  bg.querySelector("#lsNone").onclick = () => { SEL.clear(); upd(); };
+  if (nSent) bg.querySelector("#lsSent").onclick = () => { SEL.clear(); its.filter(sentOk).forEach(i => SEL.add(i.id)); upd(); };
+  bg.querySelector("#lsGo").onclick = async () => {
+    const del = its.filter(i => SEL.has(i.id)), un = del.filter(i => !sentOk(i)).length;
+    if (!(await confirmBox("Xóa " + del.length + " lỗi?", (un ? "⚠ " + un + " lỗi chưa chuyển sang Defect list. " : "") + "Xóa cả ảnh, không khôi phục được. Các số còn lại được đánh lại từ 1.", "Xóa " + del.length + " lỗi"))) return;
+    for (const i of del) await delItem(i.id);
+    ITEMS = ITEMS.filter(i => !SEL.has(i.id)); bg.remove(); urls.forEach(u => URL.revokeObjectURL(u));
+    closeCard(); renderTop(); toast("Đã xóa " + del.length + " lỗi");
+  };
+  bg.querySelectorAll("[data-it]").forEach(b => b.onclick = () => {
+    if (sel()) { const id = b.dataset.it; SEL.has(id) ? SEL.delete(id) : SEL.add(id); upd(); return; }
+    bg.remove(); const it = ITEMS.find(i => i.id === b.dataset.it); const [lx, ly] = toLayer(it.x, it.y), bx = $("plView"); PV.s = Math.max(PV.s, PV.s0 * 3); PV.tx = bx.clientWidth / 2 - lx * PV.s; PV.ty = bx.clientHeight / 2 - ly * PV.s; applyPV(); itemCard(it); });
+  if (selMode) mode(true);
+  return bg;
+}
 $("plEx").onclick = () => { if (!planItems(PV.pl).length) { toast("Mặt bằng này chưa có lỗi để xuất"); return; } exportPlan(PV.pl); };
 // dời ghim: giữ tay trên số rồi kéo
 async function dropPin(it, x, y) {
@@ -910,6 +941,36 @@ function drawTable(doc, T, x, y) {
   doc.setDrawColor(...line); doc.line(x + noW, y + T.th, x + noW, y + T.h); doc.line(x + noW + vW, y + T.th, x + noW + vW, y + T.h); if (lW) doc.line(x + noW + vW + lW, y + T.th, x + noW + vW + lW, y + T.h);
   doc.setDrawColor(...navy); doc.rect(x, y, w, T.h, "S");
 }
+// dàn ghim cho khỏi đè nhau: ghim nào chạm ghim khác thì dời số ra vòng quanh (ưu tiên chỗ trống trên bản vẽ), giữ chấm ở đúng chỗ lỗi
+function spreadPins(its, pr, W, H, G, cell) {
+  const gap = pr * 2.25, placed = [], dots = its.map(p => [p.px, p.py]);
+  const occAt = (x, y) => { const r = Math.ceil(pr / cell), cx = (x / cell) | 0, cy = (y / cell) | 0; let n = 0, t = 0; for (let yy = cy - r; yy <= cy + r; yy += 2) for (let xx = cx - r; xx <= cx + r; xx += 2) { t++; if (xx >= 0 && yy >= 0 && xx < G.gw && yy < G.gh && G.occ[yy * G.gw + xx]) n++; } return t ? n / t : 0; };
+  const free = (x, y, self) => x > pr * 1.2 && y > pr * 1.2 && x < W - pr * 1.2 && y < H - pr * 1.2 && placed.every(q => Math.hypot(q[0] - x, q[1] - y) >= gap) && dots.every((d, k) => k === self || Math.hypot(d[0] - x, d[1] - y) >= pr * 1.45);
+  // ghim ở chỗ thưa đặt trước, ghim trong cụm đông đặt sau
+  const crowd = p => its.filter(q => q !== p && Math.hypot(q.px - p.px, q.py - p.py) < gap * 2).length;
+  const order = its.map((p, k) => k).sort((a, b) => crowd(its[a]) - crowd(its[b]) || its[a].no - its[b].no);
+  for (const k of order) {
+    const p = its[k];
+    const clash = its.some((q, j) => j !== k && Math.hypot(q.px - p.px, q.py - p.py) < gap);
+    if (!clash && free(p.px, p.py, k)) { p.lx = p.px; p.ly = p.py; p.moved = false; placed.push([p.lx, p.ly]); continue; }
+    // hướng ra xa tâm cụm
+    const nb = its.filter((q, j) => j !== k && Math.hypot(q.px - p.px, q.py - p.py) < gap * 2.5);
+    let ax = 0, ay = 0; nb.forEach(q => { ax += p.px - q.px; ay += p.py - q.py; }); const a0 = Math.atan2(ay || -1, ax || 0.001);
+    let best = null;
+    for (let ring = 1; ring <= 7 && !best; ring++) {
+      const dist = pr * (1.6 + ring * 1.15), n = 12 + ring * 4;
+      for (let s = 0; s < n; s++) {
+        const a = a0 + (s % 2 ? 1 : -1) * Math.ceil(s / 2) * (2 * Math.PI / n), x = p.px + Math.cos(a) * dist, y = p.py + Math.sin(a) * dist;
+        if (!free(x, y, k)) continue;
+        const sc = occAt(x, y) * 3 + Math.ceil(s / 2) / n;
+        if (!best || sc < best.sc) best = { x, y, sc };
+      }
+    }
+    if (!best) best = { x: p.px, y: p.py };
+    p.lx = best.x; p.ly = best.y; p.moved = Math.hypot(p.lx - p.px, p.ly - p.py) > 0.5; placed.push([p.lx, p.ly]);
+  }
+  return its;
+}
 async function buildPlanPdf(pl, withPhotos, prog) {
   prog = prog || (() => {});
   const F = await loadFonts(), L = await pdfLib();
@@ -926,7 +987,9 @@ async function buildPlanPdf(pl, withPhotos, prog) {
   // lưới chiếm chỗ (bản vẽ + ghim)
   prog("Đang tìm khoảng trống trên bản vẽ…");
   const cell = M / 700, G = occGrid(cv, R, W, H, cell);
-  its.forEach(p => { const r = Math.ceil(pr * 1.6 / cell), cx = (p.px / cell) | 0, cy = (p.py / cell) | 0; for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < G.gw && y < G.gh) G.occ[y * G.gw + x] = 1; });
+  spreadPins(its, pr, W, H, G, cell);
+  const mark = (px, py, rr) => { const r = Math.ceil(rr / cell), cx = (px / cell) | 0, cy = (py / cell) | 0; for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < G.gw && y < G.gh) G.occ[y * G.gw + x] = 1; };
+  its.forEach(p => { mark(p.lx, p.ly, pr * 1.6); if (p.moved) mark(p.px, p.py, pr * 0.8); });
   const sum = integral(G);
   const doc = new window.jspdf.jsPDF({ unit: "pt", format: [W, H], orientation: W > H ? "l" : "p", compress: true });
   [["n", "normal", "R"], ["b", "bold", "B"]].forEach(([k, st, f]) => { doc.addFileToVFS("LS-" + f + ".ttf", F[k]); doc.addFont("LS-" + f + ".ttf", "LS", st); });
@@ -959,11 +1022,14 @@ async function buildPlanPdf(pl, withPhotos, prog) {
   doc.addImage(cv.toDataURL("image/jpeg", 0.86), "JPEG", 0, 0, W, H, undefined, "FAST");
   cv.width = cv.height = 0;
   if (place === "le") { doc.setDrawColor(5, 29, 50); doc.setLineWidth(1); doc.line(W, 0, W, H); }
-  // ghim đánh số
+  // ghim đánh số; ghim bị dời ra cho khỏi đè thì có chấm ở đúng chỗ lỗi + đường dẫn tới số
+  its.forEach(p => { if (!p.moved) return; const cc = hexRgb((LV[p.mucDo] || LV.tb)[1]), d = Math.hypot(p.lx - p.px, p.ly - p.py) || 1, ex = p.lx - (p.lx - p.px) / d * pr, ey = p.ly - (p.ly - p.py) / d * pr;
+    doc.setLineWidth(pr * 0.3); doc.setDrawColor(255, 255, 255); doc.line(p.px, p.py, ex, ey); doc.setLineWidth(pr * 0.13); doc.setDrawColor(...cc); doc.line(p.px, p.py, ex, ey); });
+  its.forEach(p => { if (!p.moved) return; const cc = hexRgb((LV[p.mucDo] || LV.tb)[1]); doc.setLineWidth(pr * 0.1); doc.setDrawColor(255, 255, 255); doc.setFillColor(...cc); doc.circle(p.px, p.py, pr * 0.32, "FD"); });
   its.forEach(p => {
-    const cc = hexRgb((LV[p.mucDo] || LV.tb)[1]); doc.setLineWidth(pr * 0.18); doc.setDrawColor(255, 255, 255); doc.setFillColor(...cc); doc.circle(p.px, p.py, pr, "FD");
+    const cc = hexRgb((LV[p.mucDo] || LV.tb)[1]); doc.setLineWidth(pr * 0.18); doc.setDrawColor(255, 255, 255); doc.setFillColor(...cc); doc.circle(p.lx, p.ly, pr, "FD");
     const fz = pr * (p.no > 99 ? 0.9 : p.no > 9 ? 1.15 : 1.35);
-    doc.setFont("LS", "bold"); doc.setFontSize(fz); doc.setTextColor(255, 255, 255); doc.text(String(p.no), p.px, p.py + fz * 0.34, { align: "center" });
+    doc.setFont("LS", "bold"); doc.setFontSize(fz); doc.setTextColor(255, 255, 255); doc.text(String(p.no), p.lx, p.ly + fz * 0.34, { align: "center" });
   });
   drawTable(doc, best.T, best.x, best.y);
   // phụ lục ảnh lỗi: 4 lỗi mỗi trang A4 dọc, khung đồng nhất (19/12 tối)
