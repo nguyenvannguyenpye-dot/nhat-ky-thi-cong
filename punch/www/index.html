@@ -145,7 +145,14 @@ textarea.inp{overflow:hidden}
 
 .card.on{border-color:var(--navy);box-shadow:0 0 0 1.5px var(--navy) inset;background:#f4f8fc}
 .selbar{position:absolute;left:0;right:0;bottom:60px;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 16px rgba(20,55,87,.12);padding:8px 10px 10px}
-.sbt{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}.sbt span{flex:1;color:var(--gray);font-weight:600}
+.sbt{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
+.selai{font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,#6d4aff,#1d4971);border-radius:9px;padding:6px 11px;flex:none}
+.aiseg{display:flex;gap:6px;margin:8px 0}.aiseg button{flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid var(--line);font-weight:700;font-size:14px;color:#4a5a6a;background:#fff}.aiseg button.on{border-color:#6d4aff;background:#6d4aff;color:#fff}
+.baip{background:#f5f7fa;border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink);line-height:1.45}.baip b{color:var(--navy)}
+.baigo{background:linear-gradient(135deg,#6d4aff,#1d4971)!important;color:#fff!important}
+.bairv{max-height:58vh;overflow-y:auto;margin:0 -4px}.bairv button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px 6px;border-top:1px solid #edf1f5}.bairv button:first-child{border-top:0}
+.bairv .ck{width:24px;height:24px;border-radius:50%;border:2px solid #c3ccd6;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;flex:none;margin-top:2px}.bairv button.on{background:#f3f0ff}.bairv button.on .ck{background:#6d4aff;border-color:#6d4aff}
+.bairv em{display:block;font-style:normal;font-weight:700;color:var(--navy);font-size:12.5px}.bairv s{display:block;font-size:12.5px;color:#8a97a6}.bairv b{display:block;font-size:14px;font-weight:600;color:var(--ink)}.bairv i{display:block;font-size:12px;color:var(--mute)}.sbt span{flex:1;color:var(--gray);font-weight:600}
 .sball{color:var(--navy);font-weight:700;font-size:13px}
 .sbo{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px 16px;margin:-1px 2px 9px}.sbo .sbph[hidden]{display:none}
 .sbph{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gray)}.sbph .ck{width:18px;height:18px}.sbph.on .ck{background:var(--navy);border-color:var(--navy)}
@@ -253,7 +260,7 @@ textarea.inp{overflow:hidden}
     <div id="lPad" style="height:130px"></div>
   </div>
   <div class="selbar" id="selBar" hidden>
-    <div class="sbt"><button class="sbx" id="selX" aria-label="Bỏ chọn">×</button><span id="selN">Đã chọn 0 lỗi</span></div>
+    <div class="sbt"><button class="sbx" id="selX" aria-label="Bỏ chọn">×</button><span id="selN">Đã chọn 0 lỗi</span><button class="selai" id="selAi">✨ AI sửa mô tả</button></div>
     <div class="sbo"><button class="sbph" id="selGop"><span class="ck">✓</span>Gộp vị trí</button><button class="sbph on" id="selPl"><span class="ck">✓</span>Kèm mặt bằng</button><button class="sbph on" id="selPh"><span class="ck">✓</span>Kèm ảnh</button></div>
     <div class="sbb"><button class="btn dl" id="selDel" aria-label="Xóa các lỗi đã chọn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Xóa</button><button class="btn dl mv" id="selMv" aria-label="Chuyển các lỗi đã chọn sang gói khác"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Chuyển gói</button><button class="btn g" id="exXlsx">Xuất Excel</button><button class="btn r2" id="exPdf">Xuất PDF</button></div>
   </div>
@@ -430,7 +437,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.39 (19/12/2026)";
+const VER = "1.40 (20/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -936,7 +943,7 @@ async function renderDetail() {
   const rows = (CFG.goiList.length > 1 ? [["Gói thầu", esc(gName(curG())), "", true]] : []).concat([["Hạng mục", i.hm], ["Nhóm", i.cn || "—"], ["Vị trí", esc(i.viTri) + (i.pin && PLANS.some(p => p.id === i.pin.plan) ?  ' <button class="seepl" id="dSeePl">📍 Xem trên mặt bằng</button>' : (PLANS.length ? ' <button class="seepl" id="dPinNow">📍 Ghim trên mặt bằng</button>' : "")) + (PLANS.length ? ' <button class="seepl gold" id="dMulti">＋ Ghim thêm vị trí cùng lỗi' + (sameSer(i) > 1 ? " (đang có " + sameSer(i) + ")" : "") + "</button>" : ""), "", true], ["Mô tả", i.moTa], ["Mức độ", i.mucDo, i.mucDo === "Nghiêm trọng" ? "color:#b42318;font-weight:700" : ""],
     ["Yêu cầu xử lý", i.yeuCau || "—"], ["Đơn vị thực hiện", i.dv], ["Hạn xử lý", dmy(i.han) + (d.late ? ' · <span class="late">' + d.t + "</span>" : ""), "", true],
     ["Ngày ghi nhận", dmy(iso(new Date(i.created)))]]).concat(stDate(i, "dasua") && i.status !== "mo" ? [["Ngày báo khắc phục", dmy(stDate(i, "dasua"))]] : []).concat(i.status === "nghiemthu" ? [["Ngày nghiệm thu", dmy(stDate(i, "nghiemthu"))]] : []);
-  const hist = (i.hist || []).filter(h => h.st !== "chuyen");
+  const hist = (i.hist || []).filter(h => h.st !== "chuyen" && h.st !== "suamota");
   const steps = [["Ghi nhận tồn tại", "mo"], ["Nhà thầu báo đã khắc phục", "dasua"], ["Kiểm tra, nghiệm thu", "nghiemthu"]];
   $("dBody").innerHTML =
     '<div class="sec">Hình ảnh hiện trường</div><div class="box"><div class="phs">' + ph(i.before, "TRƯỚC") + ph(i.ko, "CHƯA ĐẠT") + ph(i.after, "SAU") +
@@ -3875,6 +3882,95 @@ async function nkImport() {
 window.nkImport = nkImport;
 $("pRcv").onclick = () => { $("inBak").value = ""; $("inBak").click(); };
 setTimeout(nkImport, 600);
-window.PL = { openRcv, rcvApply, parseCl, writeNative, autoBackup, bakInfo, bakSet, voiceFix, planLoc, analyzeText, get plans() { return PLANS; },  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
+// ---------- AI sửa mô tả hàng loạt (1.40, giống Chụp lỗi nhanh): chọn lỗi → gửi Claude/ChatGPT/Gemini → sao chép trả lời → xem câu cũ/mới → áp dụng ----------
+const BAI_HEAD = "Bạn là kỹ sư tư vấn giám sát thi công xây dựng tại Việt Nam. Sửa câu mô tả tồn tại";
+let BAIW = null;
+function baiPrompt(its) {
+  return BAI_HEAD + ` hiện trường dưới đây. CHỈ trả lời bằng MỘT khối mã JSON theo mẫu ở cuối (không tạo file, không tạo bảng, không dùng công cụ, không giải thích).
+
+Câu do kỹ sư nhập nhanh, nhiều câu nói bằng giọng nên sai chính tả hoặc nghe nhầm thành chữ gần âm. Với TỪNG câu:
+1. Sửa chính tả và từ nghe nhầm theo ngữ cảnh công trường (VD "giầm" → "dầm", "chục B" → "trục B", "chát tường" → "trát tường", "nức" → "nứt", "da bảo vệ" → "lớp bê tông bảo vệ", "ko" → "không").
+2. Viết lại thành MỘT câu mượt, ngắn gọn, đúng thuật ngữ chuyên ngành xây dựng, viết hoa chữ đầu, có dấu chấm cuối câu.
+3. GIỮ NGUYÊN ý, số liệu, kích thước, đơn vị, ký hiệu trục, tên cấu kiện, tên phòng. KHÔNG thêm lỗi, nguyên nhân, cách xử lý hay chi tiết mà câu gốc không có. Không ghi tiêu chuẩn.
+4. Câu đã đúng và gọn thì giữ nguyên.
+5. "doi": ghi rất ngắn đã sửa gì (VD "sửa chính tả", "viết lại cho rõ", "giữ nguyên").
+
+DANH SÁCH (mã | vị trí | mô tả):
+${its.map((i, k) => "L" + (k + 1) + " | " + (i.viTri || "-").replace(/\s+/g, " ") + " | " + i.moTa.replace(/\s+/g, " ")).join("\n")}
+
+TRẢ VỀ ĐÚNG MẪU, đủ ${its.length} dòng, giữ nguyên mã:
+{"defect":1,"sua":[{"ma":"L1","mo_ta":"","doi":""}]}`;
+}
+function baiFind(t) {
+  t = String(t || ""); if (t.includes(BAI_HEAD)) return null;
+  const m = t.match(/\{[\s\S]*"sua"[\s\S]*\]\s*\}/); if (!m) return null;
+  let x = m[0];
+  for (let k = 0; k < 3; k++) { try { const o = JSON.parse(x); if (o && Array.isArray(o.sua)) return o.sua; } catch (e) {} x = x.replace(/[“”„]/g, '"').replace(/,\s*([}\]])/g, "$1").replace(/\u00a0/g, " "); }
+  return null;
+}
+function baiOpen() {
+  const its = ITEMS.filter(i => SEL.has(i.id) && i.moTa && i.moTa !== "Chưa có mô tả");
+  if (!its.length) { toast("Các lỗi đã chọn chưa có mô tả"); return; }
+  const a = () => AIS[CFG.ai || "claude"];
+  const bg = mkSheet('<h3>✨ AI sửa mô tả</h3><div class="sub">AI sửa chính tả, từ nghe nhầm khi nói và viết lại câu gọn, đúng thuật ngữ xây dựng cho ' + its.length + ' lỗi đã chọn. Anh xem từng câu rồi mới áp dụng.</div>' +
+    '<div class="aiseg" id="baiSeg">' + Object.keys(AIS).map(k => '<button data-ai="' + k + '">' + AIS[k][0] + "</button>").join("") + "</div>" +
+    '<div class="baip">' + its.slice(0, 4).map(i => "<div><b>" + esc(i.code) + "</b> " + esc(i.moTa) + "</div>").join("") + (its.length > 4 ? "<div>… và " + (its.length - 4) + " lỗi nữa</div>" : "") + "</div>" +
+    '<div class="g2" style="margin-top:10px"><button class="btn o" id="baiPaste">Dán kết quả</button><button class="btn p baigo" id="baiGo"></button></div>');
+  const upd = () => { bg.querySelectorAll("[data-ai]").forEach(b => b.classList.toggle("on", b.dataset.ai === (CFG.ai || "claude"))); bg.querySelector("#baiGo").textContent = "Gửi " + its.length + " câu cho " + a()[0]; };
+  bg.querySelectorAll("[data-ai]").forEach(b => b.onclick = () => { CFG.ai = b.dataset.ai; saveCfg(); upd(); });
+  bg.querySelector("#baiPaste").onclick = () => { BAIW = { its }; bg.remove(); baiClip(true); };
+  bg.querySelector("#baiGo").onclick = async () => {
+    const pr = baiPrompt(its), x = a(); BAIW = { its, t: Date.now() }; bg.remove();
+    try { await clipWrite(pr); } catch (e) {}
+    if (Ai) {
+      const r = await Ai.openApp({ package: x[1], text: pr, url: x[2] });
+      if (r && r.result === "opened") toast("Lời nhắc đã chép sẵn: dán vào " + x[0] + " rồi gửi. Xong bấm Sao chép câu trả lời và quay lại app.", 5000);
+      else if (r && r.result === "missing") toast("Không mở được " + x[0] + ". Lời nhắc đã chép, dán vào AI bất kỳ.", 5000);
+      else toast("Gửi xong, bấm Sao chép câu trả lời rồi quay lại app", 4500);
+    } else toast("Đã chép lời nhắc. Dán vào " + x[0] + ", sao chép câu trả lời rồi bấm Dán kết quả.", 5000);
+  };
+  upd(); return bg;
+}
+async function baiClip(manual) {
+  if (!BAIW) return false;
+  let t = ""; try { t = await clipRead(); } catch (e) {}
+  const s = baiFind(t);
+  if (s) { baiReview(s); return true; }
+  if (manual) {
+    const bg = sheet("Dán kết quả AI", t && t.includes(BAI_HEAD) ? "Bộ nhớ tạm đang là lời nhắc, chưa phải câu trả lời của AI. Sao chép câu trả lời rồi dán vào ô dưới." : "Giữ lâu vào ô dưới → Dán, rồi bấm Xem kết quả.", []);
+    const sh = bg.querySelector(".sheet"), ta = document.createElement("textarea"); ta.className = "inp"; ta.style.minHeight = "120px"; ta.placeholder = "Dán câu trả lời của AI vào đây";
+    const b = document.createElement("button"); b.className = "btn p"; b.style.width = "100%"; b.style.marginTop = "10px"; b.textContent = "Xem kết quả";
+    b.onclick = () => { const s2 = baiFind(ta.value); if (!s2) { toast("Không thấy kết quả JSON của AI trong nội dung dán"); return; } bg.remove(); baiReview(s2); };
+    sh.append(ta, b);
+  }
+  return false;
+}
+function baiReview(sua) {
+  const its = BAIW.its, ch = [];
+  sua.forEach(r => { const k = +String(r.ma || "").replace(/\D/g, "") - 1, it = its[k], m = String(r.mo_ta || "").trim(); if (it && m && m !== it.moTa) ch.push({ it, m, d: String(r.doi || "") }); });
+  BAIW = null;
+  if (!ch.length) { toast("AI không đề xuất sửa câu nào", 3500); return; }
+  const ON = new Set(ch.map((c, k) => k));
+  const bg = mkSheet("<h3>AI đề xuất sửa " + ch.length + ' câu</h3><div class="sub">Chạm để bỏ câu không muốn đổi. Gạch ngang là câu cũ.</div><div class="bairv" id="baiRv">' +
+    ch.map((c, k) => '<button class="on" data-k="' + k + '"><span class="ck">✓</span><div><em>' + esc(c.it.code) + "</em><s>" + esc(c.it.moTa) + "</s><b>" + esc(c.m) + "</b>" + (c.d ? "<i>" + esc(c.d) + "</i>" : "") + "</div></button>").join("") + "</div>" +
+    '<div class="g2" style="margin-top:10px"><button class="btn o" id="baiNo">Bỏ qua</button><button class="btn p baigo" id="baiOk"></button></div>');
+  const upd = () => { bg.querySelectorAll("[data-k]").forEach(b => b.classList.toggle("on", ON.has(+b.dataset.k))); const o = bg.querySelector("#baiOk"); o.textContent = "Áp dụng " + ON.size + " câu"; o.disabled = !ON.size; };
+  bg.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = +b.dataset.k; ON.has(k) ? ON.delete(k) : ON.add(k); upd(); });
+  bg.querySelector("#baiNo").onclick = () => bg.remove();
+  bg.querySelector("#baiOk").onclick = async () => {
+    let n = 0; const now = Date.now();
+    for (const [k, c] of ch.entries()) if (ON.has(k)) { (c.it.hist = c.it.hist || []).push({ t: now, a: "AI sửa mô tả (cũ: " + c.it.moTa + ")", st: "suamota", n: CFG.gs ? "Giám sát " + CFG.gs : "" }); c.it.moTa = c.m; c.it.updated = now; await putItem(c.it); n++; }
+    bg.remove(); renderList(); toast("Đã sửa " + n + " câu mô tả");
+  };
+  upd();
+}
+async function baiReturn() {
+  if (!BAIW || document.visibilityState !== "visible" || Date.now() - (BAIW.t || 0) < 1500) return;
+  await new Promise(r => setTimeout(r, 450)); if (!document.hasFocus()) return;
+  await baiClip(false);
+}
+document.addEventListener("visibilitychange", baiReturn); window.addEventListener("focus", baiReturn);
+$("selAi").onclick = () => baiOpen();
+window.PL = { baiOpen, baiReview, get BAIW() { return BAIW; }, openRcv, rcvApply, parseCl, writeNative, autoBackup, bakInfo, bakSet, voiceFix, planLoc, analyzeText, get plans() { return PLANS; },  get items() { return ITEMS; }, buildXlsx, X, CFG: () => CFG, today, setStatus };
 </script>
 </body></html>
