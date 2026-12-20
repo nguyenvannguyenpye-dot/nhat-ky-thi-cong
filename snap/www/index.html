@@ -90,6 +90,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .lsbar{display:flex;gap:8px;margin-top:10px}.lsbar .btn{flex:1}
 .lsai{font-size:13.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,#6d4aff,#1d4971);border-radius:10px;padding:7px 12px}
 .airv s{display:block;font-size:12.5px;color:#8a97a6;margin-bottom:2px}.airv b{-webkit-line-clamp:4!important}.lsel .airv.on{background:#f3f0ff}.lsel .airv.on .ck{background:#6d4aff;border-color:#6d4aff}
+.aiseg{display:flex;gap:6px;margin:2px 0 8px}.aiseg button{flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid #d5dde6;font-weight:700;font-size:14px;color:#4a5a6a;background:#fff}.aiseg button.on{border-color:#6d4aff;background:#6d4aff;color:#fff}
 .lsel .aiit.on{background:#f3f0ff}.lsel .aiit.on .ck{background:#6d4aff;border-color:#6d4aff}
 /* xem ảnh, xem trước */
 .phv{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}.phv img{max-width:100%;max-height:100%}.phv button{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:24px}
@@ -393,7 +394,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.7 (20/12/2026)";
+const VER = "1.7.1 (20/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1143,15 +1144,16 @@ function openAiFix() {
   const SEL = new Set((here.length ? here : all).map(i => i.id)), a = () => AIS[CFG.ai || "claude"];
   const row = (i, k) => '<button class="lst aiit" data-it="' + i.id + '"><span class="ck">✓</span><span class="no" style="--c:' + lvC(i) + '">' + noOf(i) + "</span><div><b>" + esc(i.moTa) + "</b><span>" + esc(i.viTri || "") + "</span></div></button>";
   const bg = mkSheet('<div class="lsth"><h3>✨ AI sửa mô tả</h3></div><div class="sub">AI sửa chính tả, từ nghe nhầm khi nói và viết lại câu gọn, đúng thuật ngữ xây dựng. Anh xem từng câu rồi mới áp dụng.</div>' +
-    '<div class="lschip"><button id="aiAll">Chọn tất cả (' + all.length + ")</button>" + (here.length && here.length < all.length ? '<button id="aiHere">Chỉ ' + esc(PV.pl.name) + " (" + here.length + ")</button>" : "") + '<button id="aiNone">Bỏ chọn</button><button id="aiWho"></button></div>' +
+    '<div class="lschip"><button id="aiAll">Chọn tất cả (' + all.length + ")</button>" + (here.length && here.length < all.length ? '<button id="aiHere">Chỉ ' + esc(PV.pl.name) + " (" + here.length + ")</button>" : "") + '<button id="aiNone">Bỏ chọn</button></div>' +
+    '<div class="aiseg" id="aiSeg">' + Object.keys(AIS).map(k => '<button data-ai="' + k + '">' + AIS[k][0] + "</button>").join("") + "</div>" +
     '<div class="plpk lsel" id="aiBox" style="max-height:52vh">' + all.map(row).join("") + "</div>" +
     '<div class="lsbar"><button class="btn o" id="aiPaste">Dán kết quả</button><button class="btn k" id="aiGo"></button></div>');
-  const upd = () => { bg.querySelectorAll("[data-it]").forEach(b => b.classList.toggle("on", SEL.has(b.dataset.it))); const g = bg.querySelector("#aiGo"); g.textContent = "Gửi " + SEL.size + " câu cho " + a()[0]; g.disabled = !SEL.size; bg.querySelector("#aiWho").textContent = "AI: " + a()[0] + " ▾"; };
+  const upd = () => { bg.querySelectorAll("[data-it]").forEach(b => b.classList.toggle("on", SEL.has(b.dataset.it))); const g = bg.querySelector("#aiGo"); g.textContent = "Gửi " + SEL.size + " câu cho " + a()[0]; g.disabled = !SEL.size; bg.querySelectorAll("[data-ai]").forEach(b => b.classList.toggle("on", b.dataset.ai === (CFG.ai || "claude"))); };
   bg.querySelectorAll("[data-it]").forEach(b => b.onclick = () => { const id = b.dataset.it; SEL.has(id) ? SEL.delete(id) : SEL.add(id); upd(); });
   bg.querySelector("#aiAll").onclick = () => { all.forEach(i => SEL.add(i.id)); upd(); };
   if (bg.querySelector("#aiHere")) bg.querySelector("#aiHere").onclick = () => { SEL.clear(); here.forEach(i => SEL.add(i.id)); upd(); };
   bg.querySelector("#aiNone").onclick = () => { SEL.clear(); upd(); };
-  bg.querySelector("#aiWho").onclick = () => { const ks = Object.keys(AIS); CFG.ai = ks[(ks.indexOf(CFG.ai || "claude") + 1) % ks.length]; saveCfg(); upd(); };
+  bg.querySelectorAll("[data-ai]").forEach(b => b.onclick = () => { CFG.ai = b.dataset.ai; saveCfg(); upd(); });
   bg.querySelector("#aiPaste").onclick = () => { if (!AIW) AIW = { its: all.filter(i => SEL.has(i.id)) }; bg.remove(); aiClip(true); };
   bg.querySelector("#aiGo").onclick = async () => {
     const its = all.filter(i => SEL.has(i.id)), pr = aiPrompt(its), x = a();

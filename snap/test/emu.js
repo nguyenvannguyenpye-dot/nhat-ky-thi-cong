@@ -241,6 +241,10 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const z17a = await ev(`const g=document.getElementById("aiGo"); return {g: g ? g.textContent : "", n: document.querySelectorAll("#aiBox .aiit.on").length}`);
   shot("14-ai-sua-mo-ta");
   check("1.7 Chạm thật ✨ AI sửa mô tả: mở bảng chọn câu, nút Gửi cho Claude", z17a && z17a.n >= 1 && /Gửi \d+ câu cho Claude/.test(z17a.g), z17a);
+  await tapEl("#aiSeg [data-ai=chatgpt]"); await sleep(400);
+  const z171 = await ev(`return {g: document.getElementById("aiGo").textContent, on: document.querySelector("#aiSeg .on").textContent}`);
+  check("1.7.1 Chạm thật nút ChatGPT: chọn ChatGPT, nút gửi đổi theo", z171 && z171.on === "ChatGPT" && /cho ChatGPT/.test(z171.g), z171);
+  await tapEl("#aiSeg [data-ai=claude]"); await sleep(400);
   await tapEl("#aiGo"); await sleep(3500);
   const z17top = TOP();
   sh("adb shell input keyevent 4"); await sleep(1200); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
