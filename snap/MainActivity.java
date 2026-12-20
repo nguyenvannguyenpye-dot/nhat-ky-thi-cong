@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SpeechPlugin.class);
+        registerPlugin(AiPlugin.class);
         super.onCreate(savedInstanceState);
         // Android 15+ vẽ tràn viền: chừa chỗ cho thanh trạng thái, thanh điều hướng và bàn phím
         if (Build.VERSION.SDK_INT < 35) return;

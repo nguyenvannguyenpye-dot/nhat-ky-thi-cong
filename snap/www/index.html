@@ -88,6 +88,9 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .lst .ck{width:24px;height:24px;border-radius:50%;border:2px solid #c3ccd6;display:none;place-items:center;font-size:13px;font-weight:800;color:#fff;flex:none}
 .lsel .lst .ck{display:grid}.lsel .lst.on .ck{background:#d92d20;border-color:#d92d20}.lsel .lst.on{background:#fff4f3}
 .lsbar{display:flex;gap:8px;margin-top:10px}.lsbar .btn{flex:1}
+.lsai{font-size:13.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,#6d4aff,#1d4971);border-radius:10px;padding:7px 12px}
+.airv s{display:block;font-size:12.5px;color:#8a97a6;margin-bottom:2px}.airv b{-webkit-line-clamp:4!important}.lsel .airv.on{background:#f3f0ff}.lsel .airv.on .ck{background:#6d4aff;border-color:#6d4aff}
+.lsel .aiit.on{background:#f3f0ff}.lsel .aiit.on .ck{background:#6d4aff;border-color:#6d4aff}
 /* xem ảnh, xem trước */
 .phv{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}.phv img{max-width:100%;max-height:100%}.phv button{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:24px}
 .pvw{flex:1;position:relative;min-height:0;background:#7b838e}
@@ -390,7 +393,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.6 (20/12/2026)";
+const VER = "1.7 (20/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -735,14 +738,15 @@ function openList(selMode) {
   const its = planItems(PV.pl);
   if (!its.length) { toast("Mặt bằng này chưa có lỗi"); return; }
   const urls = [], SEL = new Set(), sentOk = i => i.sent && (i.updated || i.created) <= i.sent, nSent = its.filter(sentOk).length;
-  const bg = mkSheet('<div class="lsth"><h3>' + esc(PV.pl.name) + " · " + its.length + ' lỗi</h3><button class="lsdel" id="lsDel">Xóa lỗi</button></div>' +
+  const bg = mkSheet('<div class="lsth"><h3>' + esc(PV.pl.name) + " · " + its.length + ' lỗi</h3><button class="lsai" id="lsAi">✨ AI sửa mô tả</button><button class="lsdel" id="lsDel">Xóa lỗi</button></div>' +
     '<div class="lschip" id="lsChip" hidden><button id="lsAll">Chọn tất cả</button>' + (nSent ? '<button id="lsSent">Chọn ' + nSent + " lỗi đã chuyển</button>" : "") + '<button id="lsNone">Bỏ chọn</button></div>' +
     '<div class="plpk" id="lsBox" style="max-height:62vh">' + its.map((i, k) => { const u = URL.createObjectURL(i.photo); urls.push(u); return '<button class="lst' + (i.moTa ? "" : " none") + '" data-it="' + i.id + '"><span class="ck">✓</span><span class="no" style="--c:' + lvC(i) + '">' + (k + 1) + '</span><img src="' + u + '"><div><b>' + esc(i.moTa || "Chưa có mô tả") + "</b><span>" + esc(i.viTri || "") + (sentOk(i) ? '<em class="sent">✓ Đã chuyển</em>' : "") + "</span></div></button>"; }).join("") + "</div>" +
     '<div class="lsbar" id="lsBar" hidden><button class="btn o" id="lsCancel">Thôi</button><button class="btn k" id="lsGo" disabled>Xóa 0 lỗi</button></div>');
   const box = bg.querySelector("#lsBox"), sel = () => box.classList.contains("lsel");
   const upd = () => { bg.querySelectorAll("[data-it]").forEach(b => b.classList.toggle("on", SEL.has(b.dataset.it))); const g = bg.querySelector("#lsGo"); g.textContent = "Xóa " + SEL.size + " lỗi"; g.disabled = !SEL.size; };
-  const mode = on => { box.classList.toggle("lsel", on); bg.querySelector("#lsChip").hidden = !on; bg.querySelector("#lsBar").hidden = !on; bg.querySelector("#lsDel").textContent = on ? "Xong" : "Xóa lỗi"; bg.querySelector("#lsDel").classList.toggle("on", on); if (!on) SEL.clear(); upd(); };
+  const mode = on => { bg.querySelector("#lsAi").hidden = on; box.classList.toggle("lsel", on); bg.querySelector("#lsChip").hidden = !on; bg.querySelector("#lsBar").hidden = !on; bg.querySelector("#lsDel").textContent = on ? "Xong" : "Xóa lỗi"; bg.querySelector("#lsDel").classList.toggle("on", on); if (!on) SEL.clear(); upd(); };
   bg.querySelector("#lsDel").onclick = () => mode(!sel());
+  bg.querySelector("#lsAi").onclick = () => { bg.remove(); openAiFix(); };
   bg.querySelector("#lsCancel").onclick = () => mode(false);
   bg.querySelector("#lsAll").onclick = () => { its.forEach(i => SEL.add(i.id)); upd(); };
   bg.querySelector("#lsNone").onclick = () => { SEL.clear(); upd(); };
@@ -1103,6 +1107,98 @@ function exportPlan(pl) {
     } catch (e) { console.error(e); toast("Xuất lỗi: " + (e && e.message || e), 6000); }
   };
 }
+// ---------- AI sửa mô tả hàng loạt (1.7): chép lời nhắc → mở Claude/Gemini/ChatGPT → sao chép câu trả lời → quay lại app tự đọc, xem từng câu cũ/mới rồi áp dụng ----------
+const Ai = P("Ai");
+const AIS = { claude: ["Claude", "com.anthropic.claude", "https://claude.ai/new"], gemini: ["Gemini", "com.google.android.apps.bard", "https://gemini.google.com/app"], chatgpt: ["ChatGPT", "com.openai.chatgpt", "https://chatgpt.com/"] };
+const AI_HEAD = "Bạn là kỹ sư tư vấn giám sát thi công xây dựng tại Việt Nam. Sửa câu mô tả lỗi";
+let AIW = null; // đang chờ kết quả: { its: [...] }
+async function clipRead() { if (Ai) return (await Ai.readClip()).value || ""; return navigator.clipboard.readText(); }
+async function clipWrite(t) { if (Ai) return Ai.writeClip({ text: t }); return navigator.clipboard.writeText(t); }
+function aiPrompt(its) {
+  return AI_HEAD + ` hiện trường dưới đây. CHỈ trả lời bằng MỘT khối mã JSON theo mẫu ở cuối (không tạo file, không tạo bảng, không dùng công cụ, không giải thích).
+
+Câu do kỹ sư nhập nhanh, nhiều câu nói bằng giọng nên sai chính tả hoặc nghe nhầm thành chữ gần âm. Với TỪNG câu:
+1. Sửa chính tả và từ nghe nhầm theo ngữ cảnh công trường (VD "giầm" → "dầm", "chục B" → "trục B", "chát tường" → "trát tường", "nức" → "nứt", "da bảo vệ" → "lớp bê tông bảo vệ", "ko" → "không").
+2. Viết lại thành MỘT câu mượt, ngắn gọn, đúng thuật ngữ chuyên ngành xây dựng, viết hoa chữ đầu, có dấu chấm cuối câu.
+3. GIỮ NGUYÊN ý, số liệu, kích thước, đơn vị, ký hiệu trục, tên cấu kiện, tên phòng. KHÔNG thêm lỗi, nguyên nhân, cách xử lý hay chi tiết mà câu gốc không có. Không ghi tiêu chuẩn.
+4. Câu đã đúng và gọn thì giữ nguyên.
+5. "doi": ghi rất ngắn đã sửa gì (VD "sửa chính tả", "viết lại cho rõ", "giữ nguyên").
+
+DANH SÁCH (mã | vị trí | mô tả):
+${its.map((i, k) => "L" + (k + 1) + " | " + (i.viTri || "-") + " | " + i.moTa.replace(/\s+/g, " ")).join("\n")}
+
+TRẢ VỀ ĐÚNG MẪU, đủ ${its.length} dòng, giữ nguyên mã:
+{"chuploi":1,"sua":[{"ma":"L1","mo_ta":"","doi":""}]}`;
+}
+function aiFind(t) {
+  t = String(t || ""); if (t.includes(AI_HEAD)) return null;
+  const m = t.match(/\{[\s\S]*"sua"[\s\S]*\]\s*\}/); if (!m) return null;
+  let x = m[0];
+  for (let k = 0; k < 3; k++) { try { const o = JSON.parse(x); if (o && Array.isArray(o.sua)) return o.sua; } catch (e) {} x = x.replace(/[“”„]/g, '"').replace(/,\s*([}\]])/g, "$1").replace(/\u00a0/g, " "); }
+  return null;
+}
+function openAiFix() {
+  const all = ITEMS.filter(i => i.moTa), here = PV && PV.pl ? planItems(PV.pl).filter(i => i.moTa) : [];
+  if (!all.length) { toast("Chưa có lỗi nào có mô tả để sửa"); return; }
+  const SEL = new Set((here.length ? here : all).map(i => i.id)), a = () => AIS[CFG.ai || "claude"];
+  const row = (i, k) => '<button class="lst aiit" data-it="' + i.id + '"><span class="ck">✓</span><span class="no" style="--c:' + lvC(i) + '">' + noOf(i) + "</span><div><b>" + esc(i.moTa) + "</b><span>" + esc(i.viTri || "") + "</span></div></button>";
+  const bg = mkSheet('<div class="lsth"><h3>✨ AI sửa mô tả</h3></div><div class="sub">AI sửa chính tả, từ nghe nhầm khi nói và viết lại câu gọn, đúng thuật ngữ xây dựng. Anh xem từng câu rồi mới áp dụng.</div>' +
+    '<div class="lschip"><button id="aiAll">Chọn tất cả (' + all.length + ")</button>" + (here.length && here.length < all.length ? '<button id="aiHere">Chỉ ' + esc(PV.pl.name) + " (" + here.length + ")</button>" : "") + '<button id="aiNone">Bỏ chọn</button><button id="aiWho"></button></div>' +
+    '<div class="plpk lsel" id="aiBox" style="max-height:52vh">' + all.map(row).join("") + "</div>" +
+    '<div class="lsbar"><button class="btn o" id="aiPaste">Dán kết quả</button><button class="btn k" id="aiGo"></button></div>');
+  const upd = () => { bg.querySelectorAll("[data-it]").forEach(b => b.classList.toggle("on", SEL.has(b.dataset.it))); const g = bg.querySelector("#aiGo"); g.textContent = "Gửi " + SEL.size + " câu cho " + a()[0]; g.disabled = !SEL.size; bg.querySelector("#aiWho").textContent = "AI: " + a()[0] + " ▾"; };
+  bg.querySelectorAll("[data-it]").forEach(b => b.onclick = () => { const id = b.dataset.it; SEL.has(id) ? SEL.delete(id) : SEL.add(id); upd(); });
+  bg.querySelector("#aiAll").onclick = () => { all.forEach(i => SEL.add(i.id)); upd(); };
+  if (bg.querySelector("#aiHere")) bg.querySelector("#aiHere").onclick = () => { SEL.clear(); here.forEach(i => SEL.add(i.id)); upd(); };
+  bg.querySelector("#aiNone").onclick = () => { SEL.clear(); upd(); };
+  bg.querySelector("#aiWho").onclick = () => { const ks = Object.keys(AIS); CFG.ai = ks[(ks.indexOf(CFG.ai || "claude") + 1) % ks.length]; saveCfg(); upd(); };
+  bg.querySelector("#aiPaste").onclick = () => { if (!AIW) AIW = { its: all.filter(i => SEL.has(i.id)) }; bg.remove(); aiClip(true); };
+  bg.querySelector("#aiGo").onclick = async () => {
+    const its = all.filter(i => SEL.has(i.id)), pr = aiPrompt(its), x = a();
+    AIW = { its, t: Date.now() }; bg.remove();
+    try { await clipWrite(pr); } catch (e) {}
+    if (Ai) {
+      const r = await Ai.openApp({ package: x[1], text: pr, url: x[2] });
+      if (r && r.result === "opened") toast("Lời nhắc đã chép sẵn: dán vào " + x[0] + " rồi gửi. Xong bấm Sao chép câu trả lời và quay lại app.", 5000);
+      else if (r && r.result === "missing") toast("Không mở được " + x[0] + ". Lời nhắc đã chép, dán vào AI bất kỳ.", 5000);
+      else toast("Gửi xong, bấm Sao chép câu trả lời rồi quay lại app", 4500);
+    } else toast("Đã chép lời nhắc. Dán vào " + x[0] + ", sao chép câu trả lời rồi bấm Dán kết quả.", 5000);
+  };
+  upd(); return bg;
+}
+async function aiClip(manual) {
+  if (!AIW) return false;
+  let t = ""; try { t = await clipRead(); } catch (e) {}
+  const s = aiFind(t);
+  if (s) { aiReview(s); return true; }
+  if (manual) aiPasteBox(t && t.includes(AI_HEAD) ? "Bộ nhớ tạm đang là lời nhắc, chưa phải câu trả lời của AI. Sao chép câu trả lời rồi dán vào ô dưới." : "");
+  return false;
+}
+function aiPasteBox(msg) {
+  const bg = mkSheet('<h3>Dán kết quả AI</h3><div class="sub">' + esc(msg || "Giữ lâu vào ô dưới → Dán, rồi bấm Xem kết quả.") + '</div><textarea class="inp" id="aiTa" style="min-height:120px;width:100%" placeholder="Dán câu trả lời của AI vào đây"></textarea><button class="btn p" id="aiTaGo" style="width:100%;margin-top:10px">Xem kết quả</button>');
+  bg.querySelector("#aiTaGo").onclick = () => { const s = aiFind(bg.querySelector("#aiTa").value); if (!s) { toast("Không thấy kết quả JSON của AI trong nội dung dán"); return; } bg.remove(); aiReview(s); };
+}
+function aiReview(sua) {
+  const its = AIW.its, ch = [];
+  sua.forEach(r => { const k = +String(r.ma || "").replace(/\D/g, "") - 1, it = its[k], m = String(r.mo_ta || "").trim(); if (it && m && m !== it.moTa && ITEMS.includes(it)) ch.push({ it, m, d: String(r.doi || "") }); });
+  AIW = null;
+  if (!ch.length) { toast("AI không đề xuất sửa câu nào", 3500); return; }
+  const ON = new Set(ch.map((c, k) => k));
+  const bg = mkSheet('<div class="lsth"><h3>AI đề xuất sửa ' + ch.length + ' câu</h3></div><div class="sub">Chạm để bỏ câu không muốn đổi. Gạch ngang là câu cũ.</div><div class="plpk lsel" id="aiRv" style="max-height:58vh">' +
+    ch.map((c, k) => '<button class="lst airv on" data-k="' + k + '"><span class="ck">✓</span><span class="no" style="--c:' + lvC(c.it) + '">' + noOf(c.it) + '</span><div><s>' + esc(c.it.moTa) + "</s><b>" + esc(c.m) + "</b>" + (c.d ? "<span>" + esc(c.d) + "</span>" : "") + "</div></button>").join("") + "</div>" +
+    '<div class="lsbar"><button class="btn o" id="aiNo">Bỏ qua</button><button class="btn k" id="aiOk"></button></div>');
+  const upd = () => { bg.querySelectorAll("[data-k]").forEach(b => b.classList.toggle("on", ON.has(+b.dataset.k))); const o = bg.querySelector("#aiOk"); o.textContent = "Áp dụng " + ON.size + " câu"; o.disabled = !ON.size; };
+  bg.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = +b.dataset.k; ON.has(k) ? ON.delete(k) : ON.add(k); upd(); });
+  bg.querySelector("#aiNo").onclick = () => bg.remove();
+  bg.querySelector("#aiOk").onclick = async () => { let n = 0; for (const [k, c] of ch.entries()) if (ON.has(k)) { c.it.moTa = c.m; c.it.updated = Date.now(); await putItem(c.it); n++; } bg.remove(); if (PV && PV.pl) { renderTop(); drawPins(); } toast("Đã sửa " + n + " câu mô tả"); };
+  upd();
+}
+async function aiReturn() {
+  if (!AIW || document.visibilityState !== "visible" || Date.now() - (AIW.t || 0) < 1500) return;
+  await new Promise(r => setTimeout(r, 450)); if (!document.hasFocus()) return;
+  await aiClip(false);
+}
+document.addEventListener("visibilitychange", aiReturn); window.addEventListener("focus", aiReturn);
 // ---------- chuyển lỗi sang app Defect list ----------
 // File .json dạng từng dòng: dòng đầu là thông tin, sau đó file bản vẽ, mặt bằng, từng lỗi (ảnh base64), dòng cuối "end".
 const unsent = () => ITEMS.filter(i => !i.sent || (i.updated || i.created) > i.sent);
