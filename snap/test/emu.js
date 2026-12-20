@@ -236,6 +236,23 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   await tapEl("#lsCancel"); await sleep(300); sh("adb shell input keyevent 4"); await sleep(600);
   const z16b = await ev(`const its=[[300,300],[304,302],[298,306],[306,297],[302,309]].map((p,k)=>({px:p[0],py:p[1],no:k+1})); const G={gw:700,gh:500,occ:new Uint8Array(350000)}; spreadPins(its,8,842,595,G,842/700); let mn=1e9; for(let i=0;i<its.length;i++) for(let j=i+1;j<its.length;j++) mn=Math.min(mn,Math.hypot(its[i].lx-its[j].lx,its[i].ly-its[j].ly)); return {mn:+mn.toFixed(1), moved: its.filter(p=>p.moved).length, n: CL.ITEMS.length}`);
   check("1.6 Ghim sát nhau trong PDF được tách ra (cách nhau ≥ 2 lần bán kính), dữ liệu còn nguyên", z16b && z16b.mn >= 16 && z16b.moved >= 4 && z16b.n === 4, z16b);
+  // 1.7: AI sửa mô tả hàng loạt — chạm thật nút, gửi (máy giả lập không có Claude: mở bản web), đọc kết quả từ bộ nhớ tạm native, áp dụng
+  await tapEl("#plList"); await sleep(700); await tapEl("#lsAi"); await sleep(600);
+  const z17a = await ev(`const g=document.getElementById("aiGo"); return {g: g ? g.textContent : "", n: document.querySelectorAll("#aiBox .aiit.on").length}`);
+  shot("14-ai-sua-mo-ta");
+  check("1.7 Chạm thật ✨ AI sửa mô tả: mở bảng chọn câu, nút Gửi cho Claude", z17a && z17a.n >= 1 && /Gửi \d+ câu cho Claude/.test(z17a.g), z17a);
+  await tapEl("#aiGo"); await sleep(3500);
+  const z17top = TOP();
+  sh("adb shell input keyevent 4"); await sleep(1200); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
+  await connect(); await sleep(800);
+  const z17p = await ev(`const a=Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai"); const r=await a.readClip(); return {aiw: !!AIW, n: AIW ? AIW.its.length : 0, clip: (r.value||"").slice(0,60)}`);
+  check("1.7 Gửi: chép lời nhắc vào bộ nhớ tạm, mở Claude (bản web khi máy chưa cài app)", z17p && z17p.aiw && /kỹ sư tư vấn giám sát/.test(z17p.clip) && !/chuploi/.test(z17top), { top: z17top, z17p });
+  const z17r = await ev(`const a=Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai"); const s=AIW.its.map((i,k)=>({ma:"L"+(k+1), mo_ta:"Câu đã sửa số "+(k+1)+".", doi:"thử"})); await a.writeClip({text:"Đây là kết quả:\\n\`\`\`json\\n"+JSON.stringify({chuploi:1,sua:s})+"\\n\`\`\`"}); const ok=await aiClip(false); await new Promise(r=>setTimeout(r,500)); return {ok, n: document.querySelectorAll(".airv.on").length, b: (document.getElementById("aiOk")||{}).textContent}`);
+  shot("15-ai-xem-cau-moi");
+  check("1.7 Quay lại app: đọc kết quả AI từ bộ nhớ tạm, hiện câu cũ/mới", z17r && z17r.ok && z17r.n >= 1 && /Áp dụng \d+ câu/.test(z17r.b || ""), z17r);
+  await tapEl("#aiOk"); await sleep(900);
+  const z17d = await ev(`return {n: CL.ITEMS.filter(i=>/^Câu đã sửa số/.test(i.moTa)).length, all: CL.ITEMS.length}`);
+  check("1.7 Chạm thật Áp dụng: các câu mô tả được thay, không mất lỗi", z17d && z17d.n === z17r.n && z17d.all === 4, z17d);
   // 10. Dữ liệu còn sau khi tắt mở app
   sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
   sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }
