@@ -250,6 +250,7 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const z17r = await ev(`const a=Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai"); const s=AIW.its.map((i,k)=>({ma:"L"+(k+1), mo_ta:"Câu đã sửa số "+(k+1)+".", doi:"thử"})); await a.writeClip({text:"Đây là kết quả:\\n\`\`\`json\\n"+JSON.stringify({chuploi:1,sua:s})+"\\n\`\`\`"}); const ok=await aiClip(false); await new Promise(r=>setTimeout(r,500)); return {ok, n: document.querySelectorAll(".airv.on").length, b: (document.getElementById("aiOk")||{}).textContent}`);
   shot("15-ai-xem-cau-moi");
   check("1.7 Quay lại app: đọc kết quả AI từ bộ nhớ tạm, hiện câu cũ/mới", z17r && z17r.ok && z17r.n >= 1 && /Áp dụng \d+ câu/.test(z17r.b || ""), z17r);
+  await sleep(6000); // chờ ô xem trước bộ nhớ tạm của Android (góc dưới) tự ẩn, nếu không nó che nút Áp dụng
   await tapEl("#aiOk"); await sleep(900);
   const z17d = await ev(`return {n: CL.ITEMS.filter(i=>/^Câu đã sửa số/.test(i.moTa)).length, all: CL.ITEMS.length}`);
   check("1.7 Chạm thật Áp dụng: các câu mô tả được thay, không mất lỗi", z17d && z17d.n === z17r.n && z17d.all === 4, z17d);
