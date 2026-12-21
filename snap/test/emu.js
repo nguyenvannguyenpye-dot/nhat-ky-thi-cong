@@ -258,6 +258,18 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   await tapEl("#aiOk"); await sleep(900);
   const z17d = await ev(`return {n: CL.ITEMS.filter(i=>/^Câu đã sửa số/.test(i.moTa)).length, all: CL.ITEMS.length}`);
   check("1.7 Chạm thật Áp dụng: các câu mô tả được thay, không mất lỗi", z17d && z17d.n === z17r.n && z17d.all === 4, z17d);
+  // 1.8: nút Xuất chỉ biểu tượng, chọn mức độ khi xuất
+  const z18i = await ev(`const b=document.getElementById("plEx"); return {t: b.textContent.trim(), w: b.offsetWidth}`);
+  check("1.8 Nút Xuất file chỉ còn biểu tượng", z18i && z18i.t === "" && z18i.w > 30 && z18i.w < 60, z18i);
+  await ev(`CL.ITEMS.forEach((i,k)=>{ i.mucDo=["cao","tb","thap","cao"][k%4]; }); return 1`);
+  await tapEl("#plEx"); await sleep(700);
+  await tapEl(".exlv [data-lv=tb]"); await sleep(300); await tapEl(".exlv [data-lv=thap]"); await sleep(400);
+  shot("16-xuat-chi-muc-cao");
+  const z18 = await ev(`const pl=PV.pl, n=planItems(pl).filter(i=>(i.mucDo||"tb")==="cao").length; return {n, g: document.getElementById("exGo").textContent, on: [...document.querySelectorAll(".exlv button.on")].map(b=>b.dataset.lv).join(",")}`);
+  check("1.8 Chạm thật tắt TB và Thấp: chỉ còn Cao, nút xuất đếm đúng số lỗi Cao", z18 && z18.on === "cao" && z18.g.includes("(" + z18.n + " lỗi)"), z18);
+  const z18p = await ev(`const r=await buildPlanPdf(PV.pl,false,()=>{},{cao:true,tb:false,thap:false}); return {ok: r.blob.size>1000}`);
+  check("1.8 Dựng PDF chỉ với mức độ Cao không lỗi", z18p && z18p.ok, z18p);
+  await ev(`X.lv={cao:true,tb:true,thap:true}; document.querySelectorAll(".sheetbg").forEach(e=>e.remove()); return 1`); await sleep(300);
   // 10. Dữ liệu còn sau khi tắt mở app
   sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
   sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }
