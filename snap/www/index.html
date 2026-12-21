@@ -395,7 +395,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.8 (21/12/2026)";
+const VER = "1.8.1 (21/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -912,8 +912,9 @@ function integral(G) {
   return (x, y, w, h) => S[(y + h) * (gw + 1) + x + w] - S[y * (gw + 1) + x + w] - S[(y + h) * (gw + 1) + x] + S[y * (gw + 1) + x];
 }
 // bố cục bảng ở cỡ chữ fs (pt), cột mô tả rộng dW
+let PDF_LV = true; // 1.8.1: hiện cột Mức độ trong bảng và nhãn mức độ ở phụ lục ảnh
 function tableLayout(doc, rows, fs, dW, hasLoc, title) {
-  const noW = fs * 2.6, vW = fs * 3.6, lW = hasLoc ? fs * 13 : 0, px = fs * 0.35, lh = fs * 1.18;
+  const noW = fs * 2.6, vW = PDF_LV ? fs * 3.6 : 0, lW = hasLoc ? fs * 13 : 0, px = fs * 0.35, lh = fs * 1.18;
   doc.setFont("LS", "normal"); doc.setFontSize(fs);
   const rs = rows.map(r => { const d = doc.splitTextToSize(NFC(r.moTa || "(chưa có mô tả)"), dW - 2 * px), l = hasLoc ? doc.splitTextToSize(NFC(r.viTri || ""), lW - 2 * px) : [];
     return { no: r.no, d, l, h: Math.max(d.length, l.length, 1) * lh + fs * 0.45, it: r }; });
@@ -931,20 +932,20 @@ function drawTable(doc, T, x, y) {
   let cy = y + T.th;
   doc.setFillColor(222, 229, 236); doc.rect(x, cy, w, T.hh, "F");
   doc.setFontSize(fs); doc.setTextColor(...navy);
-  const hb = cy + T.hh * 0.68; doc.text("STT", x + noW / 2, hb, { align: "center" }); doc.text(NFC("Mức độ"), x + noW + vW / 2, hb, { align: "center" }); if (lW) doc.text(NFC("Vị trí"), x + noW + vW + lW / 2, hb, { align: "center" }); doc.text(NFC("Mô tả lỗi"), x + noW + vW + lW + dW / 2, hb, { align: "center" });
+  const hb = cy + T.hh * 0.68; doc.text("STT", x + noW / 2, hb, { align: "center" }); if (vW) doc.text(NFC("Mức độ"), x + noW + vW / 2, hb, { align: "center" }); if (lW) doc.text(NFC("Vị trí"), x + noW + vW + lW / 2, hb, { align: "center" }); doc.text(NFC("Mô tả lỗi"), x + noW + vW + lW + dW / 2, hb, { align: "center" });
   doc.setDrawColor(...line); doc.line(x, cy, x + w, cy); cy += T.hh;
   T.rs.forEach(r => {
     doc.line(x, cy, x + w, cy);
     const b = cy + fs * 0.22 + T.lh * 0.8;
     const lv = LV[r.it.mucDo] || LV.tb, cc = hexRgb(lv[1]);
     doc.setFillColor(...cc); doc.circle(x + noW / 2, b - fs * 0.33, fs * 0.62, "F"); doc.setFont("LS", "bold"); doc.setFontSize(fs * (r.no > 9 ? 0.72 : 0.85)); doc.setTextColor(255, 255, 255); doc.text(String(r.no), x + noW / 2, b - fs * 0.05, { align: "center" }); doc.setFontSize(fs);
-    doc.setTextColor(...cc); doc.text(NFC(lv[0]), x + noW + vW / 2, b, { align: "center" });
+    if (vW) { doc.setTextColor(...cc); doc.text(NFC(lv[0]), x + noW + vW / 2, b, { align: "center" }); }
     doc.setFont("LS", "normal"); doc.setTextColor(r.it.moTa ? 20 : 150, r.it.moTa ? 30 : 110, r.it.moTa ? 45 : 0);
     r.d.forEach((s, i) => doc.text(s, x + noW + vW + lW + px, b + i * T.lh));
     doc.setTextColor(60, 75, 92); r.l.forEach((s, i) => doc.text(s, x + noW + vW + px, b + i * T.lh));
     cy += r.h;
   });
-  doc.setDrawColor(...line); doc.line(x + noW, y + T.th, x + noW, y + T.h); doc.line(x + noW + vW, y + T.th, x + noW + vW, y + T.h); if (lW) doc.line(x + noW + vW + lW, y + T.th, x + noW + vW + lW, y + T.h);
+  doc.setDrawColor(...line); doc.line(x + noW, y + T.th, x + noW, y + T.h); if (vW) doc.line(x + noW + vW, y + T.th, x + noW + vW, y + T.h); if (lW) doc.line(x + noW + vW + lW, y + T.th, x + noW + vW + lW, y + T.h);
   doc.setDrawColor(...navy); doc.rect(x, y, w, T.h, "S");
 }
 // dàn ghim cho khỏi đè nhau: ghim nào chạm ghim khác thì dời số ra vòng quanh (ưu tiên chỗ trống trên bản vẽ), giữ chấm ở đúng chỗ lỗi
@@ -977,8 +978,8 @@ function spreadPins(its, pr, W, H, G, cell) {
   }
   return its;
 }
-async function buildPlanPdf(pl, withPhotos, prog, lvs) {
-  prog = prog || (() => {});
+async function buildPlanPdf(pl, withPhotos, prog, lvs, showLv) {
+  prog = prog || (() => {}); PDF_LV = showLv !== false;
   const F = await loadFonts(), L = await pdfLib();
   const src = await L.getDocument({ data: await pl.blob.arrayBuffer() }).promise, pg = await src.getPage(pl.page || 1);
   const rot = ((pg.rotate || 0) + (pl.rot || 0)) % 360, v1 = pg.getViewport({ scale: 1, rotation: rot }), W = v1.width, H = v1.height, M = Math.max(W, H);
@@ -1058,8 +1059,8 @@ async function buildPlanPdf(pl, withPhotos, prog, lvs) {
         // thanh tiêu đề lỗi
         doc.setFillColor(...NV); doc.rect(cx, cy, CW, BAR, "F");
         doc.setFont("LS", "bold"); doc.setFontSize(10.5); doc.setTextColor(255, 255, 255); doc.text(NFC("LỖI SỐ " + p.no), cx + 8, cy + 15);
-        const lt = NFC("Mức độ: " + lv[0]); doc.setFontSize(8.5); const lw = doc.getTextWidth(lt) + 14;
-        doc.setFillColor(...hexRgb(lv[1])); doc.roundedRect(cx + CW - lw - 5, cy + 4, lw, BAR - 8, 3, 3, "F"); doc.text(lt, cx + CW - lw / 2 - 5, cy + 14.2, { align: "center" });
+        if (PDF_LV) { const lt = NFC("Mức độ: " + lv[0]); doc.setFontSize(8.5); const lw = doc.getTextWidth(lt) + 14;
+        doc.setFillColor(...hexRgb(lv[1])); doc.roundedRect(cx + CW - lw - 5, cy + 4, lw, BAR - 8, 3, 3, "F"); doc.text(lt, cx + CW - lw / 2 - 5, cy + 14.2, { align: "center" }); }
         // khung ảnh
         const py = cy + BAR; doc.setFillColor(...LB); doc.rect(cx, py, CW, PH, "F");
         let bmp = null; try { bmp = await createImageBitmap(p.photo); } catch (e) {}
@@ -1090,18 +1091,20 @@ async function buildPlanPdf(pl, withPhotos, prog, lvs) {
   }
   return { blob: doc.output("blob"), place, fs: best.T.fs, n: its.length, W: PW, H };
 }
-let X = { photos: true, last: null, lv: { cao: true, tb: true, thap: true } };
+let X = { photos: true, last: null, lv: { cao: true, tb: true, thap: true }, col: true };
 function exportPlan(pl) {
   const all = planItems(pl), cnt = k => all.filter(i => (i.mucDo || "tb") === k).length;
   Object.keys(LV).forEach(k => { if (!cnt(k)) X.lv[k] = true; });
   const pick = () => all.filter(i => X.lv[i.mucDo || "tb"]);
   const bg = mkSheet("<h3>Xuất " + esc(pl.name) + '</h3><div class="sub" id="exSub"></div>' +
     '<div class="exlv"><span>Mức độ lỗi đưa vào biên bản</span><div>' + Object.keys(LV).map(k => '<button data-lv="' + k + '"' + (cnt(k) ? "" : " disabled") + ' style="--c:' + LV[k][1] + '"><i></i>' + LV[k][0] + " <b>" + cnt(k) + "</b></button>").join("") + '</div></div>' +
+    '<div class="opt"><span>Hiện cột Mức độ<small>Tắt thì bảng lỗi và phụ lục ảnh không ghi Cao/TB/Thấp</small></span><button class="tg' + (X.col ? " on" : "") + '" id="exCol"></button></div>' +
     '<div class="opt"><span>Kèm trang ảnh lỗi<small>4 ảnh mỗi trang A4, đánh số trùng với mặt bằng</small></span><button class="tg' + (X.photos ? " on" : "") + '" id="exPh"></button></div>' +
     '<button class="btn p" id="exGo" style="width:100%;margin-top:12px">Xuất PDF</button>' +
     '<button class="dlx" id="exDL"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><span><b>Chuyển sang Defect list</b><small>' + dlSub() + '</small></span></button>');
   $("exDL").onclick = () => { bg.remove(); sendDefect(); };
   $("exPh").onclick = () => { X.photos = !X.photos; $("exPh").classList.toggle("on", X.photos); };
+  $("exCol").onclick = () => { X.col = !X.col; $("exCol").classList.toggle("on", X.col); };
   const upd = () => {
     const its = pick(), nd = its.filter(i => !i.moTa).length;
     bg.querySelectorAll(".exlv [data-lv]").forEach(b => b.classList.toggle("on", !!X.lv[b.dataset.lv] && !b.disabled));
@@ -1114,7 +1117,7 @@ function exportPlan(pl) {
     if (!pick().length) return;
     bg.remove(); const t0 = Date.now();
     try {
-      const r = await buildPlanPdf(pl, X.photos, s => toast(s, 20000), X.lv);
+      const r = await buildPlanPdf(pl, X.photos, s => toast(s, 20000), X.lv, X.col);
       const f = { name: "Mat-bang-loi_" + slug(pl.name) + "_" + today().replace(/\//g, "-") + ".pdf", blob: r.blob, info: r };
       X.last = f; toast("Đã xuất xong (" + ((Date.now() - t0) / 1000).toFixed(1) + " giây)", 1500);
       await openPreview(f);
