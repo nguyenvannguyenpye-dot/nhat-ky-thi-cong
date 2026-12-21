@@ -269,6 +269,10 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("1.8 Chạm thật tắt TB và Thấp: chỉ còn Cao, nút xuất đếm đúng số lỗi Cao", z18 && z18.on === "cao" && z18.g.includes("(" + z18.n + " lỗi)"), z18);
   const z18p = await ev(`const r=await buildPlanPdf(PV.pl,false,()=>{},{cao:true,tb:false,thap:false}); return {ok: r.blob.size>1000}`);
   check("1.8 Dựng PDF chỉ với mức độ Cao không lỗi", z18p && z18p.ok, z18p);
+  await tapEl("#exCol"); await sleep(400);
+  const z181 = await ev(`const on=document.getElementById("exCol").classList.contains("on"); const r=await buildPlanPdf(PV.pl,true,()=>{},X.lv,X.col); return {on, col: X.col, ok: r.blob.size>1000}`);
+  check("1.8.1 Chạm thật tắt Hiện cột Mức độ: PDF dựng được không có cột này", z181 && !z181.on && z181.col === false && z181.ok, z181);
+  await ev(`X.col=true; return 1`);
   await ev(`X.lv={cao:true,tb:true,thap:true}; document.querySelectorAll(".sheetbg").forEach(e=>e.remove()); return 1`); await sleep(300);
   // 10. Dữ liệu còn sau khi tắt mở app
   sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
