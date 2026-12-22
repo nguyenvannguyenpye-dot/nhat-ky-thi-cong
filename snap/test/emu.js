@@ -279,8 +279,9 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("1.8.1 Chạm thật tắt Hiện cột Mức độ: PDF dựng được không có cột này", z181 && !z181.on && z181.col === false && z181.ok, z181);
   await ev(`X.col=true; return 1`);
   // 1.10: nút Tìm lỗi trên đầu trang
-  await tapEl("#plFind"); await sleep(600);
-  const z110 = await ev(`return document.querySelectorAll("#fdL [data-it]").length`);
+  await sleep(800); let z110 = 0, z110t = [];
+  for (let k = 0; k < 3 && !z110; k++) { z110t.push(await tapEl("#plFind")); await sleep(900); z110 = await ev(`return document.querySelectorAll("#fdL [data-it]").length`); }
+  if (!z110) console.log("plFind tap: " + JSON.stringify({ z110t, st: await ev(`const r=document.getElementById("plFind").getBoundingClientRect(); const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return {r:[r.left,r.top,r.width,r.height], hit: e && (e.id || e.className || e.tagName), sheets: document.querySelectorAll(".sheetbg").length, hid: document.getElementById("plFind").hidden}`) }));
   check("1.10 Chạm thật nút Tìm: liệt kê các lỗi", z110 >= 4, z110);
   await tapEl("#fdL [data-it]"); await sleep(1200);
   const z110b = await ev(`return {card: !document.getElementById("plCard").hidden, act: !!document.querySelector("#plCard .pcact"), lv: !!document.querySelector("#plCard [data-lv]")}`);
