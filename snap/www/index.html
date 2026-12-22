@@ -432,7 +432,7 @@ function mkSheet(html) {
 }
 function confirmBox(title, sub, ok, cls) {
   return new Promise(res => {
-    const bg = mkSheet("<h3>" + esc(title) + '</h3><div class="sub">' + esc(sub || "") + '</div><div class="plb"><button class="btn o" data-a="0">' + (cls ? "Để sau" : "Thôi") + '</button><button class="btn ' + (cls || "k") + '" data-a="1">' + esc(ok) + "</button></div>");
+    const bg = mkSheet("<h3>" + esc(title) + '</h3><div class="sub">' + esc(sub || "") + '</div><div class="plb"><button class="btn o" data-a="0" id="cfNo">' + (cls ? "Để sau" : "Thôi") + '</button><button class="btn ' + (cls || "k") + '" data-a="1" id="cfOk">' + esc(ok) + "</button></div>");
     bg.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { bg.remove(); res(b.dataset.a === "1"); });
     bg.addEventListener("click", e => { if (e.target === bg) res(false); });
   });

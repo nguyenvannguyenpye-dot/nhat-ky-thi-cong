@@ -250,7 +250,7 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   await tapEl("#aiGo"); await sleep(1200);
   const z19ask = await ev(`const h=[...document.querySelectorAll(".sheet h3")].map(x=>x.textContent).join("|"); return h`);
   check("1.9 Gửi AI lần đầu: hỏi bật bong bóng quay lại nhanh", /bong bóng/i.test(z19ask || ""), z19ask);
-  await tapEl(".plb .o"); await sleep(3500);
+  await tapEl("#cfNo"); await sleep(3500);
   const z17top = TOP();
   sh("adb shell input keyevent 4"); await sleep(1200); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
   await connect(); await sleep(800);
