@@ -287,6 +287,11 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const z110b = await ev(`return {card: !document.getElementById("plCard").hidden, act: !!document.querySelector("#plCard .pcact"), lv: !!document.querySelector("#plCard [data-lv]")}`);
   shot("19-tim-loi-the-loi");
   check("1.10 Chạm kết quả: mở thẻ lỗi có hàng nút mới, không còn dòng Mức độ", z110b && z110b.card && z110b.act && !z110b.lv, z110b);
+  const sat = await ev(`(async()=>{ const h=document.querySelector("#sPlan .snh").getBoundingClientRect(); const v=getComputedStyle(document.documentElement).getPropertyValue("--sat"); return JSON.stringify({top:h.top, sat:v, pad:getComputedStyle(document.querySelector("#sPlan .snh")).paddingTop}); })()`);
+  console.log("1.10.1 thanh trạng thái: " + sat);
+  { let o={}; try{o=JSON.parse(sat)}catch(e){}
+    check("1.10.1 Đầu trang xanh tràn lên thanh trạng thái (top 0, chừa --sat)", o.top===0 && parseFloat(o.sat)>0, sat); }
+  shot("1101-thanh-trang-thai");
   await tapEl("#pcX"); await sleep(400);
   // 1.9: gộp lỗi từ máy khác qua bảng chia sẻ Android (file .json của Chụp lỗi nhanh)
   const z19u = await ev(`const its=planItems(PV.pl); const t=await (await buildTransfer(its)).text(); const L=t.trim().split("\\n").map(x=>JSON.parse(x)); let k=0;

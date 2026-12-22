@@ -112,4 +112,11 @@ public class AiPlugin extends Plugin {
         r.put("path", p != null ? p : "");
         call.resolve(r);
     }
+
+    @PluginMethod
+    public void insets(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("top", MainActivity.satDp);
+        call.resolve(r);
+    }
 }

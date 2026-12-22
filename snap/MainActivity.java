@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    static volatile int satDp = 0;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SpeechPlugin.class);
@@ -19,6 +20,11 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         takeShared(getIntent());
         // Android 15+ vẽ tràn viền: chừa chỗ cho thanh trạng thái, thanh điều hướng và bàn phím
+        // thanh trạng thái màu navy như đầu trang, chữ giờ/pin màu trắng
+        try {
+            getWindow().setStatusBarColor(0xFF07214A);
+            new androidx.core.view.WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
+        } catch (Exception ignored) {}
         if (Build.VERSION.SDK_INT < 35) return;
         View webView = getBridge().getWebView();
         ViewCompat.setOnApplyWindowInsetsListener(webView, (v, insets) -> {
@@ -27,7 +33,10 @@ public class MainActivity extends BridgeActivity {
             ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
             m.leftMargin = bars.left;
             m.rightMargin = bars.right;
-            m.topMargin = bars.top;
+            m.topMargin = 0; // Android 15+: web vẽ tràn lên dưới thanh trạng thái, trang tự chừa chỗ bằng --sat
+            float d = getResources().getDisplayMetrics().density;
+            satDp = Math.round(bars.top / d);
+            try { ((android.webkit.WebView) v).evaluateJavascript("document.documentElement.style.setProperty('--sat','" + satDp + "px')", null); } catch (Exception ignored) {}
             m.bottomMargin = Math.max(bars.bottom, ime.bottom);
             v.setLayoutParams(m);
             return WindowInsetsCompat.CONSUMED;
