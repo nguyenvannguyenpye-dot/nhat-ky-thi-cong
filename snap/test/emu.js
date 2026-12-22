@@ -247,7 +247,10 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const z171 = await ev(`return {g: document.getElementById("aiGo").textContent, on: document.querySelector("#aiSeg .on").textContent}`);
   check("1.7.1 Chạm thật nút ChatGPT: chọn ChatGPT, nút gửi đổi theo", z171 && z171.on === "ChatGPT" && /cho ChatGPT/.test(z171.g), z171);
   await tapEl("#aiSeg [data-ai=claude]"); await sleep(400);
-  await tapEl("#aiGo"); await sleep(3500);
+  await tapEl("#aiGo"); await sleep(1200);
+  const z19ask = await ev(`const h=[...document.querySelectorAll(".sheet h3")].map(x=>x.textContent).join("|"); return h`);
+  check("1.9 Gửi AI lần đầu: hỏi bật bong bóng quay lại nhanh", /bong bóng/i.test(z19ask || ""), z19ask);
+  await tapEl(".plb .o"); await sleep(3500);
   const z17top = TOP();
   sh("adb shell input keyevent 4"); await sleep(1200); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
   await connect(); await sleep(800);
