@@ -107,6 +107,15 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .opt{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14.5px;border-top:1px solid #edf1f5}.opt:first-of-type{border-top:0}.opt span{flex:1}.opt small{display:block;font-size:12px;color:var(--mute)}
 
 .exlv{padding:8px 2px 4px}.exlv>span{display:block;font-size:13px;color:var(--mute);margin-bottom:7px}.exlv div{display:flex;gap:8px}.exlv button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:12px;border:2px solid #d5dde6;background:#fff;color:#8494a6;font-weight:700;font-size:14px}.exlv button i{width:11px;height:11px;border-radius:50%;background:#c3ccd6}.exlv button b{font-weight:800}.exlv button.on{border-color:var(--c);color:var(--dk);background:#fff}.exlv button.on i{background:var(--c)}.exlv button:disabled{opacity:.4}
+.mgp{font-size:13px;color:var(--mute);margin:2px 0 10px}
+.dlx.mgx{border-color:#10b981;background:#effaf5}.dlx.mgx i{background:#10b981}
+.mgl{max-height:52vh;overflow:auto;margin-top:6px}.mgh{font-weight:800;font-size:13px;color:var(--mute);margin:10px 2px 6px;text-transform:uppercase}.mgh span{background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px;font-size:11px;text-transform:none}
+.mgl button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;padding:9px 10px;border-radius:12px;border:1.5px solid #e3e8ee;background:#fff;margin-bottom:6px}
+.mgl button>i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font:800 12px system-ui;font-style:normal;display:grid;place-items:center}
+.mgl button div{flex:1;min-width:0}.mgl button b{display:block;font-size:14px;font-weight:600;color:#0f1b2d}.mgl button small{font-size:12px;color:var(--mute)}
+.mgl .ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #c3ccd6;color:transparent;display:grid;place-items:center;font-weight:900;font-size:13px}
+.mgl button.on{border-color:#10b981;background:#f3fcf8}.mgl button.on .ck{background:#10b981;border-color:#10b981;color:#fff}
+.mgl button.trung b,.mgl button.co b{color:#8494a6;text-decoration:line-through}.mgl button.trung small{color:#b45309}.mgl button:disabled{opacity:.55}
 .dlx{width:100%;margin-top:10px;display:flex;gap:12px;align-items:center;text-align:left;background:#f0f6fc;border:2px solid #051D32;border-radius:14px;padding:11px 12px}
 .dlx i{font-style:normal;width:40px;height:40px;border-radius:10px;background:#051D32;color:#fff;display:grid;place-items:center;flex:none}.dlx i svg{width:22px;height:22px}
 .dlx b{display:block;font-size:15px;color:#0f1b2d}.dlx small{display:block;font-size:12.5px;color:var(--mute);line-height:1.35;margin-top:2px}
@@ -212,6 +221,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
   <div class="card"><h4>Tên dự án / căn hộ</h4><input class="inp" id="hProj" placeholder="VD: Căn hộ A12-08 – hiện ở đầu trang và file xuất"></div>
   <div class="card"><h4>Mặt bằng <button id="hAdd">＋ Nạp PDF</button></h4><div id="hPlans"></div></div>
   <div class="card"><div class="sw"><span>Mở app là bật máy ảnh ngay</span><button class="tg on" id="hAuto" aria-label="Tự bật máy ảnh"></button></div></div>
+  <div class="card"><h4>Gộp lỗi từ máy khác</h4><p class="mgp">Người khác bấm Xuất file → "Gửi cho máy khác gộp lỗi". Nhận qua Zalo thì mở file bằng Chụp lỗi nhanh, hoặc lưu file rồi chọn ở đây.</p><button class="btn o" id="hMg" style="width:100%">Chọn file lỗi nhận được</button></div>
   <div class="ver" id="hVer"></div>
 </div></div>
 
@@ -224,6 +234,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 </section>
 
 <input type="file" id="inPlan" accept="application/pdf,.pdf" hidden>
+<input type="file" id="inMg" accept="application/json,.json,text/plain,*/*" hidden>
 <input type="file" id="inCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="inLib" accept="image/*" hidden>
 <script>
@@ -395,7 +406,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.8.1 (21/12/2026)";
+const VER = "1.9 (22/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -658,7 +669,7 @@ function applyPV() {
 }
 function fit() { const box = $("plView"); PV.s = PV.s0; PV.tx = (box.clientWidth - PV.W * PV.s) / 2; PV.ty = (box.clientHeight - PV.H * PV.s) / 2; applyPV(); }
 $("plFit").onclick = () => { if (PV && PV.vp) fit(); };
-["plHint"].forEach(id => ["touchstart", "touchmove", "touchend", "mousedown"].forEach(n => $(id).addEventListener(n, e => e.stopPropagation(), { passive: true })));
+["plHint", "plEmpty"].forEach(id => ["touchstart", "touchmove", "touchend", "mousedown"].forEach(n => $(id).addEventListener(n, e => e.stopPropagation(), { passive: true })));
 function drawPins() {
   if (!PV || !PV.vp) return;
   let h = "";
@@ -1101,8 +1112,10 @@ function exportPlan(pl) {
     '<div class="opt"><span>Hiện cột Mức độ<small>Tắt thì bảng lỗi và phụ lục ảnh không ghi Cao/TB/Thấp</small></span><button class="tg' + (X.col ? " on" : "") + '" id="exCol"></button></div>' +
     '<div class="opt"><span>Kèm trang ảnh lỗi<small>4 ảnh mỗi trang A4, đánh số trùng với mặt bằng</small></span><button class="tg' + (X.photos ? " on" : "") + '" id="exPh"></button></div>' +
     '<button class="btn p" id="exGo" style="width:100%;margin-top:12px">Xuất PDF</button>' +
-    '<button class="dlx" id="exDL"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><span><b>Chuyển sang Defect list</b><small>' + dlSub() + '</small></span></button>');
+    '<button class="dlx" id="exDL"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><span><b>Chuyển sang Defect list</b><small>' + dlSub() + '</small></span></button>' +
+    '<button class="dlx mgx" id="exMg"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10M7 7l3-3M7 7l3 3M17 17H7M17 17l-3-3M17 17l-3 3"/></svg></i><span><b>Gửi cho máy khác gộp lỗi</b><small>Gửi ' + all.length + ' lỗi của ' + esc(pl.name) + '. Máy nhận giữ 1 lỗi nếu trùng ghim và mô tả.</small></span></button>');
   $("exDL").onclick = () => { bg.remove(); sendDefect(); };
+  $("exMg").onclick = () => { bg.remove(); sendMerge(pl); };
   $("exPh").onclick = () => { X.photos = !X.photos; $("exPh").classList.toggle("on", X.photos); };
   $("exCol").onclick = () => { X.col = !X.col; $("exCol").classList.toggle("on", X.col); };
   const upd = () => {
@@ -1327,6 +1340,97 @@ async function outFile(mode) {
 $("pvShare").onclick = () => outFile("share");
 $("pvSave").onclick = () => outFile("save");
 
+// ---------- gộp lỗi giữa các máy Chụp lỗi nhanh (1.9): máy A gửi file .json, máy B nhận → trùng ghim + mô tả thì giữ 1, khác thì cộng vào ----------
+async function sendMerge(pl) {
+  const its = planItems(pl); if (!its.length) { toast("Mặt bằng này chưa có lỗi"); return; }
+  toast("Đang đóng gói " + its.length + " lỗi…", 30000);
+  try {
+    const blob = await buildTransfer(its), name = "Gop-loi_" + slug(pl.name) + "_" + its.length + "-loi.json";
+    if (FS && Share) {
+      const path = "gop/" + name; await FS.writeFile({ path, data: await b64(blob), directory: "CACHE", recursive: true });
+      const { uri } = await FS.getUri({ path, directory: "CACHE" }); toast("", 1);
+      await Share.share({ title: name, text: (CFG.proj ? CFG.proj + " · " : "") + pl.name + ": " + its.length + " lỗi. Mở file bằng Chụp lỗi nhanh để gộp.", files: [uri], dialogTitle: "Gửi cho máy khác gộp lỗi" });
+    } else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); toast("Đã tải file " + name, 3000); }
+  } catch (e) { if (!/cancel/i.test(String(e && e.message || e))) toast("Không gửi được: " + (e && e.message || e), 5000); else toast("", 1); }
+}
+const unb64 = (t, type) => { const bin = atob(t), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); return new Blob([u], { type }); };
+async function hashBlob(b) { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", await b.arrayBuffer())); return [...h.slice(0, 12)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+const mgNorm = t => String(t || "").normalize("NFC").toLowerCase().replace(/[.,;:!?()"'“”\-–]/g, " ").replace(/\s+/g, " ").trim();
+function mgSame(a, b) {
+  a = mgNorm(a); b = mgNorm(b); if (a === b) return true; if (!a || !b) return false;
+  if (a.includes(b) || b.includes(a)) return true;
+  const A = new Set(a.split(" ")), B = new Set(b.split(" ")); let n = 0; A.forEach(w => { if (B.has(w)) n++; });
+  return n / (A.size + B.size - n) >= 0.6;
+}
+async function mgParse(blob) {
+  const L = (await blob.text()).split("\n").filter(Boolean).map(l => JSON.parse(l)), h = L[0];
+  if (!h || h.app !== "chup-loi") throw new Error("Không phải file của Chụp lỗi nhanh");
+  const end = L.find(x => x.k === "end"), items = L.filter(x => x.k === "item");
+  if (!end || end.items !== items.length) throw new Error("File bị thiếu hoặc hỏng, nhờ người gửi gửi lại");
+  const files = {}; L.filter(x => x.k === "file").forEach(x => files[x.f] = x);
+  return { head: h, files, plans: L.filter(x => x.k === "plan"), items };
+}
+async function mgOpen(blob) {
+  let d; try { d = await mgParse(blob); } catch (e) { toast(e.message, 5000); return; }
+  toast("Đang so sánh lỗi…", 20000);
+  const hs = {}; for (const p of PLANS) { if (!p.hash) { p.hash = await hashBlob(p.blob); await putPlan(p); } }
+  const groups = [];
+  for (const rp of d.plans) {
+    const f = d.files[rp.f], pdf = unb64(f.data, "application/pdf"), h = hs[rp.f] || (hs[rp.f] = await hashBlob(pdf));
+    const loc = PLANS.find(p => p.hash === h && (p.page || 1) === (rp.page || 1));
+    const v = loc && loc.view || [0, 0, 842, 595], thr = Math.max(v[2] - v[0], v[3] - v[1]) * 0.02;
+    const mine = loc ? planItems(loc) : [];
+    const rows = d.items.filter(i => i.plan === rp.id).map(i => {
+      if (ITEMS.some(x => x.id === i.id)) return { i, st: "co" };
+      const k = mine.findIndex(m => Math.hypot(m.x - i.x, m.y - i.y) <= thr && mgSame(m.moTa, i.moTa));
+      return k >= 0 ? { i, st: "trung", no: k + 1 } : { i, st: "moi" };
+    });
+    groups.push({ rp, pdf, loc, rows });
+  }
+  toast("", 1);
+  const ON = new Set(); groups.forEach((g, a) => g.rows.forEach((r, b) => { if (r.st === "moi") ON.add(a + ":" + b); }));
+  const nNew = () => ON.size;
+  const bg = mkSheet("<h3>Gộp lỗi từ máy khác</h3><div class=\"sub\">" + esc((d.head.proj ? d.head.proj + " · " : "") + d.items.length + " lỗi") + ". Lỗi trùng ghim và mô tả với lỗi đã có thì bỏ qua. Chạm để chọn lại.</div><div class=\"mgl\">" +
+    groups.map((g, a) => '<div class="mgh">' + esc(g.loc ? g.loc.name : g.rp.name) + (g.loc ? "" : ' <span>mặt bằng mới</span>') + "</div>" + g.rows.map((r, b) => '<button data-k="' + a + ":" + b + '" class="' + r.st + '"' + (r.st === "co" ? " disabled" : "") + '><i style="--c:' + (LV[r.i.mucDo] || LV.tb)[1] + '">' + (r.i.no || "") + "</i><div><b>" + esc(r.i.moTa || "(chưa có mô tả)") + "</b><small>" + (r.st === "moi" ? "Lỗi mới" : r.st === "trung" ? "Trùng lỗi số " + r.no + " · bỏ qua" : "Đã gộp lần trước") + "</small></div><span class=\"ck\">✓</span></button>").join("")).join("") +
+    '</div><button class="btn p" id="mgGo" style="width:100%;margin-top:12px"></button>');
+  const upd = () => { bg.querySelectorAll(".mgl [data-k]").forEach(x => x.classList.toggle("on", ON.has(x.dataset.k))); const n = nNew(); $("mgGo").textContent = n ? "Gộp " + n + " lỗi vào máy này" : "Không có lỗi mới để gộp"; $("mgGo").disabled = !n; };
+  bg.querySelectorAll(".mgl [data-k]").forEach(x => x.onclick = () => { const k = x.dataset.k; ON.has(k) ? ON.delete(k) : ON.add(k); upd(); });
+  upd();
+  $("mgGo").onclick = async () => {
+    bg.remove(); toast("Đang gộp…", 20000); let n = 0, firstPl = null;
+    for (const [a, g] of groups.entries()) {
+      const pick = g.rows.filter((r, b) => ON.has(a + ":" + b)); if (!pick.length) continue;
+      let pl = g.loc;
+      if (!pl) {
+        const made = await importPlanFile(new File([g.pdf], g.rp.file || g.rp.name + ".pdf", { type: "application/pdf" }));
+        pl = made.find(p => (p.page || 1) === (g.rp.page || 1)) || made[0]; pl.name = g.rp.name; pl.hash = await hashBlob(g.pdf);
+        for (const p of made) if (p !== pl) { await tx("plans", "readwrite", s => s.delete(p.id)); PLANS = PLANS.filter(x => x !== p); }
+        await putPlan(pl);
+      }
+      for (const { i } of pick) {
+        const it = { id: i.id, plan: pl.id, x: i.x, y: i.y, viTri: planLoc(pl, i.x, i.y) || i.viTri || "", moTa: i.moTa || "", mucDo: i.mucDo || "tb", grp: i.grp || undefined, created: i.created, updated: i.upd, photo: i.photo ? unb64(i.photo, i.type || "image/jpeg") : null, gop: d.head.at };
+        await putItem(it); ITEMS.push(it); n++;
+      }
+      firstPl = firstPl || pl;
+    }
+    toast("Đã gộp " + n + " lỗi", 3000);
+    if (firstPl) { CFG.plan = firstPl.id; saveCfg(); PV = null; await openPlan(firstPl.id); }
+  };
+}
+async function mgImport(r) {
+  if (!Ai || !Ai.takeImport) return false;
+  try {
+    if (!r || !r.path) r = await Ai.takeImport(); if (!r || !r.path) return false;
+    const blob = await (await fetch(Capacitor.convertFileSrc("file://" + r.path))).blob();
+    await mgOpen(blob); return true;
+  } catch (e) { toast("Không mở được file gửi sang: " + (e && e.message || e), 6000); return false; }
+}
+window.nkImport = mgImport;
+$("hMg").onclick = async () => {
+  const f = await new Promise(res => { $("inMg").value = ""; $("inMg").onchange = e => res(e.target.files[0] || null); $("inMg").click(); });
+  if (!f) return; closeSet(); await mgOpen(f);
+};
+
 // ---------- khởi động ----------
 (async () => {
   try { DB = await openDB(); PLANS = (await tx("plans", "readonly", s => s.getAll())).sort((a, b) => a.created - b.created); ITEMS = await tx("items", "readonly", s => s.getAll()); }
@@ -1334,11 +1438,14 @@ $("pvSave").onclick = () => outFile("save");
   $("camCov").onclick = () => { $("camCov").hidden = true; };
   new MutationObserver(updFab).observe($("plCard"), { attributes: true, attributeFilter: ["hidden"] });
   // mở app là bật máy ảnh NGAY; bản vẽ vẽ ngầm phía sau (màn tối che), chụp xong mặt bằng đã sẵn để ghim
-  const cam = CFG.auto && PLANS.length && !location.hash.includes("nocam");
+  let imp = null; try { if (Ai && Ai.takeImport) imp = await Ai.takeImport(); } catch (e) {}
+  if (!(imp && imp.path)) imp = null;
+  const cam = CFG.auto && PLANS.length && !location.hash.includes("nocam") && !imp;
   if (cam) { $("camCov").hidden = false; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150)))); shoot("cam").finally(() => { $("camCov").hidden = true; }); }
   // vẽ bản vẽ sau khi máy ảnh đã lên (tránh tranh luồng lúc chuyển sang máy ảnh làm Android báo "không phản hồi")
   if (PLANS.length) { if (cam) setTimeout(() => { if (!PV) openPlan(CFG.plan); }, 1200); else await openPlan(CFG.plan); } else { show("sPlan"); renderEmpty(); }
   window.__ready = true;
+  if (imp) mgImport(imp);
 })();
 // cho bài thử: đưa ảnh vào như vừa chụp
 window.CL = { get PLANS() { return PLANS; }, get ITEMS() { return ITEMS; }, get PV() { return PV; }, importPlanFile, openPlan, placeNew, buildPlanPdf, PZ, pzTo, reuseStart, voiceFix, micInput, exportPlan, planLoc, shrink, X, VER,

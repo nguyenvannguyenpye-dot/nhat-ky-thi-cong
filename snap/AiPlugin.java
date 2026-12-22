@@ -101,4 +101,15 @@ public class AiPlugin extends Plugin {
         } else r.put("result", "cancel");
         call.resolve(r);
     }
+
+    static volatile String pendingImport = null;
+
+    @PluginMethod
+    public void takeImport(PluginCall call) {
+        JSObject r = new JSObject();
+        String p = pendingImport;
+        pendingImport = null;
+        r.put("path", p != null ? p : "");
+        call.resolve(r);
+    }
 }
