@@ -107,6 +107,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .opt{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14.5px;border-top:1px solid #edf1f5}.opt:first-of-type{border-top:0}.opt span{flex:1}.opt small{display:block;font-size:12px;color:var(--mute)}
 
 .exlv{padding:8px 2px 4px}.exlv>span{display:block;font-size:13px;color:var(--mute);margin-bottom:7px}.exlv div{display:flex;gap:8px}.exlv button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:12px;border:2px solid #d5dde6;background:#fff;color:#8494a6;font-weight:700;font-size:14px}.exlv button i{width:11px;height:11px;border-radius:50%;background:#c3ccd6}.exlv button b{font-weight:800}.exlv button.on{border-color:var(--c);color:var(--dk);background:#fff}.exlv button.on i{background:var(--c)}.exlv button:disabled{opacity:.4}
+.sw[hidden]{display:none}
 .mgp{font-size:13px;color:var(--mute);margin:2px 0 10px}
 .dlx.mgx{border-color:#10b981;background:#effaf5}.dlx.mgx i{background:#10b981}
 .mgl{max-height:52vh;overflow:auto;margin-top:6px}.mgh{font-weight:800;font-size:13px;color:var(--mute);margin:10px 2px 6px;text-transform:uppercase}.mgh span{background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px;font-size:11px;text-transform:none}
@@ -220,7 +221,8 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
   <div class="seth"><h3>Cài đặt</h3><button id="hX" aria-label="Đóng">×</button></div>
   <div class="card"><h4>Tên dự án / căn hộ</h4><input class="inp" id="hProj" placeholder="VD: Căn hộ A12-08 – hiện ở đầu trang và file xuất"></div>
   <div class="card"><h4>Mặt bằng <button id="hAdd">＋ Nạp PDF</button></h4><div id="hPlans"></div></div>
-  <div class="card"><div class="sw"><span>Mở app là bật máy ảnh ngay</span><button class="tg on" id="hAuto" aria-label="Tự bật máy ảnh"></button></div></div>
+  <div class="card"><div class="sw"><span>Mở app là bật máy ảnh ngay</span><button class="tg on" id="hAuto" aria-label="Tự bật máy ảnh"></button></div>
+    <div class="sw" style="margin-top:10px"><span>Bong bóng quay lại khi dùng AI<small style="display:block;font-size:12px;color:var(--mute)">Đang ở app AI có bong bóng nổi, chạm để về ngay</small></span><button class="tg on" id="hBub" aria-label="Bong bóng"></button></div></div>
   <div class="card"><h4>Gộp lỗi từ máy khác</h4><p class="mgp">Người khác bấm Xuất file → "Gửi cho máy khác gộp lỗi". Nhận qua Zalo thì mở file bằng Chụp lỗi nhanh, hoặc lưu file rồi chọn ở đây.</p><button class="btn o" id="hMg" style="width:100%">Chọn file lỗi nhận được</button></div>
   <div class="ver" id="hVer"></div>
 </div></div>
@@ -428,9 +430,9 @@ function mkSheet(html) {
   const bg = document.createElement("div"); bg.className = "sheetbg"; bg.innerHTML = '<div class="sheet">' + html + "</div>";
   bg.addEventListener("click", e => { if (e.target === bg) bg.remove(); }); document.body.appendChild(bg); return bg;
 }
-function confirmBox(title, sub, ok) {
+function confirmBox(title, sub, ok, cls) {
   return new Promise(res => {
-    const bg = mkSheet("<h3>" + esc(title) + '</h3><div class="sub">' + esc(sub || "") + '</div><div class="plb"><button class="btn o" data-a="0">Thôi</button><button class="btn k" data-a="1">' + esc(ok) + "</button></div>");
+    const bg = mkSheet("<h3>" + esc(title) + '</h3><div class="sub">' + esc(sub || "") + '</div><div class="plb"><button class="btn o" data-a="0">' + (cls ? "Để sau" : "Thôi") + '</button><button class="btn ' + (cls || "k") + '" data-a="1">' + esc(ok) + "</button></div>");
     bg.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { bg.remove(); res(b.dataset.a === "1"); });
     bg.addEventListener("click", e => { if (e.target === bg) res(false); });
   });
@@ -520,7 +522,7 @@ function renderHome() {
   const cp = curPlan();
   $("hPlans").innerHTML = PLANS.length ? PLANS.map(p => { const n = planItems(p).length; return '<button class="plr' + (p === cp ? " on" : "") + '" data-pl="' + p.id + '"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span><div><b>' + esc(p.name) + "</b><span>" + (p.ax.length ? p.ax.length + " trục" : "Không đọc được trục") + " · " + esc(p.file || "") + (p.page > 1 ? " tr." + p.page : "") + '</span></div><span class="n' + (n ? "" : " z") + '">' + n + " lỗi</span></button>"; }).join("")
     : '<div class="empty">Chưa có bản vẽ. Bấm <b>＋ Nạp PDF</b> để nạp mặt bằng.</div>';
-  $("hAuto").classList.toggle("on", !!CFG.auto); if (document.activeElement !== $("hProj")) $("hProj").value = CFG.proj || "";
+  $("hAuto").classList.toggle("on", !!CFG.auto); $("hBub").classList.toggle("on", CFG.bub !== false); $("hBub").closest(".sw").hidden = !Bubble; if (document.activeElement !== $("hProj")) $("hProj").value = CFG.proj || "";
   $("hVer").textContent = "Chụp lỗi nhanh " + VER;
 }
 $("hPlans").onclick = e => { const b = e.target.closest("[data-pl]"); if (!b) return; const p = PLANS.find(x => x.id === b.dataset.pl); plMenu(p); };
@@ -556,6 +558,7 @@ function renderEmpty() {
   $("plN").textContent = 0; $("plN2").hidden = true; $("plLv").innerHTML = ""; $("plEx").hidden = true; $("plFit").hidden = true;
   $("plCam").disabled = true; $("plLib").disabled = true; $("plList").disabled = true; $("plNav").hidden = false;
 }
+$("hBub").onclick = async () => { CFG.bub = CFG.bub === false; saveCfg(); renderHome(); if (CFG.bub && Bubble) { let g = false; try { g = (await Bubble.status()).granted; } catch (e) {} if (!g) { CFG.bubAsked = false; saveCfg(); await bubReady(); } } };
 $("hAuto").onclick = () => { CFG.auto = !CFG.auto; saveCfg(); renderHome(); toast(CFG.auto ? "Mở app sẽ bật máy ảnh ngay" : "Mở app sẽ vào màn chính"); };
 
 // ---------- điều hướng ----------
@@ -1185,6 +1188,7 @@ function openAiFix() {
   bg.querySelectorAll("[data-ai]").forEach(b => b.onclick = () => { CFG.ai = b.dataset.ai; saveCfg(); upd(); });
   bg.querySelector("#aiPaste").onclick = () => { if (!AIW) AIW = { its: all.filter(i => SEL.has(i.id)) }; bg.remove(); aiClip(true); };
   bg.querySelector("#aiGo").onclick = async () => {
+    if (!(await bubReady())) return;
     const its = all.filter(i => SEL.has(i.id)), pr = aiPrompt(its), x = a();
     AIW = { its, t: Date.now() }; bg.remove();
     try { await clipWrite(pr); } catch (e) {}
@@ -1224,6 +1228,20 @@ function aiReview(sua) {
   bg.querySelector("#aiOk").onclick = async () => { let n = 0; for (const [k, c] of ch.entries()) if (ON.has(k)) { c.it.moTa = c.m; c.it.updated = Date.now(); await putItem(c.it); n++; } bg.remove(); if (PV && PV.pl) { renderTop(); drawPins(); } toast("Đã sửa " + n + " câu mô tả"); };
   upd();
 }
+// bong bóng nổi (1.9): chỉ bật trong lúc đang ở app AI, chạm là quay lại Chụp lỗi nhanh
+const Bubble = P("Bubble");
+async function bubSet(on) { try { if (Bubble) { await Bubble.setEnabled({ enabled: on }); await Bubble.setWanted({ wanted: on }); } } catch (e) {} }
+async function bubReady() {
+  if (!Bubble || CFG.bub === false) return true;
+  let g = false; try { g = (await Bubble.status()).granted; } catch (e) {}
+  if (g) { await bubSet(true); return true; }
+  if (CFG.bubAsked) return true;
+  CFG.bubAsked = true; saveCfg();
+  const ok = await confirmBox("Bật bong bóng quay lại nhanh?", "Khi đang ở Claude/Gemini/ChatGPT sẽ có bong bóng tròn nổi trên màn hình, chạm vào là về ngay Chụp lỗi nhanh. Ở màn tiếp theo, tìm Chụp lỗi nhanh và bật \"Cho phép hiển thị trên ứng dụng khác\", rồi quay lại bấm Gửi.", "Mở cài đặt quyền", "p");
+  if (ok) { try { await Bubble.requestPermission(); } catch (e) {} return false; }
+  return true;
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(() => bubSet(false), 300); });
 async function aiReturn() {
   if (!AIW || document.visibilityState !== "visible" || Date.now() - (AIW.t || 0) < 1500) return;
   await new Promise(r => setTimeout(r, 450)); if (!document.hasFocus()) return;
