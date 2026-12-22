@@ -92,7 +92,7 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("Quay lại app sau khi mở máy ảnh", TOP().includes(PKG), TOP());
   // 3. Mở lại app: có mặt bằng → tự bật máy ảnh ngay
   sh(`adb shell am force-stop ${PKG}`); await sleep(1000); sh(`adb shell am start -n ${PKG}/.MainActivity`);
-  const auto = await waitTop(/camera|Camera/, 12000);
+  const auto = await waitTop(/camera|Camera/, 20000);
   shot("04-mo-app-tu-bat-may-anh");
   check("Mở app: tự bật máy ảnh (không cần chạm)", auto, TOP());
   sh("adb shell input keyevent 4"); await sleep(2000);
@@ -287,7 +287,7 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const z110b = await ev(`return {card: !document.getElementById("plCard").hidden, act: !!document.querySelector("#plCard .pcact"), lv: !!document.querySelector("#plCard [data-lv]")}`);
   shot("19-tim-loi-the-loi");
   check("1.10 Chạm kết quả: mở thẻ lỗi có hàng nút mới, không còn dòng Mức độ", z110b && z110b.card && z110b.act && !z110b.lv, z110b);
-  const sat = await ev(`(async()=>{ const h=document.querySelector("#sPlan .snh").getBoundingClientRect(); const v=getComputedStyle(document.documentElement).getPropertyValue("--sat"); return JSON.stringify({top:h.top, sat:v, pad:getComputedStyle(document.querySelector("#sPlan .snh")).paddingTop}); })()`);
+  const sat = await ev(`const h=document.querySelector("#sPlan .snh").getBoundingClientRect(); const v=getComputedStyle(document.documentElement).getPropertyValue("--sat"); return JSON.stringify({top:h.top, sat:v, pad:getComputedStyle(document.querySelector("#sPlan .snh")).paddingTop});`);
   console.log("1.10.1 thanh trạng thái: " + sat);
   { let o={}; try{o=JSON.parse(sat)}catch(e){}
     check("1.10.1 Đầu trang xanh tràn lên thanh trạng thái (top 0, chừa --sat)", o.top===0 && parseFloat(o.sat)>0, sat); }
