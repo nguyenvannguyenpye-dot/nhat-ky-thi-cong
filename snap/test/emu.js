@@ -62,6 +62,8 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("Không vẽ đè thanh trạng thái / thanh điều hướng (khung web nhỏ hơn màn hình)", ins && ins.h * ins.dpr < H - 20, { ins, H });
   const tapXY = (x, y) => sh(`adb shell input tap ${Math.round(x * dpr)} ${Math.round(y * dpr + offY)}`);
   const tapEl = async sel => { const q = await ev(`const e=document.querySelector('${sel}'); if(!e||!e.offsetParent) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]`); if (!q) return false; tapXY(q[0], q[1]); await sleep(800); return true; };
+  // 1.9: ô "Nạp mặt bằng PDF" giữa màn trống chạm thật được (trước đây khung bản vẽ nuốt mất cú chạm)
+  if (await vis("plEmpty")) { await tapEl("#hAdd2"); await sleep(2500); const tp = TOP(); check("1.9 Chạm thật ô Nạp mặt bằng PDF ở màn trống: mở bộ chọn file", !tp.includes(PKG + "/") || /documentsui|picker/i.test(tp), tp); sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); } await connect(); await sleep(500); }
   // 1. Nạp mặt bằng PDF mẫu (vẽ bằng jsPDF, có trục + tên phòng)
   const pimp = await ev(`const d=new window.jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"a3"}); d.rect(20,20,1150,802);
     const X={"1":110,"2":230,"3":350,"4":470,"5":590}, Y={A:150,B:260,C:370,D:480};
@@ -273,6 +275,37 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const z181 = await ev(`const on=document.getElementById("exCol").classList.contains("on"); const r=await buildPlanPdf(PV.pl,true,()=>{},X.lv,X.col); return {on, col: X.col, ok: r.blob.size>1000}`);
   check("1.8.1 Chạm thật tắt Hiện cột Mức độ: PDF dựng được không có cột này", z181 && !z181.on && z181.col === false && z181.ok, z181);
   await ev(`X.col=true; return 1`);
+  // 1.9: gộp lỗi từ máy khác qua bảng chia sẻ Android (file .json của Chụp lỗi nhanh)
+  const z19u = await ev(`const its=planItems(PV.pl); const t=await (await buildTransfer(its)).text(); const L=t.trim().split("\\n").map(x=>JSON.parse(x)); let k=0;
+    L.forEach(x=>{ if(x.k==="item"){ x.id="may2_"+x.id; if(k===0){x.x+=3;x.y-=2;} if(k===1){x.moTa="Lỗi mới chỉ máy 2 có (thử gộp)."; x.x+=60;} k++; } });
+    const blob=new Blob([L.map(x=>JSON.stringify(x)).join("\\n")+"\\n"]); await FS.writeFile({path:"thu-gop.json", data: await b64(blob), directory:"CACHE"}); return (await FS.getUri({path:"thu-gop.json", directory:"CACHE"})).uri`);
+  const z19q = sh(`adb shell cmd package query-activities --brief -a android.intent.action.SEND -t application/json`);
+  check("1.9 Android liệt kê Chụp lỗi nhanh khi chia sẻ file .json", z19q.includes(PKG), z19q.split("\n").filter(x => /\//.test(x)).slice(0, 12));
+  sh(`adb shell am start -a android.intent.action.SEND -t application/json --eu android.intent.extra.STREAM ${z19u} -n ${PKG}/.MainActivity`);
+  await sleep(2500); await connect();
+  let z19 = null; for (let k = 0; k < 15; k++) { await sleep(1000); z19 = await ev(`const g=document.getElementById("mgGo"); return g ? {b: g.textContent, moi: document.querySelectorAll(".mgl .moi").length, trung: document.querySelectorAll(".mgl .trung").length} : null`); if (z19) break; }
+  shot("17-gop-loi-may-khac");
+  check("1.9 Nhận file máy khác: 3 lỗi trùng ghim + mô tả bị bỏ qua, 1 lỗi mới", z19 && z19.moi === 1 && z19.trung === 3 && /Gộp 1 lỗi/.test(z19.b), { z19u, z19, top: TOP() });
+  await tapEl("#mgGo"); await sleep(3000);
+  const z19g = await ev(`return {n: planItems(PV.pl).length, m: CL.ITEMS.filter(i=>/^may2_/.test(i.id)).length}`);
+  check("1.9 Chạm thật Gộp: mặt bằng có thêm đúng 1 lỗi", z19g && z19g.n === 5 && z19g.m === 1, z19g);
+  await ev(`for (const i of CL.ITEMS.filter(i=>/^may2_/.test(i.id))) await delItem(i.id); ITEMS = ITEMS.filter(i=>!/^may2_/.test(i.id)); renderTop(); drawPins(); return 1`);
+  // 1.9: bong bóng quay lại nhanh khi đang ở app AI
+  sh(`adb shell appops set ${PKG} SYSTEM_ALERT_WINDOW allow`); await sleep(500);
+  const z19b = await ev(`CFG.bub=true; saveCfg(); const ok=await bubReady(); const r=await Bubble.status(); return {ok, g: r.granted}`);
+  check("1.9 Có quyền nổi: bật bong bóng khi gửi AI", z19b && z19b.ok && z19b.g, z19b);
+  sh("adb shell input keyevent 3"); await sleep(3000);
+  const z19s = sh(`adb shell dumpsys activity services ${PKG}`);
+  shot("18-bong-bong-ai");
+  check("1.9 Rời app sang app khác: bong bóng nổi hiện", z19s.includes("BubbleService") && !TOP().includes(PKG), z19s.slice(0, 160));
+  const wsz = sh("adb shell wm size").match(/(\d+)x(\d+)/) || [0, 1080, 2400], dns = +((sh("adb shell wm density").match(/(\d+)\s*$/) || [0, 420])[1]) / 160;
+  sh(`adb shell input tap ${+wsz[1] - Math.round(37 * dns)} ${Math.round(+wsz[2] / 3 + 29 * dns)}`); await sleep(3000);
+  check("1.9 Chạm bong bóng: quay lại Chụp lỗi nhanh", TOP().includes(PKG), TOP());
+  if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); }
+  await connect(); await sleep(1500);
+  sh("adb shell input keyevent 3"); await sleep(2500);
+  check("1.9 Về app rồi thì bong bóng tự tắt (rời app lần sau không hiện)", !sh(`adb shell dumpsys activity services ${PKG}`).includes("BubbleService"));
+  sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2000); await connect(); await sleep(500);
   await ev(`X.lv={cao:true,tb:true,thap:true}; document.querySelectorAll(".sheetbg").forEach(e=>e.remove()); return 1`); await sleep(300);
   // 10. Dữ liệu còn sau khi tắt mở app
   sh(`adb shell am force-stop ${PKG}`); await sleep(800); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
