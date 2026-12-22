@@ -437,7 +437,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.40 (20/12/2026)";
+const VER = "1.40.1 (22/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -3374,8 +3374,12 @@ function planLoc(pl, x, y) {
     if (perp > Math.max(sz * 2.4, med * 0.045) || along > med * 0.55) return;
     const sc = perp + along * 0.08; if (sc < bd) { bd = sc; bm = s; }
   });
-  let rm = null, rd = 1e9; pl.rm.forEach(r => { const d = Math.hypot(r[1] - x, r[2] - y); if (d < rd) { rd = d; rm = r[0]; } });
-  if (rd > med * 1.2) rm = null;
+  // tên phòng: chỉ lấy khi nhãn ở CÙNG ô lưới trục với điểm chạm (hoặc rất gần), tránh lấy tên phòng bên cạnh
+  const pairOf = a => a.out ? ["~" + a.t] : a.on ? [a.t] : a.t.split("-");
+  const same = (a, b) => { if (!a || !b) return true; if (a.out || b.out) return a.out && b.out && a.t === b.t; if (a.t === b.t) return true; const pa = pairOf(a), pb = pairOf(b); return (a.on && pb.includes(a.t)) || (b.on && pa.includes(b.t)); };
+  let rm = null, rd = 1e9; pl.rm.forEach(r => { const d = Math.hypot(r[1] - x, r[2] - y); if (d >= rd || d > med * 1.2) return;
+    if (d > med * 0.5 && !(same(V, near("v", r[1], r[2])) && same(H, near("h", r[2], r[1])))) return;
+    rd = d; rm = r[0]; });
   const L = axes.find(a => a.f === "L"), N = axes.find(a => a.f === "N"), ord = [L, N].filter(Boolean);
   const fmt = a => a.out ? "ngoài trục " + a.t : a.on ? a.t : "(" + a.t + ")";
   const onAny = ord.some(a => a.on);
