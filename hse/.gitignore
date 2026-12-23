@@ -1,0 +1,6 @@
+www/capacitor.js
+www/index.html
+node_modules/
+android/
+assets/
+__pycache__/

@@ -1,0 +1,6 @@
+{
+  "appId": "vn.baixep.hse",
+  "appName": "HSE",
+  "webDir": "www",
+  "android": { "adjustMarginsForEdgeToEdge": "disable", "backgroundColor": "#000000" }
+}
