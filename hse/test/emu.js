@@ -88,6 +88,17 @@ const ITEMS = [ok2([200, 100, 600, 300], 'Không đội mũ bảo hộ', 'cao', 
   await ev(`document.getElementById('dKey').close();document.getElementById('dSet').close()`);
   await tap('#shut'); check('Nút chụp tròn mở máy ảnh', await inCam()); await back(); await back(); if (!front().includes(PKG)) sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(1500);
   check('Hủy chụp thì về tổng quan', await until(`document.getElementById('camCov').hidden && !document.getElementById('home').hidden`, 8));
+  // về bằng biểu tượng app, bảng AI đã đóng, câu trả lời có dấu \_ : tự mở đúng ảnh và điền
+  const resend = async () => { await ev(`document.querySelector('#rows .rec').click();await new Promise(r=>setTimeout(r,900));document.getElementById('bGo').click()`); await until(`document.getElementById('dAi').open`, 8); await tap('#aGo'); await sleep(4000); return front().includes(pkg); };
+  const icon = async () => { sh(`adb shell monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await sleep(1500); };
+  const copy = o => ev(`await Capacitor.Plugins.Ai.writeClip({text:JSON.stringify(${JSON.stringify(o)}).replace(/box_2d/g,'box'+String.fromCharCode(92)+'_2d')});return 'ok'`);
+  check('Gửi lại ảnh cũ sang app khác', await resend());
+  await ev(`document.getElementById('dAi').close()`); await copy({ ma, note: '', items: ITEMS.slice(0, 1) }); await icon();
+  check('Về bằng biểu tượng app, bảng AI đã đóng: tự điền 1 lỗi', await until(`__app.R?.items.length===1 && document.getElementById('scan').hidden`)); shot('11-tu-dien');
+  await back(); await until(`!document.getElementById('home').hidden`, 5);
+  check('Gửi lần nữa', await resend()); await copy({ note: '', items: ITEMS }); await back(); await sleep(1000); if (!front().includes(PKG)) await icon();
+  check('Về bằng nút lùi, thiếu mã ảnh: tự điền 2 lỗi', await until(`__app.R?.items.length===2 && document.getElementById('scan').hidden`));
+  await back(); await until(`!document.getElementById('home').hidden`, 5);
   check('Không có lỗi JS', JSON.stringify(await ev('return window.__errs||[]')) === '[]', await ev('return window.__errs'));
   await back(); check('Ở tổng quan bấm lùi thì ra ngoài', !front().includes(PKG), front());
   sh(`adb shell am force-stop ${PKG}`); await sleep(1000); sh(`adb shell am start -n ${PKG}/.MainActivity`);

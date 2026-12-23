@@ -47,6 +47,14 @@ public class MainActivity extends BridgeActivity {
         ViewCompat.requestApplyInsets(webView);
     }
 
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // chỉ khi có tiêu điểm Android mới cho đọc bộ nhớ tạm: báo trang tự lấy câu trả lời của AI
+        if (hasFocus && getBridge() != null && getBridge().getWebView() != null)
+            getBridge().getWebView().evaluateJavascript("window.nkFocus && window.nkFocus(); 0", null);
+    }
+
     static boolean visible = false;
     static boolean resumed = false;
     // đang mở màn phụ để chụp / chọn ảnh, chọn file hoặc nói: không hiện bong bóng che lên

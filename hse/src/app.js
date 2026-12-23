@@ -34,12 +34,12 @@ async function call(path, opt = {}, k = key()) {
 // AI trả khung theo [ymin,xmin,ymax,xmax] thang 0-1000; trang chính cần [x1,y1,x2,y2] theo pixel
 const toNorm = p => p
   .replace(/"box":\[x1,y1,x2,y2\]/, '"box_2d":[ymin,xmin,ymax,xmax]')
-  .replace(/^- box: .*$/m, '- box_2d: [ymin, xmin, ymax, xmax], số nguyên từ 0 đến 1000 theo chiều cao và chiều rộng ảnh, khung bao sát đối tượng.');
+  .replace(/^- box: .*$/m, '- box_2d: [ymin, xmin, ymax, xmax], số nguyên từ 0 đến 1000 theo chiều cao và chiều rộng ảnh, ước lượng bằng mắt quanh đối tượng, không cần sát.');
 const fromNorm = (o, w, h) => ({ note: o?.note || '', items: (Array.isArray(o?.items) ? o.items : []).map(({ box_2d: b, ...i }) => ({ ...i, box: Array.isArray(b) && b.length === 4 ? [b[1] * w / 1000, b[0] * h / 1000, b[3] * w / 1000, b[2] * h / 1000] : [] })) });
 async function ask(prompt, { images, signal }) {
   if (!key()) return viaApp(prompt, images, signal);
   const [, w, h] = /rộng (\d+) px, cao (\d+) px/.exec(prompt).map(Number);
-  const body = JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: images.type || 'image/jpeg', data: await b64(images) } }, { text: toNorm(prompt) }] }], generationConfig: { responseMimeType: 'application/json' } });
+  const body = JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: images.type || 'image/jpeg', data: await b64(images) } }, { text: toNorm(prompt) }] }], generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } } });
   let err;
   for (const m of MODELS) {
     let j;
@@ -61,28 +61,47 @@ const HEAD = 'MÃ ẢNH HSE';
 const pend = { get: () => JSON.parse(localStorage.getItem('hsePend') || 'null'), set: v => v ? localStorage.setItem('hsePend', JSON.stringify(v)) : localStorage.removeItem('hsePend') };
 let job = null;
 const note = (t, err) => { $('aNote').textContent = t; $('aNote').className = err ? 'err' : ''; };
-// tìm khối JSON trong câu trả lời; ma là mã ảnh, có ma thì phải khớp để không gắn nhầm lỗi sang ảnh khác
-function findAnswer(t, ma) {
-  t = String(t || ''); if (t.includes(HEAD)) return null;
-  let x = t.match(/\{[\s\S]*"items"[\s\S]*\}/)?.[0]; if (!x) return null;
-  for (let k = 0; k < 2; k++) {
-    try { const o = JSON.parse(x); return Array.isArray(o.items) && (!ma || String(o.ma) === ma) ? o : null; } catch {}
-    x = x.replace(/[“”„]/g, '"').replace(/,\s*([}\]])/g, '$1').replace(/\u00a0/g, ' ');
+// ảnh đã gửi sang app AI mà chưa nhận kết quả: mã ảnh -> [id ảnh, lúc gửi]. Nhờ đó đóng bảng AI rồi mới quay lại vẫn điền được.
+const sent = {
+  all: () => Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('hseSent') || '{}')).filter(([, v]) => Date.now() - v[1] < 864e5)),
+  put: o => localStorage.setItem('hseSent', JSON.stringify(o)),
+  add(ma, id) { this.put({ ...this.all(), [ma]: [id, Date.now()] }); },
+  del(ma) { const o = this.all(); delete o[ma]; this.put(o); },
+};
+// tìm kết quả trong đoạn đã sao chép: có thể kèm lời dẫn, cả lời nhắc, hoặc dấu \_ do app AI thêm vào
+function findAnswer(t) {
+  t = String(t || '').replace(/\\([_[\]{}*~`#>-])/g, '$1').replace(/[“”„]/g, '"').replace(/\u00a0/g, ' ');
+  if (!/box_2d|"items"/.test(t)) return null;
+  const json = x => { try { return JSON.parse(x.replace(/,\s*([}\]])/g, '$1')); } catch { return null; } };
+  let found = null;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] !== '{' && t[i] !== '[') continue;
+    let deep = 0, str = false, j = i;
+    for (; j < t.length; j++) {
+      const c = t[j];
+      if (str) { if (c === '\\') j++; else if (c === '"') str = false; continue; }
+      if (c === '"') str = true; else if (c === '{' || c === '[') deep++; else if ((c === '}' || c === ']') && !--deep) break;
+    }
+    if (j >= t.length) continue;
+    let o = json(t.slice(i, j + 1));
+    if (Array.isArray(o) && o[0]?.box_2d) o = { items: o };
+    if (Array.isArray(o?.items)) { found = { note: o.note, items: o.items, ma: String(o.ma ?? '').replace(/\D/g, '') }; i = j; }
   }
-  return null;
+  return found;
 }
+const clip = async () => findAnswer((await Ai().readClip().catch(() => ({}))).value);
 function viaApp(prompt, blob, signal) {
   const [, w, h] = /rộng (\d+) px, cao (\d+) px/.exec(prompt).map(Number), id = window.__app.R.id, ma = String(id % 1e6);
   return new Promise((res, rej) => {
     const end = (f, v) => { if (!job) return; job = null; pend.set(null); $('dAi').close(); f(v); };
     job = {
       id, ma, blob, sent: pend.get()?.id === id,
-      text: `${HEAD} ${ma}\nXem ảnh đính kèm. CHỈ trả lời bằng MỘT khối mã JSON theo mẫu bên dưới, không giải thích, không tạo file, không dùng công cụ.\n\n` + toNorm(prompt).replace('{"note":""', `{"ma":"${ma}","note":""`),
-      ok: o => end(res, fromNorm(o, w, h)), stop: () => end(rej, { code: 'cancelled' }),
+      text: `${HEAD} ${ma}\nXem ảnh đính kèm. CHỈ trả lời bằng MỘT khối mã JSON theo mẫu bên dưới, không giải thích, không tạo file, không dùng công cụ, không tìm trên mạng.\n\n` + toNorm(prompt).replace('{"note":""', `{"ma":"${ma}","note":""`),
+      ok: o => { sent.del(ma); toast(o.items.length ? `Đã điền ${o.items.length} lỗi từ AI` : 'AI không thấy lỗi nào'); end(res, fromNorm(o, w, h)); }, stop: () => end(rej, { code: 'cancelled' }),
     };
     signal.addEventListener('abort', job.stop);
     drawAi();
-    if (job.sent) backFromAi(); else note('Ảnh và lời nhắc được gửi sẵn sang app AI. Ở đó bạn bấm gửi, chờ trả lời, bấm Sao chép, rồi quay lại đây.');
+    if (job.sent) backFromAi(); else note('Ảnh và lời nhắc được gửi sẵn sang app AI. Ở đó bạn bấm gửi, chờ trả lời, bấm Sao chép, rồi quay lại đây, lỗi tự điền vào ảnh.');
     $('aTa').hidden = true; $('aTa').value = '';
     $('dAi').showModal();
   });
@@ -109,7 +128,7 @@ $('aGo').onclick = async () => {
     if (!await bubReady()) return;
     const { uri } = await plug('Filesystem').writeFile({ path: 'hse-ai.jpg', data: await b64(job.blob), directory: 'CACHE' });
     await Ai().writeClip({ text: job.text }).catch(() => {});
-    pend.set({ id: job.id, t: Date.now() });
+    pend.set({ id: job.id, t: Date.now() }); sent.add(job.ma, job.id);
     const r = await Ai().sendPhoto({ package: a[1], text: job.text, file: uri, url: a[2] });
     job.sent = true; drawAi();
     note(r.result === 'shared' ? `Đang chờ ${a[0]} trả lời. Nếu ô chat chỉ có ảnh thì dán lời nhắc vào (đã chép sẵn). Có trả lời thì bấm Sao chép rồi quay lại.` : `Máy chưa có app ${a[0]} nên đã mở trang web. Bạn đính ảnh, dán lời nhắc (đã chép sẵn), rồi sao chép câu trả lời.`);
@@ -117,22 +136,60 @@ $('aGo').onclick = async () => {
   finally { b.disabled = false; }
 };
 $('aPaste').onclick = async () => {
-  const typed = $('aTa').value.trim(), o = findAnswer(typed || (await Ai().readClip().catch(() => ({}))).value);
-  if (o && (!o.ma || String(o.ma) === job.ma)) { job.ok(o); return; }
+  const typed = $('aTa').value.trim(), o = typed ? findAnswer(typed) : await clip();
+  if (!job) return;
+  if (o && (!o.ma || o.ma === job.ma)) { job.ok(o); return; }
   if (o) { note('Câu trả lời này là của ảnh khác. Hãy sao chép câu trả lời cho ảnh đang mở.', true); return; }
   $('aTa').hidden = false; $('aTa').focus();
   note(typed ? 'Không thấy kết quả của AI trong đoạn vừa dán. Hãy sao chép cả câu trả lời.' : 'Bộ nhớ tạm chưa có câu trả lời của AI. Bạn dán vào ô dưới rồi bấm Dán kết quả.', true);
 };
 $('aKey').onclick = async () => { if (await askKey()) { job?.stop(); setTimeout(() => $('bGo').click(), 150); } };
+// Về HSE bằng cách nào (bong bóng, đa nhiệm, biểu tượng app, nút lùi) cũng vào đây. Android chỉ cho đọc bộ nhớ tạm
+// khi app đã thật sự ở trên cùng, nên đọc lặp lại cho tới khi có kết quả hoặc rời app.
+let watching = false;
 async function backFromAi() {
-  if (!job?.sent || document.hidden) return;
-  // Android chỉ cho đọc bộ nhớ tạm khi app đã thật sự ở trên cùng
-  for (let i = 0; i < 6 && job; i++) {
-    await new Promise(r => setTimeout(r, 400));
-    const o = findAnswer((await Ai().readClip().catch(() => ({}))).value, job?.ma);
-    if (o) { job.ok(o); return; }
+  if (watching) return;
+  watching = true;
+  try {
+    for (let i = 0; job?.sent && !document.hidden; i++) {
+      const o = await clip();
+      if (!job) return;
+      if (o && (!o.ma || o.ma === job.ma)) { job.ok(o); return; }
+      if (i === 6) note(o ? 'Câu trả lời vừa sao chép là của ảnh khác. Hãy sao chép câu trả lời cho ảnh đang mở.' : 'Chưa thấy câu trả lời của AI. Ở app AI, bấm Sao chép dưới câu trả lời rồi quay lại, lỗi sẽ tự điền.', !!o);
+      await new Promise(r => setTimeout(r, i < 20 ? 400 : 1500));
+    }
+  } finally { watching = false; }
+}
+// bảng AI đã đóng nhưng vừa sao chép câu trả lời của một ảnh đã gửi: mở đúng ảnh đó và điền luôn
+const idle = () => !job && !shooting && !document.hidden && $('scan').hidden && $('rep').hidden && !document.querySelector('dialog[open]');
+let adopting = false;
+async function adopt() {
+  if (adopting || !idle() || !Object.keys(sent.all()).length) return false;
+  adopting = true;
+  try {
+    for (let i = 0; i < 5; i++) {
+      const o = await clip(), all = sent.all();
+      if (!idle()) return false;
+      const ma = o && (o.ma || Object.keys(all).sort((x, y) => all[y][1] - all[x][1])[0]);
+      if (ma && all[ma]) return await reopen(all[ma][0], ma);
+      await new Promise(r => setTimeout(r, 400));
+    }
+    return false;
+  } finally { adopting = false; }
+}
+async function reopen(id, ma) {
+  if ($('work').hidden || window.__app.R?.id !== id) {
+    if ($('home').hidden) await window.__app.home();
+    // danh sách ảnh dựng xong sau phần số liệu một nhịp, và có thể đang lọc
+    let b; const row = () => document.querySelector(`#rows [data-id="${id}"]`);
+    for (let i = 0; i < 20 && !(b = row()); i++) { document.querySelector('#chips [data-f=all]')?.click(); b = row(); if (!b) await new Promise(r => setTimeout(r, 100)); }
+    if (!b) { if (ma) sent.del(ma); return false; }
+    b.click();
+    for (let i = 0; i < 40 && ($('work').hidden || window.__app.R?.id !== id); i++) await new Promise(r => setTimeout(r, 100));
   }
-  if (job) note('Chưa thấy câu trả lời của AI. Ở app AI, bấm Sao chép dưới câu trả lời rồi quay lại, hoặc bấm Dán kết quả.');
+  pend.set({ id, t: Date.now() });
+  $('bGo').click();
+  return true;
 }
 
 /* ---------- khóa Gemini ---------- */
@@ -197,13 +254,21 @@ $('nBB').onclick = () => { if ($('recs').hidden) toast('Chụp ảnh trước r�
 document.addEventListener('click', e => { const l = e.target.closest('label'); if (l?.htmlFor === 'inCam') { e.preventDefault(); shoot(); } }, true);
 
 let away = 0;
+async function comeBack() {
+  if (document.hidden) return;
+  if (job) { backFromAi(); return; }
+  const long = away && Date.now() - away > 60000; away = 0;
+  if (await adopt()) return;
+  // để lâu rồi mở lại từ màn tổng quan thì cũng bật máy ảnh ngay như lúc mới mở
+  if (long && CFG.auto && idle() && !$('home').hidden) shoot();
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { away = Date.now(); return; }
   setTimeout(() => Bubble()?.setWanted({ wanted: false }), 300);
-  if (job) backFromAi();
-  // để lâu rồi mở lại từ màn tổng quan thì cũng bật máy ảnh ngay như lúc mới mở
-  else if (CFG.auto && !shooting && Date.now() - away > 60000 && !$('home').hidden && !document.querySelector('dialog[open]')) shoot();
+  comeBack();
 });
+// MainActivity gọi khi cửa sổ app nhận lại tiêu điểm (chia đôi màn hình, cửa sổ nổi: trang không báo ẩn/hiện)
+window.nkFocus = comeBack;
 // nút quay lại của máy: trả 1 nếu app tự xử lý, 0 thì đưa app xuống nền
 window.nkBack = () => {
   const d = [...document.querySelectorAll('dialog[open]')].pop();
@@ -216,10 +281,11 @@ addEventListener('load', async () => {
   const p = pend.get();
   if (p && Date.now() - p.t < 36e5) {
     await ready();
-    const b = document.querySelector(`#rows [data-id="${p.id}"]`);
-    if (b) { b.click(); await new Promise(r => setTimeout(r, 600)); $('bGo').click(); return; }
+    if (await reopen(p.id)) return;
   }
   pend.set(null);
+  await ready();
+  if (await adopt()) return;
   if (CFG.auto) shoot();
 });
 }
