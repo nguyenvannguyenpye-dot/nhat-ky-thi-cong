@@ -228,6 +228,9 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .scr{top:var(--sat,0px)}#sPlan{top:0}
 #sPlan .snh{padding-top:calc(12px + var(--sat,0px))}
 #satBar{position:fixed;top:0;left:0;right:0;height:var(--sat,0px);background:#07214a;z-index:1}
+
+/* 1.11: chọn mức độ gọn trên thẻ */
+.lvl.lvs{gap:6px;margin:2px 0 6px}.lvl.lvs button{flex:none;padding:4px 11px;border-radius:999px;font-size:12.5px;border-width:1.5px}.lvl.lvs button i{width:9px;height:9px}
 </style>
 </head>
 <body>
@@ -238,7 +241,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 <div id="satBar"></div>
 <section class="scr" id="sPlan">
   <div class="snh"><span class="snwm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l5-3v14M10 21V5l6-2v18M16 21V9l3 1.5V21M12.5 8h1M12.5 11h1M12.5 14h1M12.5 17h1"/></svg></span><button class="snlogo" id="plHome" aria-label="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><i class="sndiv"></i><span class="snbld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l5-3v14M10 21V5l6-2v18M16 21V9l3 1.5V21M12.5 8h1M12.5 11h1M12.5 14h1M12.5 17h1"/></svg></span><button class="t snpick" id="plMap"><h1 id="plTitle">Chụp lỗi nhanh</h1><p><span id="plSub"></span> <svg class="dd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></p></button>
-    <button class="snsq" id="plFind" aria-label="Tìm lỗi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="snsq" id="plLay" aria-label="Chọn mặt bằng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".0"/></svg></button>
+    <button class="snsq" id="plFind" aria-label="Tìm lỗi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
     <button class="snex snsq" id="plEx" aria-label="Xuất file" title="Xuất file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
   <div class="snt"><span class="snc"><b id="plN">0</b> lỗi</span><span class="snl" id="plLv"></span></div>
   <div class="plch" id="plChips" hidden></div>
@@ -447,7 +450,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.10.2 (22/12/2026)";
+const VER = "1.11 (23/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -646,7 +649,7 @@ async function openPlan(planId, opt) {
 }
 const LV = { cao: ["Cao", "#ef4444"], tb: ["TB", "#f59e0b"], thap: ["Thấp", "#3b82f6"] };
 const lvC = i => (LV[i.mucDo] || LV.tb)[1];
-const lvHtml = v => '<div class="lvl">Mức độ' + Object.keys(LV).map(k => '<button data-lv="' + k + '" style="--c:' + LV[k][1] + '"' + (k === v ? ' class="on"' : "") + '><i style="background:' + LV[k][1] + '"></i>' + LV[k][0] + "</button>").join("") + "</div>";
+const lvHtml = v => '<div class="lvl lvs">' + Object.keys(LV).map(k => '<button data-lv="' + k + '" style="--c:' + LV[k][1] + '"' + (k === v ? ' class="on"' : "") + '><i style="background:' + LV[k][1] + '"></i>' + LV[k][0] + "</button>").join("") + "</div>";
 function lvBind(set) { $("plCard").querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { $("plCard").querySelectorAll("[data-lv]").forEach(x => x.classList.toggle("on", x === b)); set(b.dataset.lv); }); }
 function renderTop() {
   const pl = PV.pl, its = planItems(pl), n = its.length;
@@ -664,7 +667,6 @@ function planPicker() {
   $("ppAdd").onclick = async () => { bg.remove(); const n0 = PLANS.length; await importFromPicker(); if (PLANS.length > n0) goPlan(PLANS[n0]); };
 }
 $("plMap").onclick = () => PLANS.length ? planPicker() : importFromPicker();
-$("plLay").onclick = () => PLANS.length ? planPicker() : importFromPicker();
 async function focusItem(it) {
   if (!PV || !PV.pl || PV.pl.id !== it.plan) { CFG.plan = it.plan; saveCfg(); await openPlan(it.plan); }
   if (!PV || !PV.vp) return;
@@ -753,7 +755,7 @@ function placeNew(x, y, photo) {
   if (keep) { $("pcLoc").textContent = loc || "Theo dấu ghim trên bản vẽ"; return; } // chạm chỗ khác: dời ghim, giữ chữ đã gõ
   const no = planItems(PV.pl).length + 1;
   $("plCard").hidden = false;
-  $("plCard").innerHTML = '<div class="plk"><span class="no" id="pcNo" style="--c:' + (LV[PV.lv = PV.lv || "tb"] || LV.tb)[1] + '">' + no + '</span><span class="loc" id="pcLoc">' + esc(loc || "Theo dấu ghim trên bản vẽ") + '</span><button class="x" id="pcX" aria-label="Bỏ ghim">×</button></div>' +
+  $("plCard").innerHTML = '<div class="plk"><span class="no" id="pcNo" style="--c:' + (LV[PV.lv = PV.lv || "tb"] || LV.tb)[1] + '">' + no + '</span><span class="loc" id="pcLoc">' + esc(loc || "Theo dấu ghim trên bản vẽ") + '</span><button class="x" id="pcX" aria-label="Bỏ ghim">×</button></div>' + lvHtml(PV.lv) +
     '<div class="plrow"><img src="' + PV.photoUrl + '" id="pcImg" alt=""><div class="r"><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
     '<div class="pcact"><button class="pca" id="pcOld" hidden aria-label="Dùng mô tả lỗi cũ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Mô tả cũ</span></button><button class="pca" id="pcSave" aria-label="Lưu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H7a2 2 0 01-2-2z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg><span>Lưu</span></button><button class="pcok" id="pcNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.6"/></svg>Lưu, chụp tiếp</button></div>';
   $("pcImg").onclick = () => viewPhoto(PV.photo);
@@ -777,7 +779,7 @@ function itemCard(it) {
   PV.focus = it.id; drawPins();
   const url = URL.createObjectURL(it.photo);
   $("plCard").hidden = false;
-  $("plCard").innerHTML = '<div class="plk"><span class="no" id="pcNo" style="--c:' + lvC(it) + '">' + noOf(it) + '</span><span class="loc">' + esc(it.viTri || "Theo dấu ghim trên bản vẽ") + '</span><button class="x" id="pcX" aria-label="Đóng">×</button></div>' +
+  $("plCard").innerHTML = '<div class="plk"><span class="no" id="pcNo" style="--c:' + lvC(it) + '">' + noOf(it) + '</span><span class="loc">' + esc(it.viTri || "Theo dấu ghim trên bản vẽ") + '</span><button class="x" id="pcX" aria-label="Đóng">×</button></div>' + lvHtml(it.mucDo || "tb") +
     '<div class="plrow"><img src="' + url + '" id="pcImg" alt=""><div class="r"><div class="taw"><textarea class="inp" id="pcMo" rows="2" placeholder="Mô tả lỗi"></textarea><button class="mic" id="pcMic" aria-label="Nói mô tả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></div></div></div>' +
     '<div class="pcact"><button class="pca dl" id="pcDel" aria-label="Xóa lỗi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M9 7l1-3h4l1 3M6 7l1 13h10l1-13"/></svg><span>Xóa</span></button><button class="pca" id="pcPh" aria-label="Chụp lại ảnh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.6"/></svg><span>Chụp lại</span></button><button class="pca" id="pcRe" aria-label="Ghim thêm chỗ khác"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10.5a6 6 0 0112 0C18 15.4 12 21 12 21z"/><path d="M12 7.5v6M9 10.5h6"/></svg><span>Ghim thêm</span></button><button class="pcok" id="pcOk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H7a2 2 0 01-2-2z" transform="translate(0 0)"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>Lưu</button></div>';
   $("pcMo").value = it.moTa || "";

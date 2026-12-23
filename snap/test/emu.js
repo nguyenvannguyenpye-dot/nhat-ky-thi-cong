@@ -121,7 +121,10 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("Ô mô tả có nút micro: mở nhận giọng nói (hoặc báo máy chưa có), quay lại vẫn giữ ô mô tả", ((!tSp.includes(PKG) && sp2 && sp2.r !== undefined) || sp1 === "missing") && sp2 && sp2.card, { top: tSp, r1: sp1, r2: sp2 });
   check("Chuẩn hóa lời nói tên trục", (await ev(`return CL.voiceFix("tường trục a gạch bê xẹt một gạch hai bị nứt")`)) === "Tường trục (A-B)/(1-2) bị nứt");
   await ev(`document.getElementById("pcMo").value="Tuong nut chan"; return 1`);
-  check("1.10 Thẻ ghim mới không còn dòng Mức độ", await ev(`return !document.querySelector("#plCard [data-lv]")`));
+  await tapEl("#plCard [data-lv=cao]"); await sleep(400);
+  const z111 = await ev(`return {lv: CL.PV && CL.PV.lv, n: document.querySelectorAll("#plCard .lvs [data-lv]").length, lay: !!document.getElementById("plLay")}`);
+  check("1.11 Thẻ ghim mới có 3 nút mức độ gọn, chạm thật Cao chọn được; đầu trang bỏ nút trùng", z111 && z111.n === 3 && z111.lv === "cao" && !z111.lay, z111);
+  await tapEl("#plCard [data-lv=tb]"); await sleep(400);
   await tapEl("#pcSave"); await sleep(500);
   check("Lưu: có 1 lỗi (mức mặc định TB), ghim số 1 màu cam hiện trên bản vẽ", await ev(`return CL.ITEMS.length===1 && document.querySelectorAll("#plPins .pin:not(.new)").length===1 && CL.ITEMS[0].moTa==="Tuong nut chan" && CL.ITEMS[0].mucDo==="tb" && /245, 158, 11|#f59e0b/i.test(getComputedStyle(document.querySelector("#plPins .pin b")).backgroundColor + document.querySelector("#plPins .pin").style.cssText)`));
   check("Nút Chụp hình lỗi hiện lại sau khi lưu", await ev(`return !document.getElementById("plCam").disabled`));
@@ -284,9 +287,9 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   if (!z110) console.log("plFind tap: " + JSON.stringify({ z110t, st: await ev(`const r=document.getElementById("plFind").getBoundingClientRect(); const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return {r:[r.left,r.top,r.width,r.height], hit: e && (e.id || e.className || e.tagName), sheets: document.querySelectorAll(".sheetbg").length, hid: document.getElementById("plFind").hidden}`) }));
   check("1.10 Chạm thật nút Tìm: liệt kê các lỗi", z110 >= 4, z110);
   await tapEl("#fdL [data-it]"); await sleep(1200);
-  const z110b = await ev(`return {card: !document.getElementById("plCard").hidden, act: !!document.querySelector("#plCard .pcact"), lv: !!document.querySelector("#plCard [data-lv]")}`);
+  const z110b = await ev(`return {card: !document.getElementById("plCard").hidden, act: !!document.querySelector("#plCard .pcact"), lv: document.querySelectorAll("#plCard .lvs [data-lv]").length}`);
   shot("19-tim-loi-the-loi");
-  check("1.10 Chạm kết quả: mở thẻ lỗi có hàng nút mới, không còn dòng Mức độ", z110b && z110b.card && z110b.act && !z110b.lv, z110b);
+  check("1.10 Chạm kết quả: mở thẻ lỗi có hàng nút mới và 3 nút mức độ", z110b && z110b.card && z110b.act && z110b.lv === 3, z110b);
   const sat = await ev(`const h=document.querySelector("#sPlan .snh").getBoundingClientRect(); const v=getComputedStyle(document.documentElement).getPropertyValue("--sat"); return JSON.stringify({top:h.top, sat:v, pad:getComputedStyle(document.querySelector("#sPlan .snh")).paddingTop});`);
   console.log("1.10.1 thanh trạng thái: " + sat);
   { let o={}; try{o=JSON.parse(sat)}catch(e){}
