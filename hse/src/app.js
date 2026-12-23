@@ -55,6 +55,7 @@ async function ask(prompt, { images, signal }) {
 /* ---------- gửi ảnh qua app AI trong máy ---------- */
 const Ai = () => plug('Ai'), Bubble = () => plug('Bubble');
 const AIS = { claude: ['Claude', 'com.anthropic.claude', 'https://claude.ai/new'], gemini: ['Gemini', 'com.google.android.apps.bard', 'https://gemini.google.com/app'], chatgpt: ['ChatGPT', 'com.openai.chatgpt', 'https://chatgpt.com/'] };
+window.__ais = AIS; // cho bài thử trên máy giả lập: đổi sang app nhận ảnh có sẵn ở đó
 const HEAD = 'MÃ ẢNH HSE';
 // việc đang chờ được ghi lại, để Android có tắt app trong lúc ở app AI thì mở lại vẫn nhận được kết quả
 const pend = { get: () => JSON.parse(localStorage.getItem('hsePend') || 'null'), set: v => v ? localStorage.setItem('hsePend', JSON.stringify(v)) : localStorage.removeItem('hsePend') };
