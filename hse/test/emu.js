@@ -27,7 +27,7 @@ async function connect() {
   return false;
 }
 const ev = x => new Promise(res => {
-  const id = ++idn; pending[id] = m => res(m.result?.result ? m.result.result.value : { error: JSON.stringify(m.error || m.result) });
+  const id = ++idn; pending[id] = m => m.result?.exceptionDetails ? (console.log('EV LỖI ' + JSON.stringify(m.result.exceptionDetails.exception?.description || m.result.exceptionDetails.text).slice(0, 200)), res({ error: 'exception' })) : res(m.result?.result ? m.result.result.value : { error: JSON.stringify(m.error || m.result) });
   ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: `(async()=>{${x}})()`, awaitPromise: true, returnByValue: true } }));
   setTimeout(() => res({ error: 'timeout' }), 20000);
 });
@@ -68,7 +68,7 @@ const ITEMS = [ok2([200, 100, 600, 300], 'Không đội mũ bảo hộ', 'cao', 
   check('Bong bóng quay lại hiện trên app khác', /Window\{\w+ u0 vn\.baixep\.hse\}/.test(sh('adb shell dumpsys window windows')));
   // sao chép câu trả lời (như bấm Sao chép ở app AI), rồi chạm bong bóng thật để về
   const ma = await ev(`return String(__app.R.id%1e6)`);
-  await ev(`await Capacitor.Plugins.Ai.writeClip({text:'Kết quả:\n'+${JSON.stringify('```json\n')}+JSON.stringify({ma:${JSON.stringify(ma)},note:'',items:${JSON.stringify(ITEMS)}})})`);
+  const wc = await ev(`await Capacitor.Plugins.Ai.writeClip({text:'Kết quả: '+${JSON.stringify('```json\n')}+JSON.stringify({ma:${JSON.stringify(ma)},note:'',items:${JSON.stringify(ITEMS)}})});return 'ok'`); check('Sao chép câu trả lời mẫu', wc === 'ok', wc);
   const w = sh('adb shell dumpsys window windows').split('Window #').find(x => /u0 vn\.baixep\.hse\}/.test(x)) || '', m = /frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(w);
   if (m) sh(`adb shell input tap ${(+m[1] + +m[3]) / 2 | 0} ${(+m[2] + +m[4]) / 2 | 0}`); await sleep(2500);
   check('Chạm bong bóng về HSE', !!m && front().includes(PKG), m && m[0]); if (!front().includes(PKG)) sh(`adb shell am start -n ${PKG}/.MainActivity`);
