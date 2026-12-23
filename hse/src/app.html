@@ -1,12 +1,18 @@
-<div id="camv" role="dialog" aria-label="Máy ảnh">
-  <div class="tp"><b>HSE</b><button class="ico" id="cTor" aria-label="Đèn" aria-pressed="false" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 6 13.500h5L10.500 21 18 10h-5.500z"/></svg></button><button class="ico" id="cSet" aria-label="Khóa AI"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#tune"/></svg></button></div>
-  <div class="vw"><video id="cVid" autoplay playsinline muted></video><p id="cMsg" role="status">Đang mở máy ảnh…</p></div>
-  <div class="bt"><button class="sd" id="cPick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#pic"/></svg>Chọn ảnh</button><button id="shut" aria-label="Chụp ảnh" disabled></button><button class="sd" id="cHome"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#doc"/></svg>Đã chụp</button></div>
-</div>
-<dialog id="dKey" aria-labelledby="dKT"><div class="top"><h2 id="dKT">Khóa AI</h2><button class="ico" data-x aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#x"/></svg></button></div><form class="f" id="kF">
-  <p>App gửi ảnh cho Gemini của Google để tìm lỗi, nên cần một khóa của riêng bạn. Chỉ nhập một lần.</p>
+<div id="camCov" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#cam"/></svg><span role="status">Đang mở máy ảnh…</span></div>
+<dialog id="dAi" aria-labelledby="dAT"><div class="top"><h2 id="dAT">AI phân tích ảnh</h2><button class="ico" data-x aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#x"/></svg></button></div><div class="f">
+  <p id="aNote" role="status"></p>
+  <div class="aiseg" id="aSeg" role="group" aria-label="Chọn app AI"></div>
+  <textarea id="aTa" aria-label="Câu trả lời của AI" placeholder="Giữ lâu vào đây rồi chọn Dán" hidden></textarea>
+  <div class="two"><button id="aPaste">Dán kết quả</button><button class="pri" id="aGo"></button></div>
+  <button class="lnk" id="aKey">Muốn tự động hoàn toàn? Nhập khóa Gemini</button></div></dialog>
+<dialog id="dSet" aria-labelledby="dST"><div class="top"><h2 id="dST">Cài đặt</h2><button class="ico" data-x aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#x"/></svg></button></div><div class="f">
+  <div><label class="sw"><span>Mở app là bật máy ảnh ngay</span><input type="checkbox" id="sAuto"></label>
+  <label class="sw"><span>Bong bóng quay lại khi dùng AI<small>Đang ở app AI có bong bóng nổi, chạm để về ngay</small></span><input type="checkbox" id="sBub"></label></div>
+  <button id="sKey"></button><p class="mut" id="sVer"></p></div></dialog>
+<dialog id="dKey" aria-labelledby="dKT"><div class="top"><h2 id="dKT">Khóa Gemini</h2><button class="ico" data-x aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#x"/></svg></button></div><form class="f" id="kF">
+  <p>Có khóa thì chụp xong app tự phân tích, không phải chuyển sang app AI. Chỉ nhập một lần.</p>
   <p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Lấy khóa miễn phí ở Google AI Studio</a></p>
   <label class="t">Khóa Gemini<input id="kI" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <p id="kErr" role="alert" hidden></p>
   <p class="mut">Khóa chỉ lưu trên máy này. Với gói miễn phí, Google được dùng ảnh gửi lên để cải thiện sản phẩm của họ.</p>
-  <button class="pri" id="kOk">Kiểm tra và lưu</button></form></dialog>
+  <button class="pri" id="kOk">Kiểm tra và lưu</button><button type="button" id="kDel" hidden>Bỏ khóa, dùng app AI trong máy</button></form></dialog>
