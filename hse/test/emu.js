@@ -73,7 +73,10 @@ const ITEMS = [ok2([200, 100, 600, 300], 'Không đội mũ bảo hộ', 'cao', 
   if (m) sh(`adb shell input tap ${(+m[1] + +m[3]) / 2 | 0} ${(+m[2] + +m[4]) / 2 | 0}`); await sleep(2500);
   check('Chạm bong bóng về HSE', !!m && front().includes(PKG), m && m[0]); if (!front().includes(PKG)) sh(`adb shell am start -n ${PKG}/.MainActivity`);
   check('Về app tự đọc câu trả lời, ra 2 lỗi', await until(`__app.R?.items.length===2 && document.getElementById('scan').hidden`)); await sleep(3500); shot('04-ra-loi');
-  await tap('#bBB'); check('Mở lập biên bản', await until(`!document.getElementById('rep').hidden`)); shot('05-lap-bien-ban');
+  // bảng xem trước bộ nhớ tạm của Android nằm đè góc dưới trong vài giây, chờ nó tự tắt rồi mới chạm
+  for (let i = 0; i < 15 && /ClipboardOverlay|clipboard_overlay/i.test(sh('adb shell dumpsys window windows | grep -i "Window #"')); i++) await sleep(1000);
+  console.log('ở vị trí nút Biên bản: ' + await ev(`const b=document.getElementById('bBB').getBoundingClientRect(),e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return e.id||e.outerHTML.slice(0,80)`));
+  await tap('#bBB'); if (!await until(`!document.getElementById('rep').hidden`, 4)) { console.log('chạm lần hai'); await tap('#bBB'); } check('Mở lập biên bản', await until(`!document.getElementById('rep').hidden`)); shot('05-lap-bien-ban');
   await tap('#bPrev'); check('Xem trước biên bản', await until(`document.querySelectorAll('#pages canvas').length>=2`, 40)); await sleep(800); shot('06-xem-truoc');
   const share = () => /Chooser|Resolver|intentresolver/i.test(front());
   await tap('#bPdf'); await sleep(4000); shot('07-gui-pdf'); check('Lưu PDF mở bảng gửi', share(), front()); await back();
