@@ -107,7 +107,7 @@ async function shoot() {
 }
 $('shut').onclick = window.hseShoot = shoot;
 $('camCov').onclick = () => { $('camCov').hidden = true; };
-$('nBB').onclick = () => { if ($('recs').hidden) toast('Chụp ảnh trước rồi mới lập biên bản.'); else $('bNew').click(); };
+$('nBB').onclick = () => $('dBB').showModal();
 // biểu tượng máy ảnh ở màn ảnh cũng mở máy ảnh này
 document.addEventListener('click', e => { const l = e.target.closest('label'); if (l?.htmlFor === 'inCam') { e.preventDefault(); shoot(); } }, true);
 

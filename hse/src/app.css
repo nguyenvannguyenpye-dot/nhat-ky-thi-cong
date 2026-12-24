@@ -6,13 +6,31 @@ header .wrap{min-height:66px}
 #hHome h1{font-size:19px;font-weight:700}
 #hHome .dv{width:1px;height:34px;background:rgba(255,255,255,.35);margin-right:4px}
 #hHome .wm{position:absolute;right:-8px;top:-22px;width:128px;height:128px;opacity:.09;pointer-events:none}
-#bHome{border-radius:20px 20px 0 0;border-top:0;box-shadow:0 -4px 14px rgba(15,27,45,.1)}
-#bHome .wrap{grid-template-columns:1fr auto 1fr!important;align-items:center;justify-items:center;padding-block:4px 6px}
-#bHome .sd{flex-direction:column;gap:2px;border:0;background:none;color:#0b2a5b;font-size:13px;font-weight:700;min-height:58px;width:100%}
-#bHome .sd svg{width:27px;height:27px}
-#shut{width:76px;height:76px;min-height:0;border-radius:50%;border:4px solid #fff;background:#0b2a5b;color:#fff;margin-top:-30px;padding:0;box-shadow:0 4px 14px rgba(7,33,74,.35)}
-#shut svg{width:33px;height:33px}
+#bHome,#bWork{border-radius:20px 20px 0 0;border-top:0;box-shadow:0 -4px 14px rgba(15,27,45,.1)}
+#bHome .wrap,#bWork .wrap{grid-template-columns:1fr auto 1fr!important;align-items:center;justify-items:center;padding-block:4px 6px}
+#bHome .sd,#bWork .sd{flex-direction:column;gap:2px;border:0;background:none;color:#0b2a5b;font-size:13px;font-weight:700;min-height:58px;width:100%}
+.sd svg{width:27px;height:27px}
+.bar .shut{width:76px;height:76px;min-height:0;border-radius:50%;border:4px solid #fff;background:#0b2a5b;color:#fff;margin-top:-30px;padding:0;box-shadow:0 4px 14px rgba(7,33,74,.35)}
+.shut svg{width:33px;height:33px}
 #camCov{position:fixed;inset:0;z-index:30;background:#0f1b2d;color:#fff;display:grid;place-content:center;justify-items:center;gap:12px;font-weight:600}
 #camCov svg{width:56px;height:56px}
-#sHD{display:grid;grid-template-columns:26px minmax(0,1fr) 20px;gap:12px;text-align:left;padding:12px 14px;min-height:64px}
+/* chữ, ô nhập, nút theo cỡ của app Chụp lỗi nhanh */
+body{font:15px/1.45 Roboto,"Be Vietnam Pro",sans-serif}
+button,.btn{border-radius:10px;min-height:44px;font-size:14.5px;font-weight:700;padding:8px 14px}
+.f input:not([type=checkbox],[type=radio]),select,textarea,.amt input{min-height:42px!important;border-color:#c4cfdb!important;border-radius:9px!important;background:#fff!important;font-size:15px!important;padding:8px 10px!important}
+.ta textarea{padding-right:56px!important;min-height:66px!important}
+.f{gap:11px;padding:4px 14px 18px}.f label.t{font-size:13px;color:var(--mut);gap:4px}.f label.t>*{color:var(--ink)}
+.wrap{padding-inline:12px}.card{border-radius:12px}
+.sq{width:42px;min-height:42px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);margin-left:6px}
+#hWork .wrap{padding-right:12px}header h1{font-weight:700}
+.sev label,.sev.k2 label{min-height:42px;border:1.5px solid #d5dde6;font-weight:700}
+.nl .sev label:has([value=cao]:checked){border-color:#c8202f;background:#fbe9ea}.nl .sev label:has([value=tb]:checked){border-color:#d96400;background:#fdf0e4}.nl .sev label:has([value=thap]:checked){border-color:#d1a600;background:#fdf7dc}
+/* bảng kéo lên nền xám, thẻ trắng, nút đóng tròn */
+dialog{border-radius:16px 16px 0 0}.top{padding:12px 12px 8px 14px}.top h2{font-weight:700}
+.top .ico{width:36px;min-height:36px;border-radius:50%;background:#dde4ec;color:#334}.top .ico svg{width:19px;height:19px}
+#dSet,#dSet .top{background:#eef2f6}
+#dSet .f{gap:10px}#dSet .sw{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 14px}
+#sVer{text-align:center;font-size:12px}
+#bRep #rMiss{font-size:13px;line-height:1.3}
+#sHD{background:#fff;border-radius:12px;display:grid;grid-template-columns:26px minmax(0,1fr) 20px;gap:12px;text-align:left;padding:12px 14px;min-height:64px}
 #sHD strong{display:block;font-weight:600}#sHD small{display:block;color:var(--mut);font-size:14px;font-weight:400;overflow-wrap:anywhere}
