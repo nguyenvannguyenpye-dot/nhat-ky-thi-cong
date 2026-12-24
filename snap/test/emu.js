@@ -280,6 +280,8 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   await tapEl("#exCol"); await sleep(400);
   const z181 = await ev(`const on=document.getElementById("exCol").classList.contains("on"); const r=await buildPlanPdf(PV.pl,true,()=>{},X.lv,X.col); return {on, col: X.col, ok: r.blob.size>1000}`);
   check("1.8.1 Chạm thật tắt Hiện cột Mức độ: PDF dựng được không có cột này", z181 && !z181.on && z181.col === false && z181.ok, z181);
+  const z112 = await ev(`const ph = new Blob(["x"], {type:"image/jpeg"}); const its = [1,2,3].map(n => ({id:"g"+n, no:n, moTa:"Mạch vữa chưa đầy", mucDo:"tb", photo:ph, viTri:"Trục "+n})).concat([{id:"g4", no:4, moTa:"Khác", mucDo:"tb", photo:ph, viTri:"x"}]); const r = groupRows(its); return {n:r.length, no:r[0].no, loc:r[0].viTri}`);
+  check("1.12 Gom lỗi cùng mô tả + ảnh thành 1 hàng biên bản (STT 1–3)", z112 && z112.n === 2 && z112.no === "1–3", z112);
   await ev(`X.col=true; return 1`);
   // 1.10: nút Tìm lỗi trên đầu trang
   await sleep(800); let z110 = 0, z110t = [];
