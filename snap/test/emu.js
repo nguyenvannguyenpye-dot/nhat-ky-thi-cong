@@ -292,6 +292,17 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   const z110b = await ev(`return {card: !document.getElementById("plCard").hidden, act: !!document.querySelector("#plCard .pcact"), lv: document.querySelectorAll("#plCard .lvs [data-lv]").length}`);
   shot("19-tim-loi-the-loi");
   check("1.10 Chạm kết quả: mở thẻ lỗi có hàng nút mới và 3 nút mức độ", z110b && z110b.card && z110b.act && z110b.lv === 3, z110b);
+  await tapEl("#pcImg"); await sleep(900);
+  const zp1 = await ev(`return !!document.querySelector(".phv")`);
+  await tapEl(".phv img"); await sleep(900);
+  const zp2 = await ev(`const d=document.querySelector(".phv"); if(!d) return {open:false}; const T=(id,x,y)=>new Touch({identifier:id,target:d,clientX:x,clientY:y}); const W=innerWidth/2,H=innerHeight/2;
+    d.dispatchEvent(new TouchEvent("touchstart",{touches:[T(1,W-40,H),T(2,W+40,H)],cancelable:true,bubbles:true}));
+    d.dispatchEvent(new TouchEvent("touchmove",{touches:[T(1,W-120,H),T(2,W+120,H)],cancelable:true,bubbles:true}));
+    d.dispatchEvent(new TouchEvent("touchend",{touches:[],cancelable:true,bubbles:true}));
+    return {open:true, s: window.__phZ && +window.__phZ.s.toFixed(2)}`);
+  check("1.12.1 Chạm thật ảnh lỗi: mở ảnh, chạm ảnh không đóng, hai ngón phóng to được", zp1 && zp2 && zp2.open && zp2.s > 2, { zp1, zp2 });
+  await tapEl(".phv button"); await sleep(600);
+  check("1.12.1 Nút × đóng màn xem ảnh", await ev(`return !document.querySelector(".phv")`));
   const sat = await ev(`const h=document.querySelector("#sPlan .snh").getBoundingClientRect(); const v=getComputedStyle(document.documentElement).getPropertyValue("--sat"); return JSON.stringify({top:h.top, sat:v, pad:getComputedStyle(document.querySelector("#sPlan .snh")).paddingTop});`);
   console.log("1.10.1 thanh trạng thái: " + sat);
   { let o={}; try{o=JSON.parse(sat)}catch(e){}

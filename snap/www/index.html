@@ -93,7 +93,7 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 .aiseg{display:flex;gap:6px;margin:2px 0 8px}.aiseg button{flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid #d5dde6;font-weight:700;font-size:14px;color:#4a5a6a;background:#fff}.aiseg button.on{border-color:#6d4aff;background:#6d4aff;color:#fff}
 .lsel .aiit.on{background:#f3f0ff}.lsel .aiit.on .ck{background:#6d4aff;border-color:#6d4aff}
 /* xem ảnh, xem trước */
-.phv{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}.phv img{max-width:100%;max-height:100%}.phv button{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:24px}
+.phv{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}.phv img{max-width:100%;max-height:100%;transform-origin:center;will-change:transform;touch-action:none}.phv{touch-action:none}.phv button{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:24px}
 .pvw{flex:1;position:relative;min-height:0;background:#7b838e}
 #pvImgs{position:absolute;inset:0;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 #pvIn{padding:10px;display:flex;flex-direction:column;gap:10px;align-items:stretch;min-width:100%}
@@ -795,9 +795,29 @@ function itemCard(it) {
   $("pcPh").onclick = async () => { const raw = await getPhoto("cam"); if (!raw) return; it.photo = await shrink(raw); it.moTa = $("pcMo").value.trim(); it.updated = Date.now(); await putItem(it); itemCard(it); toast("Đã thay ảnh"); };
   $("pcDel").onclick = async () => { if (!(await confirmBox("Xóa lỗi số " + noOf(it) + "?", it.moTa || "", "Xóa"))) return; await delItem(it.id); ITEMS = ITEMS.filter(i => i !== it); closeCard(); renderTop(); toast("Đã xóa, các số sau được đánh lại"); };
 }
+// xem ảnh: hai ngón để phóng to, kéo để di chuyển, chạm đúp phóng/thu; đóng bằng nút × hoặc nút quay lại (1.12.1)
 function viewPhoto(blob) {
   const d = document.createElement("div"); d.className = "phv"; const u = URL.createObjectURL(blob);
-  d.innerHTML = '<img src="' + u + '"><button>×</button>'; d.onclick = () => { d.remove(); URL.revokeObjectURL(u); }; document.body.appendChild(d);
+  d.innerHTML = '<img src="' + u + '" draggable="false"><button aria-label="Đóng">×</button>'; document.body.appendChild(d);
+  const img = d.querySelector("img"), Z = { s: 1, x: 0, y: 0 }; let g = null, lastTap = 0;
+  const close = () => { d.remove(); URL.revokeObjectURL(u); };
+  d.querySelector("button").onclick = e => { e.stopPropagation(); close(); };
+  const clamp = () => { Z.s = Math.min(8, Math.max(1, Z.s)); if (Z.s === 1) { Z.x = Z.y = 0; } else { const mx = d.clientWidth * (Z.s - 1) / 2 + 40, my = d.clientHeight * (Z.s - 1) / 2 + 40; Z.x = Math.max(-mx, Math.min(mx, Z.x)); Z.y = Math.max(-my, Math.min(my, Z.y)); } };
+  const apply = () => { img.style.transform = "translate(" + Z.x + "px," + Z.y + "px) scale(" + Z.s + ")"; };
+  const pts = t => [...t].map(q => [q.clientX, q.clientY]);
+  d.addEventListener("touchstart", e => { if (e.target.closest("button")) return; e.preventDefault(); const p = pts(e.touches);
+    g = p.length >= 2 ? { k: 2, d0: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]), s0: Z.s, x0: Z.x, y0: Z.y, c: [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2] } : { k: 1, p0: p[0], x0: Z.x, y0: Z.y, mv: 0 }; }, { passive: false });
+  d.addEventListener("touchmove", e => { if (!g) return; e.preventDefault(); const p = pts(e.touches);
+    if (g.k === 2 && p.length >= 2) { const r = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) / g.d0, ns = Math.min(8, Math.max(1, g.s0 * r)), cx = g.c[0] - d.clientWidth / 2, cy = g.c[1] - d.clientHeight / 2;
+      Z.x = cx - (cx - g.x0) * ns / g.s0; Z.y = cy - (cy - g.y0) * ns / g.s0; Z.s = ns; }
+    else if (g.k === 1) { const dx = p[0][0] - g.p0[0], dy = p[0][1] - g.p0[1]; g.mv = Math.max(g.mv, Math.hypot(dx, dy)); if (Z.s > 1) { Z.x = g.x0 + dx; Z.y = g.y0 + dy; } }
+    clamp(); apply(); }, { passive: false });
+  d.addEventListener("touchend", e => { if (!g) return; if (e.touches.length) { const p = pts(e.touches); g = { k: 1, p0: p[0], x0: Z.x, y0: Z.y, mv: 99 }; return; }
+    if (g.k === 1 && g.mv < 10) { const now = Date.now(); if (now - lastTap < 320) { if (Z.s > 1) { Z.s = 1; } else { const cx = g.p0[0] - d.clientWidth / 2, cy = g.p0[1] - d.clientHeight / 2; Z.s = 2.5; Z.x = -cx * 1.5; Z.y = -cy * 1.5; } clamp(); img.style.transition = "transform .2s"; apply(); setTimeout(() => img.style.transition = "", 220); lastTap = 0; } else lastTap = now; }
+    g = null; });
+  d.addEventListener("dblclick", e => { Z.s = Z.s > 1 ? 1 : 2.5; Z.x = Z.y = 0; clamp(); apply(); });
+  d.addEventListener("wheel", e => { e.preventDefault(); Z.s *= e.deltaY < 0 ? 1.15 : 1 / 1.15; clamp(); apply(); }, { passive: false });
+  window.__phZ = Z;
 }
 function emptyTap(x, y) {
   if (!$("plCard").hidden) { closeCard(); return; } // đang mở ô thì chạm ra ngoài là đóng
