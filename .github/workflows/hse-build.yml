@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - run: npm install
-      - run: python3 build.py && cp node_modules/@capacitor/core/dist/capacitor.js www/capacitor.js && cp node_modules/@mediapipe/tasks-vision/vision_bundle.mjs www/ai/vision.js && cp node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.* www/ai/ && ls -la www/ai
+      - run: python3 build.py && cp node_modules/@capacitor/core/dist/capacitor.js www/capacitor.js
       - run: npx cap add android
       - name: App icon
         run: |
@@ -24,7 +24,7 @@ jobs:
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#0b2a5b'
       - run: npx cap sync android
       - run: |
-          cp MainActivity.java AiPlugin.java BubblePlugin.java BubbleService.java android/app/src/main/java/vn/baixep/hse/
+          cp MainActivity.java SpeechPlugin.java android/app/src/main/java/vn/baixep/hse/
           python3 patch-manifest.py android/app/src/main/AndroidManifest.xml
           V=$(cat VERSION); C=$(echo $V | awk -F. '{print $1*100+$2}')
           sed -i "s/versionCode 1/versionCode $C/; s/versionName \"1.0\"/versionName \"$V\"/" android/app/build.gradle
