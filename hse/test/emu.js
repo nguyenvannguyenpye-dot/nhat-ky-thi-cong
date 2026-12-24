@@ -41,7 +41,7 @@ const back = async () => { sh('adb shell input keyevent 4'); await sleep(1200); 
 const front = () => sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1`);
 const inCam = async (n = 12) => { for (let i = 0; i < n; i++) { if (/camera/i.test(front())) return true; await sleep(1000); } return false; };
 const ok2 = (b, t, s, c, k) => ({ box_2d: b, t, d: 'Nhìn thấy trong ảnh thử.', fix: 'Khắc phục ngay.', s, c, q: 1, k });
-const ITEMS = [ok2([200, 100, 600, 300], 'Không đội mũ bảo hộ', 'cao', 'PPE', 'a'), ok2([300, 600, 800, 900], 'Mép sàn không có lan can', 'cao', 'CAO', 'b')];
+const ITEMS = [ok2([[200, 100, 600, 300], [450, 400, 700, 520]], 'Không đội mũ bảo hộ', 'cao', 'PPE', 'a'), ok2([300, 600, 800, 900], 'Mép sàn không có lan can', 'cao', 'CAO', 'b')];
 (async () => {
   check('Mở app là máy ảnh điện thoại tự bật', await inCam(25), front()); shot('01-may-anh');
   // chụp thật bằng app máy ảnh của máy giả lập
@@ -72,7 +72,7 @@ const ITEMS = [ok2([200, 100, 600, 300], 'Không đội mũ bảo hộ', 'cao', 
   const w = sh('adb shell dumpsys window windows').split('Window #').find(x => /u0 vn\.baixep\.hse\}/.test(x)) || '', m = /frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(w);
   if (m) sh(`adb shell input tap ${(+m[1] + +m[3]) / 2 | 0} ${(+m[2] + +m[4]) / 2 | 0}`); await sleep(2500);
   check('Chạm bong bóng về HSE', !!m && front().includes(PKG), m && m[0]); if (!front().includes(PKG)) sh(`adb shell am start -n ${PKG}/.MainActivity`);
-  check('Về app tự đọc câu trả lời, ra 2 lỗi', await until(`__app.R?.items.length===2 && document.getElementById('scan').hidden`)); await sleep(3500); shot('04-ra-loi');
+  check('Về app tự đọc câu trả lời, ra 2 lỗi', await until(`__app.R?.items.length===2 && document.getElementById('scan').hidden`)); check('Một lỗi hai người có hai khung', await ev(`return __app.R.items[0].m.length===1&&__app.R.items[0].q===2`) === true); await sleep(3500); shot('04-ra-loi');
   // bảng xem trước bộ nhớ tạm của Android nằm đè góc dưới trong vài giây, chờ nó tự tắt rồi mới chạm
   for (let i = 0; i < 15 && /ClipboardOverlay|clipboard_overlay/i.test(sh('adb shell dumpsys window windows | grep -i "Window #"')); i++) await sleep(1000);
   console.log('ở vị trí nút Biên bản: ' + await ev(`const b=document.getElementById('bBB').getBoundingClientRect(),e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return e.id||e.outerHTML.slice(0,80)`));

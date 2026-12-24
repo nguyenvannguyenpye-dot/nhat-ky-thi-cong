@@ -33,9 +33,12 @@ async function call(path, opt = {}, k = key()) {
 }
 // AI trả khung theo [ymin,xmin,ymax,xmax] thang 0-1000; trang chính cần [x1,y1,x2,y2] theo pixel
 const toNorm = p => p
-  .replace(/"box":\[x1,y1,x2,y2\]/, '"box_2d":[ymin,xmin,ymax,xmax]')
-  .replace(/^- box: .*$/m, '- box_2d: [ymin, xmin, ymax, xmax], số nguyên từ 0 đến 1000 theo chiều cao và chiều rộng ảnh, ước lượng bằng mắt quanh đối tượng, không cần sát.');
-const fromNorm = (o, w, h) => ({ note: o?.note || '', items: (Array.isArray(o?.items) ? o.items : []).map(({ box_2d: b, ...i }) => ({ ...i, box: Array.isArray(b) && b.length === 4 ? [b[1] * w / 1000, b[0] * h / 1000, b[3] * w / 1000, b[2] * h / 1000] : [] })) });
+  .replace(/"box":\[\[x1,y1,x2,y2\]\]/, '"box_2d":[[ymin,xmin,ymax,xmax]]')
+  .replace(/^- box: .*$/m, '- box_2d: danh sách khung [ymin, xmin, ymax, xmax], tối đa 6, số nguyên từ 0 đến 1000 theo chiều cao và chiều rộng ảnh. Mỗi khung ôm vừa một đối tượng, ước lượng bằng mắt. Lỗi kéo dài như mép sàn thì khoanh đoạn rõ nhất, không kéo hết ảnh.');
+const fromNorm = (o, w, h) => {
+  const px = b => Array.isArray(b) && b.length === 4 ? [b[1] * w / 1000, b[0] * h / 1000, b[3] * w / 1000, b[2] * h / 1000] : [];
+  return { note: o?.note || '', items: (Array.isArray(o?.items) ? o.items : []).map(({ box_2d: b, ...i }) => ({ ...i, box: (Array.isArray(b?.[0]) ? b : [b]).map(px) })) };
+};
 async function ask(prompt, { images, signal }) {
   if (!key()) return viaApp(prompt, images, signal);
   const [, w, h] = /rộng (\d+) px, cao (\d+) px/.exec(prompt).map(Number);
