@@ -266,6 +266,8 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   await tapEl("#aiOk"); await sleep(900);
   const z17d = await ev(`return {n: CL.ITEMS.filter(i=>/^Câu đã sửa số/.test(i.moTa)).length, all: CL.ITEMS.length}`);
   check("1.7 Chạm thật Áp dụng: các câu mô tả được thay, không mất lỗi", z17d && z17d.n === z17r.n && z17d.all === 4, z17d);
+  const zgm = await ev(`const r1=aiFind('Chắc chắn rồi!\\n{"chuploi":1,"sua":[{"ma":"L1","mo\\\\_ta":"Tường nứt.","doi":"x"}]}'); const r2=aiFind('{“chuploi”:1,“sua”:[{“ma”:“L1”,“mo_ta”:“Dầm rỗ.”,“doi”:“y”}]}'); return {a: r1 && r1[0].mo_ta, b: r2 && r2[0].mo_ta}`);
+  check("1.12.5 Đọc được câu trả lời kiểu Gemini (markdown mo\\_ta, ngoặc kép cong)", zgm && zgm.a === "Tường nứt." && zgm.b === "Dầm rỗ.", zgm);
   // 1.12.4: app bị tắt nền khi đang ở app AI vẫn nhớ việc chờ kết quả, mở lại tự đọc bộ nhớ tạm (đọc lặp nhiều lần)
   await ev(`localStorage.setItem("cl-aiw", JSON.stringify({ids: CL.ITEMS.slice(0,2).map(i=>i.id), t: Date.now()-5000})); const a=Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai"); await a.writeClip({text: JSON.stringify({chuploi:1,sua:[{ma:"L1",mo_ta:"Câu khôi phục sau khi mở lại app, giữ đủ mọi ý của câu gốc không bỏ chữ.",doi:"thử"}]})}); return 1`);
   await sleep(3000); // chờ WebView ghi localStorage xuống đĩa

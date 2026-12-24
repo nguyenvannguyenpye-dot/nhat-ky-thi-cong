@@ -467,7 +467,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.12.4 (24/12/2026)";
+const VER = "1.12.5 (24/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1291,7 +1291,7 @@ TRẢ VỀ ĐÚNG MẪU, đủ ${its.length} dòng, giữ nguyên mã:
 {"chuploi":1,"sua":[{"ma":"L1","mo_ta":"","doi":""}]}`;
 }
 function aiFind(t) {
-  t = String(t || ""); if (t.includes(AI_HEAD)) return null;
+  t = String(t || ""); t = t.replace(/\\_/g, "_").replace(/[“”„]/g, '"'); /* Gemini chép dạng markdown: mo\_ta, ngoặc kép cong */ if (t.includes(AI_HEAD)) return null;
   const m = t.match(/\{[\s\S]*"sua"[\s\S]*\]\s*\}/); if (!m) return null;
   let x = m[0];
   for (let k = 0; k < 3; k++) { try { const o = JSON.parse(x); if (o && Array.isArray(o.sua)) return o.sua; } catch (e) {} x = x.replace(/[“”„]/g, '"').replace(/,\s*([}\]])/g, "$1").replace(/\u00a0/g, " "); }

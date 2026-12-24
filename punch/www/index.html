@@ -437,7 +437,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.40.4 (24/12/2026)";
+const VER = "1.40.5 (24/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -1218,7 +1218,7 @@ function parseLoose(t) {
   return (o.yeu_cau || o.muc_do) && (o.yeu_cau || o.nhom) ? o : null;
 }
 function findJSON(t) {
-  t = String(t || "");
+  t = String(t || "").replace(/\\_/g, "_").replace(/[“”„]/g, '"'); /* Gemini chép dạng markdown */
   if (t.includes(PROMPT_HEAD)) { const k = t.lastIndexOf('"trich_dan":[]}'); if (k < 0) return null; t = t.slice(k + 15); }
   if (!t.includes("{")) return parseLoose(t);
   for (let i = t.indexOf("{"); i >= 0; i = t.indexOf("{", i + 1)) {
@@ -3919,7 +3919,7 @@ TRẢ VỀ ĐÚNG MẪU, đủ ${its.length} dòng, giữ nguyên mã:
 {"defect":1,"sua":[{"ma":"L1","mo_ta":"","doi":""}]}`;
 }
 function baiFind(t) {
-  t = String(t || ""); if (t.includes(BAI_HEAD)) return null;
+  t = String(t || ""); t = t.replace(/\\_/g, "_").replace(/[“”„]/g, '"'); /* Gemini chép dạng markdown: mo\_ta, ngoặc kép cong */ if (t.includes(BAI_HEAD)) return null;
   const m = t.match(/\{[\s\S]*"sua"[\s\S]*\]\s*\}/); if (!m) return null;
   let x = m[0];
   for (let k = 0; k < 3; k++) { try { const o = JSON.parse(x); if (o && Array.isArray(o.sua)) return o.sua; } catch (e) {} x = x.replace(/[“”„]/g, '"').replace(/,\s*([}\]])/g, "$1").replace(/\u00a0/g, " "); }
