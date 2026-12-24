@@ -437,7 +437,7 @@ textarea.inp{overflow:hidden}
 window.__errs = [];
 window.addEventListener("error", e => { window.__errs.push(String(e.message)); try { toast("Lỗi app: " + e.message, 6000); } catch (x) {} });
 window.addEventListener("unhandledrejection", e => { window.__errs.push(String(e.reason && e.reason.message || e.reason)); });
-const VER = "1.40.2 (24/12/2026)";
+const VER = "1.40.3 (24/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const IC = {
@@ -3368,18 +3368,28 @@ function planLoc(pl, x, y) {
   const med = axes.length ? Math.min(...axes.map(a => a.med)) : 60;
   // dầm: nhãn nằm dọc theo dầm; tìm nhãn có đường tâm gần điểm chạm và cùng nhịp
   let bm = null, bd = 1e9;
+  const pairOf = a => a.out ? ["~" + a.t] : a.on ? [a.t] : a.t.split("-");
+  const same = (a, b) => { if (!a || !b) return true; if (a.out || b.out) return a.out && b.out && a.t === b.t; if (a.t === b.t) return true; const pa = pairOf(a), pb = pairOf(b); return (a.on && pb.includes(a.t)) || (b.on && pa.includes(b.t)); };
   pl.bm.forEach(b => {
     const [s, bx, by, ux, uy, w, sz] = b, nx = -uy, ny = ux, cx = bx + ux * w / 2 + nx * sz * 0.35, cy = by + uy * w / 2 + ny * sz * 0.35;
     const dx = x - cx, dy = y - cy, along = Math.abs(dx * ux + dy * uy), perp = Math.abs(dx * nx + dy * ny);
-    // nhãn dầm đặt TRÊN đường dầm (dầm ở phía chân chữ): điểm chạm vượt quá đỉnh chữ là đã sang ô sàn bên kia (1.40.2)
-    const up = (x - bx) * nx + (y - by) * ny;
-    if (up > sz * 1.1) return;
-    if (perp > Math.max(sz * 2.4, med * 0.045) || along > med * 0.55) return;
-    const sc = perp + along * 0.08; if (sc < bd) { bd = sc; bm = s; }
+    if (along > med * 0.55) return;
+    // dầm chỉ chạy trong nhịp có nhãn: điểm chạm ở nhịp khác (theo chiều dầm) thì không phải dầm này
+    const hz = Math.abs(ux) >= Math.abs(uy), kA = hz ? "v" : "h", kP = hz ? "h" : "v";
+    if (!same(near(kA, hz ? x : y, hz ? y : x), near(kA, hz ? cx : cy, hz ? cy : cx))) return;
+    // nhãn sát một trục: dầm nằm trên trục đó, điểm chạm phải gần đường trục
+    const lp = hz ? cy : cx, pp = hz ? y : x; let ax0 = null;
+    pl.ax.forEach(q => { if (q.k === kP && Math.abs(q.p - lp) <= sz * 3 && (ax0 === null || Math.abs(q.p - lp) < Math.abs(ax0 - lp))) ax0 = q.p; });
+    let sc;
+    if (ax0 !== null) { const dd = Math.abs(pp - ax0); if (dd > sz * 0.8) return; sc = dd + along * 0.08; }
+    else {
+      // dầm phụ không nằm trên trục: nhãn đặt trên đường dầm (phía chân chữ); vượt quá đỉnh chữ là sang ô sàn
+      const up = (x - bx) * nx + (y - by) * ny; if (up > sz * 1.1 || up < -sz * 1.6) return;
+      if (perp > Math.max(sz * 2.4, med * 0.045)) return; sc = perp + along * 0.08;
+    }
+    if (sc < bd) { bd = sc; bm = s; }
   });
   // tên phòng: chỉ lấy khi nhãn ở CÙNG ô lưới trục với điểm chạm (hoặc rất gần), tránh lấy tên phòng bên cạnh
-  const pairOf = a => a.out ? ["~" + a.t] : a.on ? [a.t] : a.t.split("-");
-  const same = (a, b) => { if (!a || !b) return true; if (a.out || b.out) return a.out && b.out && a.t === b.t; if (a.t === b.t) return true; const pa = pairOf(a), pb = pairOf(b); return (a.on && pb.includes(a.t)) || (b.on && pa.includes(b.t)); };
   let rm = null, rd = 1e9; pl.rm.forEach(r => { const d = Math.hypot(r[1] - x, r[2] - y); if (d >= rd || d > med * 1.2) return;
     if (d > med * 0.5 && !(same(V, near("v", r[1], r[2])) && same(H, near("h", r[2], r[1])))) return;
     rd = d; rm = r[0]; });
