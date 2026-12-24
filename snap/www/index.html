@@ -231,6 +231,10 @@ textarea.inp{resize:none;min-height:66px;line-height:1.4}
 
 /* 1.11: chọn mức độ gọn trên thẻ */
 .lvl.lvs{gap:6px;margin:2px 0 6px}.lvl.lvs button{flex:none;padding:4px 11px;border-radius:999px;font-size:12.5px;border-width:1.5px}.lvl.lvs button i{width:9px;height:9px}
+
+/* 1.12.3: sửa tay vị trí */
+.plk .lpen{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#56677a;background:#eef2f6}.plk .lpen svg{width:16px;height:16px}
+.plk .locin{flex:1;min-width:0;height:34px;padding:4px 10px;font-size:14px;font-weight:600}
 </style>
 </head>
 <body>
@@ -463,7 +467,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.12.2 (24/12/2026)";
+const VER = "1.12.3 (24/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -663,6 +667,16 @@ async function openPlan(planId, opt) {
 const LV = { cao: ["Cao", "#ef4444"], tb: ["TB", "#f59e0b"], thap: ["Thấp", "#3b82f6"] };
 const lvC = i => (LV[i.mucDo] || LV.tb)[1];
 const lvHtml = v => '<div class="lvl lvs">' + Object.keys(LV).map(k => '<button data-lv="' + k + '" style="--c:' + LV[k][1] + '"' + (k === v ? ' class="on"' : "") + '><i style="background:' + LV[k][1] + '"></i>' + LV[k][0] + "</button>").join("") + "</div>";
+// sửa tay dòng vị trí (1.12.3): chạm dòng vị trí hoặc bút chì để sửa
+function locEdit(get, set) {
+  const sp = $("plCard").querySelector(".plk .loc"); if (!sp) return;
+  const pen = document.createElement("button"); pen.className = "lpen"; pen.id = "pcLocE"; pen.setAttribute("aria-label", "Sửa vị trí");
+  pen.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
+  sp.after(pen);
+  const go = () => { if ($("pcLocIn")) return; const i = document.createElement("input"); i.className = "inp locin"; i.id = "pcLocIn"; i.value = get(); i.placeholder = "Nhập vị trí lỗi";
+    sp.replaceWith(i); pen.hidden = true; i.oninput = () => set(i.value.trim()); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+  sp.onclick = go; pen.onclick = go;
+}
 function lvBind(set) { $("plCard").querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { $("plCard").querySelectorAll("[data-lv]").forEach(x => x.classList.toggle("on", x === b)); set(b.dataset.lv); }); }
 function renderTop() {
   const pl = PV.pl, its = planItems(pl), n = its.length;
@@ -765,7 +779,7 @@ function placeNew(x, y, photo) {
   const loc = planLoc(PV.pl, x, y), keep = PV.pin && !$("plCard").hidden && $("pcSave");
   PV.pin = { x: +x.toFixed(2), y: +y.toFixed(2), loc }; PV.focus = null; $("plHint").hidden = true; drawPins();
   try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
-  if (keep) { $("pcLoc").textContent = loc || "Theo dấu ghim trên bản vẽ"; return; } // chạm chỗ khác: dời ghim, giữ chữ đã gõ
+  if (keep) { if ($("pcLocIn")) $("pcLocIn").value = loc || ""; else if ($("pcLoc")) $("pcLoc").textContent = loc || "Theo dấu ghim trên bản vẽ"; return; } // chạm chỗ khác: dời ghim, giữ chữ đã gõ
   const no = planItems(PV.pl).length + 1;
   $("plCard").hidden = false;
   $("plCard").innerHTML = '<div class="plk"><span class="no" id="pcNo" style="--c:' + (LV[PV.lv = PV.lv || "tb"] || LV.tb)[1] + '">' + no + '</span><span class="loc" id="pcLoc">' + esc(loc || "Theo dấu ghim trên bản vẽ") + '</span><button class="x" id="pcX" aria-label="Bỏ ghim">×</button></div>' + lvHtml(PV.lv) +
@@ -773,6 +787,7 @@ function placeNew(x, y, photo) {
     '<div class="pcact"><button class="pca" id="pcOld" hidden aria-label="Dùng mô tả lỗi cũ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Mô tả cũ</span></button><button class="pca" id="pcSave" aria-label="Lưu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H7a2 2 0 01-2-2z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg><span>Lưu</span></button><button class="pcok" id="pcNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2 2 0 015 6.5h2.2l1.5-2h6.6l1.5 2H19a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.6"/></svg>Lưu, chụp tiếp</button></div>';
   $("pcImg").onclick = () => viewPhoto(PV.photo);
   lvBind(v => { PV.lv = v; CFG.lv = v; saveCfg(); $("pcNo").style.setProperty("--c", LV[v][1]); drawPins(); });
+  locEdit(() => PV.pin.loc || "", v => { PV.pin.loc = v; PV.pin.locHand = true; });
   $("pcX").onclick = () => { PV.pin = null; $("plCard").hidden = true; $("plHint").hidden = false; drawPins(); };
   $("pcMic").onclick = micInput;
   if (ITEMS.some(i => i.moTa)) { $("pcOld").hidden = false; $("pcOld").onclick = pickOldDesc; }
@@ -798,10 +813,11 @@ function itemCard(it) {
   $("pcMo").value = it.moTa || "";
   $("pcImg").onclick = () => viewPhoto(it.photo);
   $("pcMic").onclick = micInput;
-  let lv = it.mucDo || "tb"; lvBind(v => { lv = v; $("pcNo").style.setProperty("--c", LV[v][1]); });
-  $("pcRe").onclick = async () => { const v = $("pcMo").value.trim(); if (v !== (it.moTa || "") || lv !== (it.mucDo || "tb")) { it.moTa = v; it.mucDo = lv; it.updated = Date.now(); await putItem(it); } reuseStart(it); };
+  let lv = it.mucDo || "tb", vt = it.viTri || ""; lvBind(v => { lv = v; $("pcNo").style.setProperty("--c", LV[v][1]); });
+  locEdit(() => vt, v => { vt = v; });
+  $("pcRe").onclick = async () => { const v = $("pcMo").value.trim(); if (v !== (it.moTa || "") || lv !== (it.mucDo || "tb") || vt !== (it.viTri || "")) { it.moTa = v; it.mucDo = lv; it.viTri = vt; it.updated = Date.now(); await putItem(it); } reuseStart(it); };
   $("pcX").onclick = () => closeCard();
-  $("pcOk").onclick = async () => { it.moTa = $("pcMo").value.trim(); it.mucDo = lv; it.updated = Date.now(); await putItem(it); closeCard(); renderTop(); toast("Đã lưu lỗi số " + noOf(it)); };
+  $("pcOk").onclick = async () => { it.moTa = $("pcMo").value.trim(); it.mucDo = lv; it.viTri = vt; it.updated = Date.now(); await putItem(it); closeCard(); renderTop(); toast("Đã lưu lỗi số " + noOf(it)); };
   $("pcPh").onclick = async () => { const raw = await getPhoto("cam"); if (!raw) return; it.photo = await shrink(raw); it.moTa = $("pcMo").value.trim(); it.updated = Date.now(); await putItem(it); itemCard(it); toast("Đã thay ảnh"); };
   $("pcDel").onclick = async () => { if (!(await confirmBox("Xóa lỗi số " + noOf(it) + "?", it.moTa || "", "Xóa"))) return; await delItem(it.id); ITEMS = ITEMS.filter(i => i !== it); closeCard(); renderTop(); toast("Đã xóa, các số sau được đánh lại"); };
 }

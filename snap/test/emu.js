@@ -303,6 +303,11 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("1.12.1 Chạm thật ảnh lỗi: mở ảnh, chạm ảnh không đóng, hai ngón phóng to được", zp1 && zp2 && zp2.open && zp2.s > 2, { zp1, zp2 });
   await tapEl(".phv button"); await sleep(600);
   check("1.12.1 Nút × đóng màn xem ảnh", await ev(`return !document.querySelector(".phv")`));
+  await tapEl("#pcLocE"); await sleep(700);
+  const zl1 = await ev(`const i=document.getElementById("pcLocIn"); if(!i) return null; const id=CL.PV && CL.PV.focus; i.value="Vị trí sửa tay thử"; i.dispatchEvent(new Event("input")); return {id, v:i.value}`);
+  await tapEl("#pcOk"); await sleep(900);
+  const zl2 = await ev(`const it=CL.ITEMS.find(i=>i.viTri==="Vị trí sửa tay thử"); return it ? {ok:true, id:it.id} : {ok:false}`);
+  check("1.12.3 Chạm thật bút chì sửa vị trí, Lưu thì lỗi giữ vị trí gõ tay", zl1 && zl2 && zl2.ok, { zl1, zl2 });
   const sat = await ev(`const h=document.querySelector("#sPlan .snh").getBoundingClientRect(); const v=getComputedStyle(document.documentElement).getPropertyValue("--sat"); return JSON.stringify({top:h.top, sat:v, pad:getComputedStyle(document.querySelector("#sPlan .snh")).paddingTop});`);
   console.log("1.10.1 thanh trạng thái: " + sat);
   { let o={}; try{o=JSON.parse(sat)}catch(e){}
