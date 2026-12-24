@@ -77,7 +77,7 @@ const inCam = async (n = 12) => { for (let i = 0; i < n; i++) { if (/camera/i.te
   await back(); await back(); await back(); await tap('#rows .rec'); await until(`!document.getElementById('work').hidden`, 5); await sleep(500);
   await tap('#list .it'); check('Chạm lỗi thì mở nút Sửa, Xóa', await until(`!!document.querySelector('#list [data-ed]')`, 5)); await sleep(300); shot('08b-cham-loi');
   await tap('#bBB'); if (!await until(`!document.getElementById('rep').hidden`, 4)) { console.log('chạm lần hai'); await tap('#bBB'); } check('Mở lập biên bản', await until(`!document.getElementById('rep').hidden`)); await tap('#rep label:has(#rPH)'); check('Biên bản phạt lấy tiền và điều khoản từ hợp đồng', await until(`__app.B.sum===1000000 && /12\\.3 Điều 12/.test(document.getElementById('rDK').value)`, 6), await val(`document.getElementById('rDK').value+' '+__app.B.sum`)); shot('09-lap-bien-ban');
-  await tap('#bPrev'); check('Xem trước biên bản', await until(`document.querySelectorAll('#pages canvas').length>=2`, 40)); await sleep(800); shot('10-xem-truoc');
+  await tap('#bPrev'); check('Màn lập biên bản không tràn ngang', await val(`document.documentElement.scrollWidth<=screen.width+1`) === true, await val(`document.documentElement.scrollWidth+' '+screen.width`)); check('Xem trước biên bản', await until(`document.querySelectorAll('#pages canvas').length>=2`, 40)); await sleep(2500); shot('10-xem-truoc');
   const share = () => /Chooser|Resolver|intentresolver/i.test(front());
   await tap('#bPdf'); await sleep(4000); shot('11-gui-pdf'); check('Lưu PDF mở bảng gửi', share(), front()); await back();
   await tap('#bDocx'); await sleep(5000); check('Lưu Word mở bảng gửi', share(), front()); await back();

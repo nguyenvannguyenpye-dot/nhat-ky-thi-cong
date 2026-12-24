@@ -15,7 +15,7 @@ header .wrap{min-height:66px}
 #camCov{position:fixed;inset:0;z-index:30;background:#0f1b2d;color:#fff;display:grid;place-content:center;justify-items:center;gap:12px;font-weight:600}
 #camCov svg{width:56px;height:56px}
 /* chữ, ô nhập, nút theo cỡ của app Chụp lỗi nhanh */
-body{font:15px/1.45 Roboto,"Be Vietnam Pro",sans-serif}
+body{font:15px/1.45 Roboto,system-ui,"Be Vietnam Pro",sans-serif}
 button,.btn{border-radius:10px;min-height:44px;font-size:14.5px;font-weight:700;padding:8px 14px}
 .f input:not([type=checkbox],[type=radio]),select,textarea,.amt input{min-height:42px!important;border-color:#c4cfdb!important;border-radius:9px!important;background:#fff!important;font-size:15px!important;padding:8px 10px!important}
 .ta textarea{padding-right:56px!important;min-height:66px!important}

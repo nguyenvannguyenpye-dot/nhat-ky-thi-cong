@@ -113,6 +113,8 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
 .f hr{border:0;border-top:1px solid var(--line);margin:0;width:100%}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:11px 16px;font-size:15px;pointer-events:none;z-index:5;width:max-content;max-width:88vw}
 /* mô tả lỗi ngay sau khi chụp */
+/* bàn phím đang mở trên máy nhỏ: nhường chỗ để nút Lưu vẫn thấy */
+@media(max-height:470px){#work.nw #stage{min-height:40px}#work.nw .side{max-height:none}#work.nw .tap{display:none}}
 #nw{padding:9px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px}
 .nh{display:flex;align-items:center;gap:8px}.nh .ico{width:40px;min-height:40px;color:var(--mut)}
 .nh input{flex:1;height:40px;border:0;border-radius:9px;background:var(--bg);padding:0 11px;font-size:15px;font-weight:500}
@@ -127,7 +129,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
 /* hợp đồng */
 #hI h3{font-size:16px;font-weight:600}
 .cl{border-top:1px solid var(--line);padding:8px 0 4px}
-.cl .pick{min-height:40px;padding:0}.cl .pick span{display:flex;justify-content:space-between;gap:10px;font-size:15px}.cl .pick b{white-space:nowrap}
+.cl .pick{min-height:40px;padding:0}.cl .pick span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:15px}.cl .pick b{white-space:nowrap}
 .cl p{font-size:13px;line-height:1.45;color:var(--mut);margin-left:36px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cl div{margin-left:26px}.cl div button{min-height:40px;padding:0 10px;border:0;background:none;color:var(--act);font-size:13px}
 .amt select{grid-column:1/-1}
@@ -152,7 +154,7 @@ summary svg.i{width:18px;height:18px;color:var(--mut);transition:transform .18s}
 .amt .note{grid-column:1/-1}
 .amt{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:2px 0 10px 36px;font-size:15px}
 .amt input{width:100%;min-height:48px;border:1px solid light-dark(#b9c5c0,#3d524c);border-radius:11px;background:var(--bg);padding:8px 12px;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
-.tot{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 18px;border-top:1px solid var(--line)}.tot b{white-space:nowrap;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.tot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 18px;border-top:1px solid var(--line)}.tot b{white-space:nowrap;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 .note{font-size:14px;color:var(--mut)}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rec.b{grid-template-columns:44px minmax(0,1fr) 20px}.rec.b>i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--act)}.rec.b>i svg{color:inherit;width:22px;height:22px}.rec.b.phat>i{background:light-dark(#fcebec,#43191d);color:light-dark(#b01725,#ff9aa2)}
@@ -161,7 +163,7 @@ summary svg.i{width:18px;height:18px;color:var(--mut);transition:transform .18s}
 #pages{overflow:auto;background:light-dark(#d9dfdc,#060c0b);padding:12px;display:grid;gap:12px;align-content:start}
 #pages canvas{background:#fff;box-shadow:0 1px 6px #0003;max-height:none;width:100%}
 .act{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-#bRep .wrap{grid-template-columns:auto 1fr}
+#bRep .wrap{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr)}
 @media(min-width:900px){#home{max-width:760px;margin:auto}#rep{max-width:760px;margin:auto}#empty{grid-column:1/-1;display:grid;grid-template-columns:1.3fr 1fr;align-items:center}#work{flex-direction:row}#stage{margin:0}#work .side,#work.nw .side{width:400px;max-height:none;border-radius:0}.bar .wrap{max-width:600px}dialog{margin:auto;border-radius:20px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
