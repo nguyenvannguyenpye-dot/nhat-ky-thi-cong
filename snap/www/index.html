@@ -380,6 +380,9 @@ function planLoc(pl, x, y) {
   pl.bm.forEach(b => {
     const [s, bx, by, ux, uy, w, sz] = b, nx = -uy, ny = ux, cx = bx + ux * w / 2 + nx * sz * 0.35, cy = by + uy * w / 2 + ny * sz * 0.35;
     const dx = x - cx, dy = y - cy, along = Math.abs(dx * ux + dy * uy), perp = Math.abs(dx * nx + dy * ny);
+    // nhãn dầm đặt TRÊN đường dầm (dầm ở phía chân chữ): điểm chạm vượt quá đỉnh chữ là đã sang ô sàn bên kia (1.12.1)
+    const up = (x - bx) * nx + (y - by) * ny;
+    if (up > sz * 1.1) return;
     if (perp > Math.max(sz * 2.4, med * 0.045) || along > med * 0.55) return;
     const sc = perp + along * 0.08; if (sc < bd) { bd = sc; bm = s; }
   });
@@ -450,7 +453,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.12 (24/12/2026)";
+const VER = "1.12.1 (24/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
