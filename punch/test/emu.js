@@ -719,7 +719,7 @@ const addPhoto = (btn, color) => `
   const z40top = TOP();
   sh("adb shell input keyevent 4"); await sleep(1200); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); }
   await connect(); await sleep(800);
-  const z40r = await ev(`const W=PL.BAIW; if(!W) return {w:false}; const s=W.its.map((i,k)=>({ma:"L"+(k+1), mo_ta:"Câu AI sửa số "+(k+1)+".", doi:"thử"})); await Ai.writeClip({text:"\`\`\`json\\n"+JSON.stringify({defect:1,sua:s})+"\\n\`\`\`"}); const ok=await baiClip(false); await new Promise(r=>setTimeout(r,500)); return {w:true, ok, n: document.querySelectorAll("#baiRv button.on").length, b: (document.getElementById("baiOk")||{}).textContent}`);
+  const z40r = await ev(`const W=PL.BAIW; if(!W) return {w:false}; const s=W.its.map((i,k)=>({ma:"L"+(k+1), mo_ta:"Câu AI sửa số "+(k+1)+", giữ đủ mọi ý và chi tiết của câu gốc ban đầu, không rút gọn bỏ chữ nào cả.", doi:"thử"})); await Ai.writeClip({text:"\`\`\`json\\n"+JSON.stringify({defect:1,sua:s})+"\\n\`\`\`"}); const ok=await baiClip(false); await new Promise(r=>setTimeout(r,500)); return {w:true, ok, n: document.querySelectorAll("#baiRv button.on").length, b: (document.getElementById("baiOk")||{}).textContent}`);
   shot("24-ai-xem-cau-moi");
   check("1.40 Gửi AI (mở Claude/bản web), quay lại đọc kết quả từ bộ nhớ tạm, hiện 3 câu cũ/mới", z40r && z40r.w && z40r.ok && z40r.n === 3 && /Áp dụng 3 câu/.test(z40r.b || "") && !/punchlist/.test(z40top), { top: z40top, z40r });
   await sleep(6000);

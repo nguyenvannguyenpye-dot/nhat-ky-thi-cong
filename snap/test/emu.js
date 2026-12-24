@@ -259,13 +259,21 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   await connect(); await sleep(800);
   const z17p = await ev(`const a=Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai"); const r=await a.readClip(); return {aiw: !!AIW, n: AIW ? AIW.its.length : 0, clip: (r.value||"").slice(0,60)}`);
   check("1.7 Gửi: chép lời nhắc vào bộ nhớ tạm, mở Claude (bản web khi máy chưa cài app)", z17p && z17p.aiw && /kỹ sư tư vấn giám sát/.test(z17p.clip) && !/chuploi/.test(z17top), { top: z17top, z17p });
-  const z17r = await ev(`const a=Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai"); const s=AIW.its.map((i,k)=>({ma:"L"+(k+1), mo_ta:"Câu đã sửa số "+(k+1)+".", doi:"thử"})); await a.writeClip({text:"Đây là kết quả:\\n\`\`\`json\\n"+JSON.stringify({chuploi:1,sua:s})+"\\n\`\`\`"}); const ok=await aiClip(false); await new Promise(r=>setTimeout(r,500)); return {ok, n: document.querySelectorAll(".airv.on").length, b: (document.getElementById("aiOk")||{}).textContent}`);
+  const z17r = await ev(`const a=Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai"); const s=AIW.its.map((i,k)=>({ma:"L"+(k+1), mo_ta:"Câu đã sửa số "+(k+1)+", giữ đủ ý của câu gốc ban đầu, không rút gọn chữ nào cả.", doi:"thử"})); await a.writeClip({text:"Đây là kết quả:\\n\`\`\`json\\n"+JSON.stringify({chuploi:1,sua:s})+"\\n\`\`\`"}); const ok=await aiClip(false); await new Promise(r=>setTimeout(r,500)); return {ok, n: document.querySelectorAll(".airv.on").length, b: (document.getElementById("aiOk")||{}).textContent}`);
   shot("15-ai-xem-cau-moi");
   check("1.7 Quay lại app: đọc kết quả AI từ bộ nhớ tạm, hiện câu cũ/mới", z17r && z17r.ok && z17r.n >= 1 && /Áp dụng \d+ câu/.test(z17r.b || ""), z17r);
   await sleep(6000); // chờ ô xem trước bộ nhớ tạm của Android (góc dưới) tự ẩn, nếu không nó che nút Áp dụng
   await tapEl("#aiOk"); await sleep(900);
   const z17d = await ev(`return {n: CL.ITEMS.filter(i=>/^Câu đã sửa số/.test(i.moTa)).length, all: CL.ITEMS.length}`);
   check("1.7 Chạm thật Áp dụng: các câu mô tả được thay, không mất lỗi", z17d && z17d.n === z17r.n && z17d.all === 4, z17d);
+  // 1.12.4: app bị tắt nền khi đang ở app AI vẫn nhớ việc chờ kết quả, mở lại tự đọc bộ nhớ tạm (đọc lặp nhiều lần)
+  await ev(`localStorage.setItem("cl-aiw", JSON.stringify({ids: CL.ITEMS.slice(0,2).map(i=>i.id), t: Date.now()-5000})); const a=Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai"); await a.writeClip({text: JSON.stringify({chuploi:1,sua:[{ma:"L1",mo_ta:"Câu khôi phục sau khi mở lại app, giữ đủ mọi ý của câu gốc không bỏ chữ.",doi:"thử"}]})}); return 1`);
+  sh(`adb shell am force-stop ${PKG}`); await sleep(1000); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(9000);
+  await connect(); await sleep(800);
+  const z124 = await ev(`return {top: !!document.querySelector(".airv"), n: document.querySelectorAll(".airv").length, cam: /camera/i.test(document.body.className||"")}`);
+  console.log("1.12.4 khôi phục: " + JSON.stringify(z124) + " top=" + TOP());
+  check("1.12.4 Mở lại app sau khi bị tắt nền: tự đọc kết quả AI, không bật máy ảnh", z124 && z124.n === 1 && TOP().includes(PKG), z124);
+  await tapEl("#aiNo"); await sleep(600);
   // 1.8: nút Xuất chỉ biểu tượng, chọn mức độ khi xuất
   const z18i = await ev(`const b=document.getElementById("plEx"); return {t: b.textContent.trim(), w: b.offsetWidth}`);
   check("1.8 Nút Xuất file chỉ còn biểu tượng", z18i && z18i.t === "" && z18i.w > 30 && z18i.w < 60, z18i);

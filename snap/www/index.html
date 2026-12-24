@@ -467,7 +467,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.12.3 (24/12/2026)";
+const VER = "1.12.4 (24/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1279,9 +1279,9 @@ function aiPrompt(its) {
 
 Câu do kỹ sư nhập nhanh, nhiều câu nói bằng giọng nên sai chính tả hoặc nghe nhầm thành chữ gần âm. Với TỪNG câu:
 1. Sửa chính tả và từ nghe nhầm theo ngữ cảnh công trường (VD "giầm" → "dầm", "chục B" → "trục B", "chát tường" → "trát tường", "nức" → "nứt", "da bảo vệ" → "lớp bê tông bảo vệ", "ko" → "không").
-2. Viết lại thành MỘT câu mượt, ngắn gọn, đúng thuật ngữ chuyên ngành xây dựng, viết hoa chữ đầu, có dấu chấm cuối câu.
+2. Viết lại cho mượt, đúng thuật ngữ chuyên ngành xây dựng, viết hoa chữ đầu, có dấu chấm cuối câu. GIỮ ĐỦ mọi ý và mọi chi tiết của câu gốc (cấu kiện, vị trí, tình trạng, mức độ, số đo, số lượng). KHÔNG rút gọn, KHÔNG bỏ bớt từ có nghĩa; câu mới dài bằng hoặc dài hơn câu gốc.
 3. GIỮ NGUYÊN ý, số liệu, kích thước, đơn vị, ký hiệu trục, tên cấu kiện, tên phòng. KHÔNG thêm lỗi, nguyên nhân, cách xử lý hay chi tiết mà câu gốc không có. Không ghi tiêu chuẩn.
-4. Câu đã đúng và gọn thì giữ nguyên.
+4. Câu đã đúng thì giữ nguyên.
 5. "doi": ghi rất ngắn đã sửa gì (VD "sửa chính tả", "viết lại cho rõ", "giữ nguyên").
 
 DANH SÁCH (mã | vị trí | mô tả):
@@ -1295,14 +1295,16 @@ function aiFind(t) {
   const m = t.match(/\{[\s\S]*"sua"[\s\S]*\]\s*\}/); if (!m) return null;
   let x = m[0];
   for (let k = 0; k < 3; k++) { try { const o = JSON.parse(x); if (o && Array.isArray(o.sua)) return o.sua; } catch (e) {} x = x.replace(/[“”„]/g, '"').replace(/,\s*([}\]])/g, "$1").replace(/\u00a0/g, " "); }
-  return null;
+  // JSON hỏng (vd câu có dấu " bên trong): đọc từng mục theo mẫu "ma":"Lx","mo_ta":"...","doi":"..."
+  const out = []; for (const q of x.matchAll(/"ma"\s*:\s*"(L\d+)"\s*,\s*"mo_ta"\s*:\s*"([\s\S]*?)"\s*(?:,\s*"doi"\s*:\s*"([\s\S]*?)"\s*)?\}/g)) out.push({ ma: q[1], mo_ta: q[2].replace(/\\"/g, '"'), doi: q[3] || "" });
+  return out.length ? out : null;
 }
 function openAiFix() {
   const all = ITEMS.filter(i => i.moTa), here = PV && PV.pl ? planItems(PV.pl).filter(i => i.moTa) : [];
   if (!all.length) { toast("Chưa có lỗi nào có mô tả để sửa"); return; }
   const SEL = new Set((here.length ? here : all).map(i => i.id)), a = () => AIS[CFG.ai || "claude"];
   const row = (i, k) => '<button class="lst aiit" data-it="' + i.id + '"><span class="ck">✓</span><span class="no" style="--c:' + lvC(i) + '">' + noOf(i) + "</span><div><b>" + esc(i.moTa) + "</b><span>" + esc(i.viTri || "") + "</span></div></button>";
-  const bg = mkSheet('<div class="lsth"><h3>✨ AI sửa mô tả</h3></div><div class="sub">AI sửa chính tả, từ nghe nhầm khi nói và viết lại câu gọn, đúng thuật ngữ xây dựng. Anh xem từng câu rồi mới áp dụng.</div>' +
+  const bg = mkSheet('<div class="lsth"><h3>✨ AI sửa mô tả</h3></div><div class="sub">AI sửa chính tả, từ nghe nhầm khi nói và viết lại câu mượt, đúng thuật ngữ xây dựng (giữ đủ ý). Anh xem từng câu rồi mới áp dụng.</div>' +
     '<div class="lschip"><button id="aiAll">Chọn tất cả (' + all.length + ")</button>" + (here.length && here.length < all.length ? '<button id="aiHere">Chỉ ' + esc(PV.pl.name) + " (" + here.length + ")</button>" : "") + '<button id="aiNone">Bỏ chọn</button></div>' +
     '<div class="aiseg" id="aiSeg">' + Object.keys(AIS).map(k => '<button data-ai="' + k + '">' + AIS[k][0] + "</button>").join("") + "</div>" +
     '<div class="plpk lsel" id="aiBox" style="max-height:52vh">' + all.map(row).join("") + "</div>" +
@@ -1317,7 +1319,7 @@ function openAiFix() {
   bg.querySelector("#aiGo").onclick = async () => {
     if (!(await bubReady())) return;
     const its = all.filter(i => SEL.has(i.id)), pr = aiPrompt(its), x = a();
-    AIW = { its, t: Date.now() }; bg.remove();
+    AIW = { its, t: Date.now() }; try { localStorage.setItem("cl-aiw", JSON.stringify({ ids: its.map(i => i.id), t: AIW.t })); } catch (e) {} bg.remove();
     try { await clipWrite(pr); } catch (e) {}
     if (Ai) {
       const r = await Ai.openApp({ package: x[1], text: pr, url: x[2] });
@@ -1342,10 +1344,10 @@ function aiPasteBox(msg) {
 }
 function aiReview(sua) {
   const its = AIW.its, ch = [];
-  sua.forEach(r => { const k = +String(r.ma || "").replace(/\D/g, "") - 1, it = its[k], m = String(r.mo_ta || "").trim(); if (it && m && m !== it.moTa && ITEMS.includes(it)) ch.push({ it, m, d: String(r.doi || "") }); });
-  AIW = null;
+  sua.forEach(r => { const k = +String(r.ma || "").replace(/\D/g, "") - 1, it = its[k], m = String(r.mo_ta || "").trim();  const wc = z => String(z).trim().split(/\s+/).filter(Boolean).length; if (it && m && m !== it.moTa && ITEMS.includes(it)) { const sh = wc(m) < wc(it.moTa) * 0.75; ch.push({ it, m, sh, d: (sh ? "⚠ Câu mới ngắn hơn câu gốc nhiều, kiểm tra kỹ (đã bỏ chọn sẵn)" + (r.doi ? " · " : "") : "") + String(r.doi || "") }); } });
+  AIW = null; try { localStorage.removeItem("cl-aiw"); } catch (e) {}
   if (!ch.length) { toast("AI không đề xuất sửa câu nào", 3500); return; }
-  const ON = new Set(ch.map((c, k) => k));
+  const ON = new Set(ch.map((c, k) => k).filter(k => !ch[k].sh));
   const bg = mkSheet('<div class="lsth"><h3>AI đề xuất sửa ' + ch.length + ' câu</h3></div><div class="sub">Chạm để bỏ câu không muốn đổi. Gạch ngang là câu cũ.</div><div class="plpk lsel" id="aiRv" style="max-height:58vh">' +
     ch.map((c, k) => '<button class="lst airv on" data-k="' + k + '"><span class="ck">✓</span><span class="no" style="--c:' + lvC(c.it) + '">' + noOf(c.it) + '</span><div><s>' + esc(c.it.moTa) + "</s><b>" + esc(c.m) + "</b>" + (c.d ? "<span>" + esc(c.d) + "</span>" : "") + "</div></button>").join("") + "</div>" +
     '<div class="lsbar"><button class="btn o" id="aiNo">Bỏ qua</button><button class="btn k" id="aiOk"></button></div>');
@@ -1369,11 +1371,18 @@ async function bubReady() {
   return true;
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(() => bubSet(false), 300); });
+let aiReturnBusy = false;
 async function aiReturn() {
-  if (!AIW || document.visibilityState !== "visible" || Date.now() - (AIW.t || 0) < 1500) return;
-  await new Promise(r => setTimeout(r, 450)); if (!document.hasFocus()) return;
-  await aiClip(false);
+  if (!AIW) { try { const o = JSON.parse(localStorage.getItem("cl-aiw") || "null"); if (o && Date.now() - o.t < 3600e3) { const its = o.ids.map(id => ITEMS.find(i => i.id === id)).filter(Boolean); if (its.length) AIW = { its, t: o.t }; } } catch (e) {} }
+  if (!AIW || aiReturnBusy || document.visibilityState !== "visible" || Date.now() - (AIW.t || 0) < 1500) return;
+  aiReturnBusy = true;
+  try {
+    // Android chỉ cho đọc bộ nhớ tạm khi app đã thật sự ở trên cùng: đọc lại nhiều lần trong ~4 giây (1.12.4)
+    for (let k = 0; k < 8 && AIW; k++) { await new Promise(r => setTimeout(r, 500)); if (document.visibilityState !== "visible") return; if (document.hasFocus() && await aiClip(false)) return; }
+    if (AIW && !AIW.asked && document.visibilityState === "visible") { AIW.asked = true; await aiClip(true); }
+  } finally { aiReturnBusy = false; }
 }
+setTimeout(() => aiReturn(), 2500);
 document.addEventListener("visibilitychange", aiReturn); window.addEventListener("focus", aiReturn);
 // ---------- chuyển lỗi sang app Defect list ----------
 // File .json dạng từng dòng: dòng đầu là thông tin, sau đó file bản vẽ, mặt bằng, từng lỗi (ảnh base64), dòng cuối "end".
@@ -1586,7 +1595,8 @@ $("hMg").onclick = async () => {
   // mở app là bật máy ảnh NGAY; bản vẽ vẽ ngầm phía sau (màn tối che), chụp xong mặt bằng đã sẵn để ghim
   let imp = null; try { if (Ai && Ai.takeImport) imp = await Ai.takeImport(); } catch (e) {}
   if (!(imp && imp.path)) imp = null;
-  const cam = CFG.auto && PLANS.length && !location.hash.includes("nocam") && !imp;
+  let aiPend = false; try { const o = JSON.parse(localStorage.getItem("cl-aiw") || "null"); aiPend = !!(o && Date.now() - o.t < 3600e3); } catch (e) {}
+  const cam = CFG.auto && PLANS.length && !location.hash.includes("nocam") && !imp && !aiPend; // đang chờ kết quả AI thì không tự bật máy ảnh
   if (cam) { $("camCov").hidden = false; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150)))); shoot("cam").finally(() => { $("camCov").hidden = true; }); }
   // vẽ bản vẽ sau khi máy ảnh đã lên (tránh tranh luồng lúc chuyển sang máy ảnh làm Android báo "không phản hồi")
   if (PLANS.length) { if (cam) setTimeout(() => { if (!PV) openPlan(CFG.plan); }, 1200); else await openPlan(CFG.plan); } else { show("sPlan"); renderEmpty(); }
