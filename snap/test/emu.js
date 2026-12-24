@@ -268,7 +268,9 @@ const photoJs = color => `const c=document.createElement("canvas"); c.width=1600
   check("1.7 Chạm thật Áp dụng: các câu mô tả được thay, không mất lỗi", z17d && z17d.n === z17r.n && z17d.all === 4, z17d);
   // 1.12.4: app bị tắt nền khi đang ở app AI vẫn nhớ việc chờ kết quả, mở lại tự đọc bộ nhớ tạm (đọc lặp nhiều lần)
   await ev(`localStorage.setItem("cl-aiw", JSON.stringify({ids: CL.ITEMS.slice(0,2).map(i=>i.id), t: Date.now()-5000})); const a=Capacitor.Plugins.Ai||Capacitor.registerPlugin("Ai"); await a.writeClip({text: JSON.stringify({chuploi:1,sua:[{ma:"L1",mo_ta:"Câu khôi phục sau khi mở lại app, giữ đủ mọi ý của câu gốc không bỏ chữ.",doi:"thử"}]})}); return 1`);
+  await sleep(3000); // chờ WebView ghi localStorage xuống đĩa
   sh(`adb shell am force-stop ${PKG}`); await sleep(1000); sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(9000);
+  if (!TOP().includes(PKG)) { sh("adb shell input keyevent 4"); await sleep(1500); if (!TOP().includes(PKG)) { sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(2500); } }
   await connect(); await sleep(800);
   const z124 = await ev(`return {top: !!document.querySelector(".airv"), n: document.querySelectorAll(".airv").length, cam: /camera/i.test(document.body.className||"")}`);
   console.log("1.12.4 khôi phục: " + JSON.stringify(z124) + " top=" + TOP());
