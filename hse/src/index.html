@@ -93,7 +93,7 @@ canvas{display:block;width:100%;height:auto;margin:auto;max-width:100%}
 /* thanh dưới */
 .bar{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:3}
 .bar .wrap{display:grid;gap:10px;padding-block:12px}
-#bHome .wrap{grid-template-columns:1.5fr 1fr}#bWork .wrap{grid-template-columns:1fr 1.05fr 1.35fr;gap:8px}#bWork button{padding-inline:6px}
+#bHome .wrap{grid-template-columns:1.5fr 1fr}#bWork .wrap{grid-template-columns:1fr 1.12fr 1.2fr;gap:8px}#bWork button{padding-inline:4px;gap:6px;white-space:nowrap}
 .btn{position:relative;overflow:hidden}
 .btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .btn:focus-within{outline:3px solid #38a893;outline-offset:2px}
@@ -263,62 +263,69 @@ const even=(c,t,w)=>{const o=wrap(c,t,w);let b=o;if(o.length>1)for(let q=w*.96;q
 const inter=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
 const near=(r,x,y)=>[clamp(x,r.x,r.x+r.w),clamp(y,r.y,r.y+r.h)];
 const mid=r=>[r.x+r.w/2,r.y+r.h/2];
+// đường nối ngắn nhất từ nhãn tới một trong các khung của lỗi: [điểm trên nhãn, điểm trên khung]
+const link=(l,bs)=>bs.map(b=>{const o=(a,A,c,C)=>{const s=Math.max(a,c),e=Math.min(a+A,c+C);return s<=e?[(s+e)/2,(s+e)/2]:a+A<c?[a+A,c]:[a,c+C]},[x1,x2]=o(l.x,l.w,b.x,b.w),[y1,y2]=o(l.y,l.h,b.y,b.h);
+  // chồng nhau theo một chiều thì nối thẳng góc, không thì nối từ giữa cạnh nhãn
+  return[[x1===x2?x1:x1,y1===y2?y1:y1],[x2,y2]]}).sort((p,q)=>Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])-Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]))[0];
 function cuts(x1,y1,x2,y2,r){for(let i=1;i<12;i++){const t=i/12,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h)return true}return false}
 function layout(){
-  const W=img.width,H=img.height,k=Math.min(W,H*1.25),fs=k*.038,pad=fs*.55,out=R.out,cols=W>H*1.1?3:2;
-  const gap=fs*.6,lw=out?(W-gap*(cols+1))/cols:Math.min(W*.44,fs*13.5);
-  const boxes=R.items.map(i=>({x:i.b[0]*W,y:i.b[1]*H,w:(i.b[2]-i.b[0])*W,h:(i.b[3]-i.b[1])*H}));
-  const labs=R.items.map(i=>{g.font=F(fs);const t=i.t||!i.no?even(g,i.t,lw-pad*2-fs*1.75):[];g.font=F(fs*.86,500);const x=R.fixOn&&i.fix?wrap(g,i.fix,lw-pad*2):[];
+  const W=img.width,H=img.height,k=Math.min(W,H*1.25),fs=k*.031,pad=fs*.5,out=R.out,cols=W>H*1.1?3:2;
+  const gap=fs*.6,lw=out?(W-gap*(cols+1))/cols:Math.min(W*.5,fs*17),nw=fs*1.75;
+  // một lỗi có thể có nhiều đối tượng: b là khung chính (kéo, sửa được), m là các khung còn lại
+  const px=b=>({x:b[0]*W,y:b[1]*H,w:(b[2]-b[0])*W,h:(b[3]-b[1])*H}),boxes=R.items.map(i=>px(i.b)),more=R.items.map(i=>(i.m||[]).map(px)),flat=boxes.flatMap((b,i)=>[b,...more[i]].map(q=>[q,i]));
+  const labs=R.items.map(i=>{g.font=F(fs);const t=i.t||!i.no?even(g,i.t,lw-pad*2-nw):[];g.font=F(fs*.86,500);const x=R.fixOn&&i.fix?wrap(g,i.fix,lw-pad*2-nw):[];
     let tw=0;g.font=F(fs);for(const s of t)tw=Math.max(tw,g.measureText(s).width);
-    return{t,x,w:!t.length&&i.no?pad*2+fs*1.4:x.length||out?lw:Math.min(lw,tw+pad*2+fs*1.75),h:pad*2+Math.max(fs*1.4,t.length*fs*1.25)+(x.length?x.length*fs*1.12+fs*.35:0)}});
+    return{t,x,w:!t.length&&i.no?nw:x.length||out?lw:Math.min(lw,tw+pad*2.4+nw),h:pad*1.3+Math.max(fs*1.25,t.length*fs*1.25)+(x.length?x.length*fs*1.12+fs*.3:0)}});
   let top=0,bot=0;
   if(out){
     const ord=boxes.map((b,i)=>i).sort((a,b)=>mid(boxes[a])[1]-mid(boxes[b])[1]),half=Math.ceil(ord.length/2);
     const place=(ids,y0)=>{let y=y0+gap;for(let r=0;r<ids.length;r+=cols){const row=ids.slice(r,r+cols).sort((a,b)=>mid(boxes[a])[0]-mid(boxes[b])[0]);let h=0;
       row.forEach((i,c)=>{const x0=(W-row.length*lw-(row.length-1)*gap)/2;labs[i].x0=x0+c*(lw+gap);labs[i].y0=y;h=Math.max(h,labs[i].h)});y+=h+gap}return y-y0};
-    top=ord.length?place(ord.slice(0,half),0):0;boxes.forEach(b=>b.y+=top);bot=ord.length>half?place(ord.slice(half),top+H):0;
+    top=ord.length?place(ord.slice(0,half),0):0;flat.forEach(([b])=>b.y+=top);bot=ord.length>half?place(ord.slice(half),top+H):0;
     labs.forEach(l=>{l.x=l.x;l.lx=l.x0;l.ly=l.y0});
   }else{
     const done=[];
     const step=(l,i)=>{let best=1e18;const bx=boxes[i],[cx,cy]=mid(bx);
       for(let a=0;a<=12;a++)for(let b=0;b<=16;b++){const r={x:gap+(W-l.w-gap*2)*a/12,y:gap+(H-l.h-gap*2)*b/16,w:l.w,h:l.h};
-        const A=r.w*r.h;let c=0;boxes.forEach((q,j)=>c+=inter(r,q)/A*(j===i?5:4)+inter(r,q)/(q.w*q.h+1)*5);
+        const A=r.w*r.h;let c=0;flat.forEach(([q,j])=>{const v=inter(r,{x:q.x-gap,y:q.y-gap*2,w:q.w+gap*2,h:q.h+gap*3});c+=v/A*(j===i?5:4)+v/(q.w*q.h+1)*5});
         for(const d of done){const o=inter({x:r.x-gap/2,y:r.y-gap/2,w:r.w+gap,h:r.h+gap},d);if(o)c+=40+o/A*60;const[dx,dy]=mid(d);if(cuts(...mid(r),cx,cy,d))c+=6;if(cuts(dx,dy,...d.c,r))c+=6}
-        const[ex,ey]=near(r,cx,cy),[tx,ty]=near(bx,ex,ey);const dist=Math.hypot(ex-tx,ey-ty)/k;c+=dist*5+(dist<.04?2:0);
+        const[p,q]=link(r,[bx,...more[i]]);const dist=Math.hypot(p[0]-q[0],p[1]-q[1])/k;c+=dist*5+(dist<.045?2:0)+Math.abs(mid(r)[0]-q[0])/k*1.2;flat.forEach(([o,j])=>{if(j!==i&&cuts(...p,...q,o))c+=1.5});
         if(c<best){best=c;l.lx=r.x;l.ly=r.y}}};
     R.items.forEach((it,i)=>{const l=labs[i];if(it.lp){l.lx=clamp(it.lp[0]*W,gap/2,W-l.w-gap/2);l.ly=clamp(it.lp[1]*H,gap/2,H-l.h-gap/2);done.push({x:l.lx,y:l.ly,w:l.w,h:l.h,c:mid(boxes[i])})}});
     R.items.forEach((it,i)=>{if(!it.lp){const l=labs[i];step(l,i);done.push({x:l.lx,y:l.ly,w:l.w,h:l.h,c:mid(boxes[i])})}});
   }
   let foot=null,fh=0;
   if(R.foot){g.font=F(fs*.95,600);const s=wrap(g,[R.place,vn(R.time)].filter(Boolean).join(' · ')||'Ảnh kiểm tra an toàn',W-fs*2);fh=fs*1.1+s.length*fs*1.35;foot=s}
-  return{W,H,fs,pad,top,bot,foot,fh,boxes,labs:labs.map(l=>({...l,x:l.lx,y:l.ly,fix:l.x})),full:top+H+bot+fh};
+  return{W,H,fs,pad,nw,top,bot,foot,fh,boxes,more,labs:labs.map(l=>({...l,x:l.lx,y:l.ly,fix:l.x})),full:top+H+bot+fh};
 }
 function rr(c,r,q){c.beginPath();c.roundRect(r.x,r.y,r.w,r.h,q)}
 function draw(clean){
   if(!img)return;L=layout();const{W,H,fs,pad,top,boxes,labs}=L;
   cv.width=W;cv.height=Math.round(L.full);
   g.fillStyle='#fff';g.fillRect(0,0,W,cv.height);g.drawImage(img,0,top);
-  const lw=fs*.14;g.lineJoin=g.lineCap='round';
-  R.items.forEach((it,i)=>{const b=boxes[i],s=SEV[it.s];
-    g.lineWidth=lw*2.1;g.strokeStyle='#ffffffd9';rr(g,b,fs*.25);g.stroke();
-    g.lineWidth=lw*1.25;g.strokeStyle=s[1];g.setLineDash(it.chk?[fs*.7,fs*.5]:[]);rr(g,b,fs*.25);g.stroke();g.setLineDash([]);
-  });
-  R.items.forEach((it,i)=>{const b=boxes[i],l=labs[i],s=SEV[it.s],[cx,cy]=mid(b);
-    let[x1,y1]=near(l,cx,cy),[x2,y2]=near(b,x1,y1);
-    if(Math.hypot(x1-x2,y1-y2)<fs*1.3){x2=cx;y2=cy;if(inter(l,{x:cx-1,y:cy-1,w:2,h:2}))return;[x1,y1]=near(l,cx,cy)}
-    const a=Math.atan2(y2-y1,x2-x1),h=fs*.85;
-    for(const[w,c]of[[lw*2.3,'#ffffffd9'],[lw*1.2,s[1]]]){g.lineWidth=w;g.strokeStyle=g.fillStyle=c;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2-Math.cos(a)*h*.6,y2-Math.sin(a)*h*.6);g.stroke();
-      g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-Math.cos(a-.42)*h,y2-Math.sin(a-.42)*h);g.lineTo(x2-Math.cos(a+.42)*h,y2-Math.sin(a+.42)*h);g.closePath();if(c!==s[1]){g.lineWidth=lw;g.stroke()}g.fill()}
-  });
-  g.textBaseline='middle';
-  R.items.forEach((it,i)=>{const l=labs[i],s=SEV[it.s];
-    g.fillStyle='#fff';rr(g,l,fs*.35);g.fill();g.lineWidth=lw*1.1;g.strokeStyle=s[1];g.stroke();
-    const r=fs*.7,ny=l.y+pad+r;g.fillStyle=s[1];rr(g,{x:l.x+pad,y:ny-r,w:r*2,h:r*2},fs*.36);g.fill();
-    g.fillStyle=s[2];g.font=F(fs*.9);g.textAlign='center';g.fillText(it.no||i+1,l.x+pad+r,ny+fs*.04);
-    g.textAlign='left';g.fillStyle='#101828';g.font=F(fs);const ty=l.t.length===1?ny:l.y+pad+fs*.63;
-    l.t.forEach((t,n)=>g.fillText(t,l.x+pad+fs*1.75,ty+n*fs*1.25));
-    g.font=F(fs*.86,500);g.fillStyle='#334155';const fy=l.y+pad+Math.max(fs*1.4,l.t.length*fs*1.25)+fs*.85;l.fix.forEach((t,n)=>g.fillText(t,l.x+pad,fy+n*fs*1.12));
-  });
+  const lw=Math.max(1.5,fs*.085),{more,nw}=L,all=i=>[boxes[i],...more[i]];g.lineJoin='round';g.lineCap='butt';g.textBaseline='middle';
+  const shade=(o,b=fs*.35,y=0)=>{g.shadowColor=o?`rgba(8,18,34,${o})`:'transparent';g.shadowBlur=o?b:0;g.shadowOffsetY=y};
+  // khung: viền mảnh, bốn góc đậm như khung ngắm
+  R.items.forEach((it,i)=>{const s=SEV[it.s];for(const b of all(i)){
+    g.strokeStyle=s[1];shade(.55,fs*.25);g.globalAlpha=.9;g.lineWidth=lw;g.setLineDash(it.chk?[fs*.45,fs*.3]:[]);g.strokeRect(b.x,b.y,b.w,b.h);g.setLineDash([]);g.globalAlpha=1;
+    const c=Math.min(fs*.9,b.w*.28,b.h*.28);g.lineWidth=lw*2.1;g.beginPath();
+    for(const[x,y,u,v]of[[b.x,b.y,1,1],[b.x+b.w,b.y,-1,1],[b.x+b.w,b.y+b.h,-1,-1],[b.x,b.y+b.h,1,-1]]){g.moveTo(x+u*c,y);g.lineTo(x,y);g.lineTo(x,y+v*c)}
+    g.stroke();shade()}});
+  // đường chỉ: nét mảnh từ nhãn tới đối tượng, chấm tròn ở đầu
+  R.items.forEach((it,i)=>{const l=labs[i],s=SEV[it.s],[[x1,y1],[x2,y2]]=link(l,all(i));if(Math.hypot(x1-x2,y1-y2)<fs*.25)return;
+    shade(.5,fs*.2);g.strokeStyle='#fff';g.lineWidth=lw*1.25;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+    g.fillStyle=s[1];g.beginPath();g.arc(x2,y2,fs*.27,0,7);g.fill();g.lineWidth=lw;g.stroke();shade()});
+  // khung phụ mang số của lỗi, để biết thuộc nhãn nào
+  R.items.forEach((it,i)=>{if(!more[i].length)return;const s=SEV[it.s],q=fs*.8,[p1,p2]=link(labs[i],all(i));for(const b of all(i)){if(Math.hypot(p1[0]-p2[0],p1[1]-p2[1])>=fs*.25&&p2[0]>=b.x&&p2[0]<=b.x+b.w&&p2[1]>=b.y&&p2[1]<=b.y+b.h)continue;const x=clamp(b.x-lw,0,W-q),y=b.y-q>top?b.y-q:b.y+b.h;g.fillStyle=s[1];g.fillRect(x,y,q,q);g.fillStyle=s[2];g.font=F(fs*.6);g.textAlign='center';g.fillText(it.no||i+1,x+q/2,y+q*.54)}});
+  // nhãn: ô số màu theo mức nguy cơ, chữ trên nền trắng
+  R.items.forEach((it,i)=>{const l=labs[i],s=SEV[it.s],only=!l.t.length&&!l.fix.length,q=fs*.28;
+    shade(.45,fs*.55,fs*.12);g.fillStyle='#fff';rr(g,l,q);g.fill();shade();
+    g.fillStyle=s[1];rr(g,{x:l.x,y:l.y,w:only?l.w:nw,h:l.h},only?q:[q,0,0,q]);g.fill();
+    const h1=pad*1.3+Math.max(1,l.t.length)*fs*1.25,ny=l.y+(l.fix.length?h1/2:l.h/2);
+    g.fillStyle=s[2];g.font=F(fs);g.textAlign='center';g.fillText(it.no||i+1,l.x+(only?l.w:nw)/2,ny+fs*.05);
+    g.textAlign='left';g.fillStyle='#101828';g.font=F(fs*.96,600);const tx=l.x+nw+pad*1.1;
+    l.t.forEach((t,n)=>g.fillText(t,tx,ny+(n-(l.t.length-1)/2)*fs*1.25+fs*.05));
+    g.font=F(fs*.84,500);g.fillStyle='#475467';l.fix.forEach((t,n)=>g.fillText(t,tx,l.y+h1+fs*.36+n*fs*1.12))});
   if(L.foot){const y=L.full-L.fh;g.fillStyle='#0c5148';g.fillRect(0,y,W,L.fh+2);g.fillStyle='#fff';g.font=F(fs*.95,600);L.foot.forEach((t,n)=>g.fillText(t,fs,y+fs*.55+fs*.68+n*fs*1.35))}
   if(!clean&&sel>=0&&boxes[sel]){const b=boxes[sel];g.lineWidth=lw;for(const[x,y]of corners(b)){g.fillStyle='#fff';g.strokeStyle='#0c5148';g.beginPath();g.arc(x,y,clamp(Math.min(b.w,b.h)*.2,fs*.26,fs*.55),0,7);g.fill();g.stroke()}
     g.setLineDash([fs*.4,fs*.3]);g.strokeStyle='#0c5148';const l=labs[sel];g.strokeRect(l.x-fs*.3,l.y-fs*.3,l.w+fs*.6,l.h+fs*.6);g.setLineDash([])}
@@ -346,6 +353,7 @@ cv.onpointermove=e=>{if(!dr||!e.isPrimary)return;if(!dr.go&&Math.hypot(e.clientX
 cv.onpointerup=e=>{if(!e.isPrimary)return;const was=dr;dr=null;if(was?.go){keep();return}
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>10)return;
   const[x,y]=pt(e);let i=L.labs.findIndex(l=>hit(l,x,y));
+  if(i<0){const h=L.more.flatMap((a,n)=>a.map((b,j)=>[n,j,b])).filter(q=>hit(q[2],x,y)).sort((a,b)=>a[2].w*a[2].h-b[2].w*b[2].h)[0];if(h){const it=R.items[h[0]];[it.b,it.m[h[1]]]=[it.m[h[1]],it.b];pick(h[0]);keep();return}}
   if(i<0)i=L.boxes.map((b,n)=>[n,b.w*b.h]).filter(q=>hit(L.boxes[q[0]],x,y)).sort((a,b)=>a[1]-b[1])[0]?.[0]??-1;
   pick(i)};
 cv.onpointercancel=()=>dr=null;
