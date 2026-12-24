@@ -76,7 +76,8 @@ async function findPeople(blob) {
       const r = [x + b.originX / k, y + b.originY / k, x + (b.originX + b.width) / k, y + (b.originY + b.height) / k], e = s * .012;
       // người bị cắt ngang ở mép ô thì ô bên cạnh sẽ thấy đủ
       if (r[0] < x + e && x > 1 || r[1] < y + e && y > 1 || r[2] > x + w - e && x + w < W - 1 || r[3] > y + h - e && y + h < H - 1) continue;
-      all.push([q.score, r]);
+      // ưu tiên khung thấy trọn người ở lượt quét cả ảnh, hơn khung nửa người trong một ô
+      all.push([q.score + (w === W && h === H ? .15 : 0), r]);
     }
     await new Promise(z => setTimeout(z));
   }

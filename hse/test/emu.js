@@ -67,7 +67,7 @@ const ITEMS = [ok2([[200, 100, 600, 300], [450, 400, 700, 520]], 'Không đội 
   await ev(`__ais.claude[1]=${JSON.stringify(pkg || 'x')}`);
   // bộ dò người chạy thật trong WebView, thử bằng ảnh chân dung công cộng của NASA
   await ev(`window.__pp=0;(async()=>{const t=Date.now(),b=await(await fetch('data:image/jpeg;base64,${fs.readFileSync(__dirname + '/nguoi.jpg').toString('base64')}')).blob();window.__pp=[await __people(b),Date.now()-t]})().catch(e=>{window.__pp=['LỖI '+e.message]})`);
-  await until('window.__pp', 90); const pp = await ev('return window.__pp'); check('Bộ dò người chạy trên máy, thấy người trong ảnh', Array.isArray(pp?.[0]) && pp[0].length >= 1 && pp[0][0].length === 4, pp);
+  await until('window.__pp', 90); const pp = await ev('return window.__pp'); check('Bộ dò người chạy trên máy, thấy người trong ảnh', Array.isArray(pp?.[0]) && pp[0].some(b => b[0] < .1 && b[1] < .1 && b[2] > .65 && b[3] > .9), pp);
   await tap('#aGo'); await gone(); shot('03-app-nhan-anh');
   check('Gửi ảnh kèm lời nhắc sang app khác', front().includes(pkg), { pkg, front: front() });
   check('Bong bóng quay lại hiện trên app khác', /Window\{\w+ u0 vn\.baixep\.hse\}/.test(sh('adb shell dumpsys window windows')));
