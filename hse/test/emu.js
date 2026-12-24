@@ -39,6 +39,8 @@ let offY = 0;
 const tap = async sel => { const p = await ev(`const e=document.querySelector(${JSON.stringify(sel)});e.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,200));const b=e.getBoundingClientRect();return[(b.x+b.width/2)*devicePixelRatio,(b.y+b.height/2)*devicePixelRatio]`); sh(`adb shell input tap ${p[0] | 0} ${(p[1] + offY) | 0}`); await sleep(500); };
 const back = async () => { sh('adb shell input keyevent 4'); await sleep(1200); };
 const front = () => sh(`adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1`);
+// app dò người xong mới gửi ảnh, máy giả lập chạy chậm nên chờ tới khi app khác hiện lên
+const gone = async () => { for (let i = 0; i < 60 && front().includes(PKG); i++) await sleep(1000); await sleep(2500); };
 const inCam = async (n = 12) => { for (let i = 0; i < n; i++) { if (/camera/i.test(front())) return true; await sleep(1000); } return false; };
 const ok2 = (b, t, s, c, k) => ({ box_2d: b, t, d: 'Nhìn thấy trong ảnh thử.', fix: 'Khắc phục ngay.', s, c, q: 1, k });
 const ITEMS = [ok2([[200, 100, 600, 300], [450, 400, 700, 520]], 'Không đội mũ bảo hộ', 'cao', 'PPE', 'a'), ok2([300, 600, 800, 900], 'Mép sàn không có lan can', 'cao', 'CAO', 'b')];
@@ -63,7 +65,10 @@ const ITEMS = [ok2([[200, 100, 600, 300], [450, 400, 700, 520]], 'Không đội 
   const cand = sh(`adb shell cmd package query-activities --brief -a android.intent.action.SEND -t image/jpeg`).match(/[\w.]+\/[\w.$]+/g) || [];
   const pkg = cand.map(x => x.split('/')[0]).find(x => /messaging|photos|gm$|docs|chrome/.test(x)) || cand.map(x => x.split('/')[0]).find(x => x !== 'android' && x !== PKG);
   await ev(`__ais.claude[1]=${JSON.stringify(pkg || 'x')}`);
-  await tap('#aGo'); await sleep(5000); shot('03-app-nhan-anh');
+  // bộ dò người chạy thật trong WebView, thử bằng ảnh chân dung công cộng của NASA
+  await ev(`window.__pp=0;(async()=>{const t=Date.now(),b=await(await fetch('data:image/jpeg;base64,${fs.readFileSync(__dirname + '/nguoi.jpg').toString('base64')}')).blob();window.__pp=[await __people(b),Date.now()-t]})().catch(e=>{window.__pp=['LỖI '+e.message]})`);
+  await until('window.__pp', 90); const pp = await ev('return window.__pp'); check('Bộ dò người chạy trên máy, thấy người trong ảnh', Array.isArray(pp?.[0]) && pp[0].length >= 1 && pp[0][0].length === 4, pp);
+  await tap('#aGo'); await gone(); shot('03-app-nhan-anh');
   check('Gửi ảnh kèm lời nhắc sang app khác', front().includes(pkg), { pkg, front: front() });
   check('Bong bóng quay lại hiện trên app khác', /Window\{\w+ u0 vn\.baixep\.hse\}/.test(sh('adb shell dumpsys window windows')));
   // sao chép câu trả lời (như bấm Sao chép ở app AI), rồi chạm bong bóng thật để về
@@ -92,7 +97,7 @@ const ITEMS = [ok2([[200, 100, 600, 300], [450, 400, 700, 520]], 'Không đội 
   await tap('#shut'); check('Nút chụp tròn mở máy ảnh', await inCam()); await back(); await back(); if (!front().includes(PKG)) sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(1500);
   check('Hủy chụp thì về tổng quan', await until(`document.getElementById('camCov').hidden && !document.getElementById('home').hidden`, 8));
   // về bằng biểu tượng app, bảng AI đã đóng, câu trả lời có dấu \_ : tự mở đúng ảnh và điền
-  const resend = async () => { await ev(`document.querySelector('#rows .rec').click();await new Promise(r=>setTimeout(r,900));document.getElementById('bGo').click()`); await until(`document.getElementById('dAi').open`, 8); await tap('#aGo'); await sleep(4000); return front().includes(pkg); };
+  const resend = async () => { await ev(`document.querySelector('#rows .rec').click();await new Promise(r=>setTimeout(r,900));document.getElementById('bGo').click()`); await until(`document.getElementById('dAi').open`, 8); await tap('#aGo'); await gone(); return front().includes(pkg); };
   const icon = async () => { sh(`adb shell monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await sleep(1500); };
   const copy = o => ev(`await Capacitor.Plugins.Ai.writeClip({text:JSON.stringify(${JSON.stringify(o)}).replace(/box_2d/g,'box'+String.fromCharCode(92)+'_2d')});return 'ok'`);
   check('Gửi lại ảnh cũ sang app khác', await resend());
@@ -101,6 +106,10 @@ const ITEMS = [ok2([[200, 100, 600, 300], [450, 400, 700, 520]], 'Không đội 
   await back(); await until(`!document.getElementById('home').hidden`, 5);
   check('Gửi lần nữa', await resend()); await copy({ note: '', items: ITEMS }); await back(); await sleep(1000); if (!front().includes(PKG)) await icon();
   check('Về bằng nút lùi, thiếu mã ảnh: tự điền 2 lỗi', await until(`__app.R?.items.length===2 && document.getElementById('scan').hidden`));
+  // câu trả lời ghi số người thay cho khung: khung lấy theo người app đã dò được
+  await back(); await until(`!document.getElementById('home').hidden`, 5); await resend(); await ev(`document.getElementById('dAi').close();const s=JSON.parse(localStorage.hseSent);s[${JSON.stringify(ma)}][2]=[[.1,.2,.3,.6],[.5,.2,.7,.6]];localStorage.hseSent=JSON.stringify(s)`);
+  await copy({ ma, note: '', items: [{ box_xyxy: [], nguoi: [2, 1], t: 'Không đội mũ bảo hộ', d: 'x', fix: 'y', s: 'cao', c: 'PPE', q: 2 }] }); await icon();
+  check('AI ghi số người thì khung lấy theo người dò được', await until(`__app.R?.items.length===1 && Math.abs(__app.R.items[0].b[0]-.5)<.01 && Math.abs(__app.R.items[0].m[0][0]-.1)<.01`));
   await back(); await until(`!document.getElementById('home').hidden`, 5);
   check('Không có lỗi JS', JSON.stringify(await ev('return window.__errs||[]')) === '[]', await ev('return window.__errs'));
   await back(); check('Ở tổng quan bấm lùi thì ra ngoài', !front().includes(PKG), front());

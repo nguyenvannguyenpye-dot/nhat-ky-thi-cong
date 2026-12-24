@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - run: npm install
-      - run: python3 build.py && cp node_modules/@capacitor/core/dist/capacitor.js www/capacitor.js
+      - run: python3 build.py && cp node_modules/@capacitor/core/dist/capacitor.js www/capacitor.js && cp node_modules/@mediapipe/tasks-vision/vision_bundle.mjs www/ai/vision.js && cp node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.* www/ai/ && ls -la www/ai
       - run: npx cap add android
       - name: App icon
         run: |

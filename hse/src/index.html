@@ -363,7 +363,7 @@ function pick(i){sel=i;draw();list()}
 const levels=a=>`<div class="lv">${Object.entries(SEV).map(([k,v])=>`<div><b>${a.filter(i=>i.s===k).length}</b><span><i class="dot" style="background:${v[1]}"></i>${v[3]}</span></div>`).join('')}</div>`;
 function list(){
   const done=R.done||R.items.length;
-  $('wT').textContent=R.place||'Chưa ghi vị trí';$('wS').textContent=vn(R.time);
+  $('wT').textContent=R.place||'Chưa ghi vị trí';$('wS').textContent=vn(R.time)||'Chưa có giờ chụp';
   $('sum').hidden=!done;$('sum').innerHTML=R.items.length?`<h2>${R.items.length} lỗi mất an toàn</h2>${levels(R.items)}`:'<h2>Không thấy lỗi rõ ràng trong ảnh</h2>';
   $('bGo').hidden=!!(R.done||R.demo);$('bRe').hidden=!R.done||!!R.demo;$('bDel').hidden=!!R.demo;$('list').hidden=!R.items.length;
   $('list').innerHTML=R.items.map((i,k)=>`<li class="${k===sel?'on':''}"><button class="it" data-k="${k}" aria-expanded="${k===sel}"><span class="n ${i.s}" style="background:${SEV[i.s][1]}">${k+1}</span><span><strong>${esc(i.t)}</strong><small>${SEV[i.s][3]} · ${esc(CAT[i.c][0])}</small>${i.chk?'<small class="chk">Cần kiểm tra tại chỗ</small>':''}</span>${ic('next')}</button>${k===sel?`<div class="more">${i.d?`<p>${esc(i.d)}</p>`:''}${i.fix?`<div><h3>Cách xử lý</h3><p>${esc(i.fix)}</p></div>`:''}${law(i.c)?`<div><h3>Căn cứ</h3><p>${law(i.c)}</p></div>`:''}<div class="row"><button data-ed="${k}">${ic('pen')}Sửa</button><button data-rm="${k}">${ic('bin')}${i.m?.length?'Xóa lỗi':'Xóa'}</button></div>${i.m?.length?`<button data-rf="${k}" style="width:100%;margin-top:8px">Bỏ khung đang chọn (còn ${i.m.length+1} khung)</button>`:''}</div>`:''}</li>`).join('');
@@ -394,10 +394,18 @@ async function shrink(src,max,area=1e12){const k=Math.min(1,max/Math.max(src.wid
 async function show(r){const m=await createImageBitmap(r.blob);R=r;img=m;sel=-1;say('');view('work');scrollTo(0,0);
   $('fPlace').value=r.place||'';$('fTime').value=r.time||'';$('fFoot').checked=r.foot;$('fFix').checked=!!r.fixOn;$('fOut').checked=!!r.out;$('scan').hidden=busyId!==r.id;draw();list();
   if(r.demo)say('Đây là hình minh họa. Bấm biểu tượng máy ảnh ở trên để chụp ảnh của bạn.')}
+// giờ chụp gốc trong ảnh JPEG (EXIF DateTimeOriginal); ảnh gửi qua Zalo, ảnh chụp màn hình thường không còn
+async function shotTime(f){try{const v=new DataView(await f.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return'';
+  for(let p=2;p+10<v.byteLength;){const m=v.getUint16(p),n=v.getUint16(p+2);if(m>>8!==0xFF||m===0xFFDA)return'';
+    if(m===0xFFE1&&v.getUint32(p+4)===0x45786966){const t=p+10,le=v.getUint16(t)===0x4949,u2=o=>v.getUint16(o,le),u4=o=>v.getUint32(o,le);
+      const tag=(d,id)=>{for(let i=0,c=u2(d);i<c;i++)if(u2(d+2+i*12)===id)return d+2+i*12;return 0};
+      const x=tag(t+u4(t+4),0x8769),o=x&&tag(t+u4(x+8),0x9003);if(!o)return'';
+      let s='';for(let i=0,q=t+u4(o+8);i<16;i++)s+=String.fromCharCode(v.getUint8(q+i));const k=/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d)$/.exec(s);return k&&+k[1]>1990?`${k[1]}-${k[2]}-${k[3]}T${k[4]}`:''}
+    p+=2+n}}catch{}return''}
 async function take(e){const f=e.target.files[0],cam=e.target.id==='inCam';e.target.value='';if(!f)return;if(busyId){toast('Đang xem ảnh trước, chờ xong hoặc bấm Dừng.');return}
   try{const src=await createImageBitmap(f,{imageOrientation:'from-image'});const c=await shrink(src,2000);let place='';try{place=localStorage.saPlace||''}catch{}
-    const r={id:Date.now(),blob:await blobOf(c),items:[],place,time:local(new Date(cam?Date.now():f.lastModified||Date.now())),foot:true,out:false,fixOn:false,done:false};
-    await put(r);await show(r);analyze()}
+    const r={id:Date.now(),blob:await blobOf(c),items:[],place,time:cam?local(new Date):await shotTime(f),foot:true,out:false,fixOn:false,done:false};
+    await put(r);await show(r);if(!r.time)toast('Ảnh không còn giờ chụp. Bạn nhập ở Thông tin ảnh.');analyze()}
   catch{toast('Không mở được ảnh này. Hãy thử ảnh JPG hoặc PNG.')}}
 $('inCam').onchange=$('inPick').onchange=take;
 
@@ -520,7 +528,7 @@ const price=g=>B.amt[g.key]??B.amt[g.ids[0]]??0;
 const isOn=i=>B.on[i.id]??!i.chk;
 function picks(){rU.forEach(u=>URL.revokeObjectURL(u));rU=[];const a=recs.filter(r=>r.items.length);
   $('rPick').innerHTML=a.map(r=>{const u=URL.createObjectURL(r.blob),on=B.ph.includes(r.id);rU.push(u);
-    return`<div class="ph"><label class="pick p"><input type="checkbox" data-p="${r.id}" ${on?'checked':''}><img src="${u}" alt=""><span><strong>${esc(r.place||'Chưa ghi vị trí')}</strong><small>${vn(r.time)} · ${r.items.length} lỗi</small></span></label>${on?`<div class="sub">${(()=>{const G=groups(r,r.items.filter(isOn));return r.items.map(i=>{const g=B.k==='ph'&&G.find(x=>x.ids.at(-1)===i.id);return`<label class="pick"><input type="checkbox" data-i="${i.id}" ${isOn(i)?'checked':''}><span>${esc(i.t)}${(i.q||1)>1?` (${i.q} ${unit(i.c)})`:''}${i.chk?'<small class="chk">Cần kiểm tra tại chỗ</small>':''}</span></label>${g?`<label class="amt"><span class="note">Mức phạt mỗi ${unit(g.c)}${g.q>1?`, tính cho ${g.q} ${unit(g.c)}`:''}</span><input inputmode="numeric" data-a="${esc(g.key)}" aria-label="Mức phạt mỗi ${unit(g.c)}, lỗi ${esc(g.t)}" placeholder="Nhập số tiền" value="${price(g)?money(price(g)):''}">đồng</label>`:''}`}).join('')})()}</div>`:''}</div>`}).join('')||'<p class="note" style="padding:0 18px 16px">Chưa có ảnh nào ghi lỗi. Hãy chụp ảnh và kiểm tra trước.</p>';sync()}
+    return`<div class="ph"><label class="pick p"><input type="checkbox" data-p="${r.id}" ${on?'checked':''}><img src="${u}" alt=""><span><strong>${esc(r.place||'Chưa ghi vị trí')}</strong><small>${vn(r.time)||'Chưa có giờ chụp'} · ${r.items.length} lỗi</small></span></label>${on?`<div class="sub">${(()=>{const G=groups(r,r.items.filter(isOn));return r.items.map(i=>{const g=B.k==='ph'&&G.find(x=>x.ids.at(-1)===i.id);return`<label class="pick"><input type="checkbox" data-i="${i.id}" ${isOn(i)?'checked':''}><span>${esc(i.t)}${(i.q||1)>1?` (${i.q} ${unit(i.c)})`:''}${i.chk?'<small class="chk">Cần kiểm tra tại chỗ</small>':''}</span></label>${g?`<label class="amt"><span class="note">Mức phạt mỗi ${unit(g.c)}${g.q>1?`, tính cho ${g.q} ${unit(g.c)}`:''}</span><input inputmode="numeric" data-a="${esc(g.key)}" aria-label="Mức phạt mỗi ${unit(g.c)}, lỗi ${esc(g.t)}" placeholder="Nhập số tiền" value="${price(g)?money(price(g)):''}">đồng</label>`:''}`}).join('')})()}</div>`:''}</div>`}).join('')||'<p class="note" style="padding:0 18px 16px">Chưa có ảnh nào ghi lỗi. Hãy chụp ảnh và kiểm tra trước.</p>';sync()}
 const chosen=()=>level(recs.filter(r=>B.ph.includes(r.id)).map(r=>{const items=r.items.filter(isOn);return{r,items,g:groups(r,items)}}).filter(q=>q.items.length));
 // cùng một lỗi ở nhiều ảnh trong một biên bản thì cùng mức nguy cơ, lấy mức cao nhất
 const level=L=>{const G=L.flatMap(q=>q.g),k=x=>x.c+'|'+norm(x.t);for(const x of G)x.m=Math.max(...G.filter(y=>k(y)===k(x)).map(y=>RANK.indexOf(y.s)));for(const x of G)x.s=RANK[x.m];return L};
