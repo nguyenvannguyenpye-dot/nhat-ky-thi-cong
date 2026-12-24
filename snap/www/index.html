@@ -450,7 +450,7 @@ function voiceFix(t) {
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 // ===== Chụp lỗi nhanh =====
-const VER = "1.11 (23/12/2026)";
+const VER = "1.12 (24/12/2026)";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -985,17 +985,30 @@ function integral(G) {
 }
 // bố cục bảng ở cỡ chữ fs (pt), cột mô tả rộng dW
 let PDF_LV = true; // 1.8.1: hiện cột Mức độ trong bảng và nhãn mức độ ở phụ lục ảnh
+// gom các lỗi cùng mô tả + cùng ảnh + cùng mức độ (vd "Ghim thêm") thành 1 hàng biên bản (1.12)
+function fmtNos(a) { a = a.slice().sort((p, q) => p - q); const o = []; for (let i = 0; i < a.length; ) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; o.push(j - i >= 2 ? a[i] + "–" + a[j] : a.slice(i, j + 1).join(", ")); i = j + 1; } return o.join(", "); }
+function groupRows(its) {
+  const m = new Map(), out = [];
+  its.forEach(i => { const mo = (i.moTa || "").trim().toLowerCase().replace(/\s+/g, " "), ph = i.photo ? i.photo.size + "/" + i.photo.type : "-";
+    const k = mo ? mo + "|" + (i.mucDo || "tb") + "|" + ph : "#" + i.id; let g = m.get(k);
+    if (!g) { g = Object.assign({}, i, { nos: [], locs: [] }); m.set(k, g); out.push(g); }
+    g.nos.push(i.no); if (i.viTri && !g.locs.includes(i.viTri)) g.locs.push(i.viTri); });
+  out.forEach(g => { g.no = fmtNos(g.nos); g.viTri = g.locs.join("; "); });
+  return out;
+}
 function tableLayout(doc, rows, fs, dW, hasLoc, title) {
-  const noW = fs * 2.6, vW = PDF_LV ? fs * 3.6 : 0, lW = hasLoc ? fs * 13 : 0, px = fs * 0.35, lh = fs * 1.18;
+  const multi = rows.some(r => r.nos && r.nos.length > 1);
+  const noW = fs * (multi ? 4.8 : 2.6), vW = PDF_LV ? fs * 3.6 : 0, lW = hasLoc ? fs * 13 : 0, eW = fs * 6.5, px = fs * 0.35, lh = fs * 1.18;
   doc.setFont("LS", "normal"); doc.setFontSize(fs);
   const rs = rows.map(r => { const d = doc.splitTextToSize(NFC(r.moTa || "(chưa có mô tả)"), dW - 2 * px), l = hasLoc ? doc.splitTextToSize(NFC(r.viTri || ""), lW - 2 * px) : [];
-    return { no: r.no, d, l, h: Math.max(d.length, l.length, 1) * lh + fs * 0.45, it: r }; });
+    const one = !r.nos || r.nos.length < 2; doc.setFont("LS", "bold"); const n = one ? [String(r.no)] : doc.splitTextToSize(String(r.no), noW - 2 * px); doc.setFont("LS", "normal");
+    return { no: r.no, one, n, d, l, h: Math.max(d.length, l.length, one ? 1 : n.length, 1) * lh + fs * 0.45, it: r }; });
   doc.setFont("LS", "bold"); doc.setFontSize(fs * 1.1);
-  const w = noW + vW + lW + dW, tl = doc.splitTextToSize(NFC(title), w - 2 * px), th = tl.length * fs * 1.3 + fs * 0.6, hh = fs * 1.6;
-  return { fs, noW, vW, lW, dW, px, lh, rs, w, th, tl, hh, h: th + hh + rs.reduce((a, r) => a + r.h, 0) };
+  const w = noW + vW + lW + dW + eW, tl = doc.splitTextToSize(NFC(title), w - 2 * px), th = tl.length * fs * 1.3 + fs * 0.6, hh = fs * 1.6, sH = fs * 8;
+  return { fs, noW, vW, lW, dW, eW, px, lh, rs, w, th, tl, hh, sH, h: th + hh + rs.reduce((a, r) => a + r.h, 0) + sH };
 }
 function drawTable(doc, T, x, y) {
-  const { fs, noW, vW, lW, dW, px, w } = T, navy = [5, 29, 50], line = [120, 135, 150];
+  const { fs, noW, vW, lW, dW, eW, px, w } = T, navy = [5, 29, 50], line = [120, 135, 150];
   doc.setLineWidth(Math.max(0.4, fs * 0.06));
   doc.setFillColor(255, 255, 255); doc.setDrawColor(...navy); doc.rect(x, y, w, T.h, "FD");
   doc.setFillColor(...navy); doc.rect(x, y, w, T.th, "F");
@@ -1004,20 +1017,27 @@ function drawTable(doc, T, x, y) {
   let cy = y + T.th;
   doc.setFillColor(222, 229, 236); doc.rect(x, cy, w, T.hh, "F");
   doc.setFontSize(fs); doc.setTextColor(...navy);
-  const hb = cy + T.hh * 0.68; doc.text("STT", x + noW / 2, hb, { align: "center" }); if (vW) doc.text(NFC("Mức độ"), x + noW + vW / 2, hb, { align: "center" }); if (lW) doc.text(NFC("Vị trí"), x + noW + vW + lW / 2, hb, { align: "center" }); doc.text(NFC("Mô tả lỗi"), x + noW + vW + lW + dW / 2, hb, { align: "center" });
+  const hb = cy + T.hh * 0.68; doc.text("STT", x + noW / 2, hb, { align: "center" }); if (vW) doc.text(NFC("Mức độ"), x + noW + vW / 2, hb, { align: "center" }); if (lW) doc.text(NFC("Vị trí"), x + noW + vW + lW / 2, hb, { align: "center" }); doc.text(NFC("Đánh giá"), x + noW + vW + lW + dW + eW / 2, hb, { align: "center" }); doc.text(NFC("Mô tả lỗi"), x + noW + vW + lW + dW / 2, hb, { align: "center" });
   doc.setDrawColor(...line); doc.line(x, cy, x + w, cy); cy += T.hh;
   T.rs.forEach(r => {
     doc.line(x, cy, x + w, cy);
     const b = cy + fs * 0.22 + T.lh * 0.8;
     const lv = LV[r.it.mucDo] || LV.tb, cc = hexRgb(lv[1]);
-    doc.setFillColor(...cc); doc.circle(x + noW / 2, b - fs * 0.33, fs * 0.62, "F"); doc.setFont("LS", "bold"); doc.setFontSize(fs * (r.no > 9 ? 0.72 : 0.85)); doc.setTextColor(255, 255, 255); doc.text(String(r.no), x + noW / 2, b - fs * 0.05, { align: "center" }); doc.setFontSize(fs);
+    if (r.one) { doc.setFillColor(...cc); doc.circle(x + noW / 2, b - fs * 0.33, fs * 0.62, "F"); doc.setFont("LS", "bold"); doc.setFontSize(fs * (r.no > 9 ? 0.72 : 0.85)); doc.setTextColor(255, 255, 255); doc.text(String(r.no), x + noW / 2, b - fs * 0.05, { align: "center" }); doc.setFontSize(fs); }
+    else { doc.setFont("LS", "bold"); doc.setFontSize(fs); doc.setTextColor(...cc); r.n.forEach((s, i) => doc.text(s, x + noW / 2, b + i * T.lh, { align: "center" })); }
     if (vW) { doc.setTextColor(...cc); doc.text(NFC(lv[0]), x + noW + vW / 2, b, { align: "center" }); }
     doc.setFont("LS", "normal"); doc.setTextColor(r.it.moTa ? 20 : 150, r.it.moTa ? 30 : 110, r.it.moTa ? 45 : 0);
     r.d.forEach((s, i) => doc.text(s, x + noW + vW + lW + px, b + i * T.lh));
     doc.setTextColor(60, 75, 92); r.l.forEach((s, i) => doc.text(s, x + noW + vW + px, b + i * T.lh));
     cy += r.h;
   });
-  doc.setDrawColor(...line); doc.line(x + noW, y + T.th, x + noW, y + T.h); if (vW) doc.line(x + noW + vW, y + T.th, x + noW + vW, y + T.h); if (lW) doc.line(x + noW + vW + lW, y + T.th, x + noW + vW + lW, y + T.h);
+  const yS = y + T.h - T.sH;
+  doc.setDrawColor(...line); doc.line(x + noW, y + T.th, x + noW, yS); if (vW) doc.line(x + noW + vW, y + T.th, x + noW + vW, yS); if (lW) doc.line(x + noW + vW + lW, y + T.th, x + noW + vW + lW, yS); doc.line(x + noW + vW + lW + dW, y + T.th, x + noW + vW + lW + dW, yS);
+  // đại diện các bên ký (không có TVGS)
+  doc.setDrawColor(...navy); doc.line(x, yS, x + w, yS);
+  [["ĐẠI DIỆN BAN QLDA", x + w / 4], ["ĐẠI DIỆN NHÀ THẦU", x + w * 3 / 4]].forEach(([t, cx]) => {
+    doc.setFont("LS", "bold"); doc.setFontSize(fs); doc.setTextColor(...navy); doc.text(NFC(t), cx, yS + fs * 1.7, { align: "center" });
+    doc.setFont("LS", "normal"); doc.setFontSize(fs * 0.85); doc.setTextColor(100, 115, 130); doc.text(NFC("(Ký, ghi rõ họ tên)"), cx, yS + fs * 2.9, { align: "center" }); });
   doc.setDrawColor(...navy); doc.rect(x, y, w, T.h, "S");
 }
 // dàn ghim cho khỏi đè nhau: ghim nào chạm ghim khác thì dời số ra vòng quanh (ưu tiên chỗ trống trên bản vẽ), giữ chấm ở đúng chỗ lỗi
@@ -1072,13 +1092,13 @@ async function buildPlanPdf(pl, withPhotos, prog, lvs, showLv) {
   const sum = integral(G);
   const doc = new window.jspdf.jsPDF({ unit: "pt", format: [W, H], orientation: W > H ? "l" : "p", compress: true });
   [["n", "normal", "R"], ["b", "bold", "B"]].forEach(([k, st, f]) => { doc.addFileToVFS("LS-" + f + ".ttf", F[k]); doc.addFont("LS-" + f + ".ttf", "LS", st); });
-  const hasLoc = its.some(i => i.viTri), title = "DANH SÁCH LỖI – " + (CFG.proj ? CFG.proj.toLocaleUpperCase("vi") + " – " : "") + pl.name.toLocaleUpperCase("vi") + " – " + today();
+  const rows = groupRows(its), hasLoc = its.some(i => i.viTri), title = "DANH SÁCH LỖI – " + (CFG.proj ? CFG.proj.toLocaleUpperCase("vi") + " – " : "") + pl.name.toLocaleUpperCase("vi") + " – " + today();
   // thử cỡ chữ từ lớn tới nhỏ, mỗi cỡ thử vài độ rộng cột mô tả; lấy chỗ trống gần góc bản vẽ nhất
   const fsMax = Math.max(8, Math.min(18, M / 100)), fsMin = Math.max(4, Math.min(8, M / 380)), pad = Math.max(2, Math.round(M * 0.006 / cell));
   let best = null;
   for (let fs = fsMax; fs >= fsMin - 0.01 && !best; fs *= 0.9) {
     for (const k of [18, 26, 36]) {
-      const T = tableLayout(doc, its, fs, fs * k, hasLoc, title), cw = Math.ceil(T.w / cell) + 2 * pad, ch = Math.ceil(T.h / cell) + 2 * pad;
+      const T = tableLayout(doc, rows, fs, fs * k, hasLoc, title), cw = Math.ceil(T.w / cell) + 2 * pad, ch = Math.ceil(T.h / cell) + 2 * pad;
       if (cw > G.gw || ch > G.gh) continue;
       for (let y = 0; y + ch <= G.gh; y++) for (let x = 0; x + cw <= G.gw; x++) {
         if (sum(x, y, cw, ch)) continue;
@@ -1091,9 +1111,9 @@ async function buildPlanPdf(pl, withPhotos, prog, lvs, showLv) {
   if (!best) {
     // không đủ chỗ trống: thêm cột lề bên phải bản vẽ
     place = "le";
-    const panel = Math.max(W * 0.28, 260), m = panel * 0.06;
+    const panel = Math.max(W * 0.32, 300), m = panel * 0.06;
     let fs = Math.max(fsMin, Math.min(fsMax, M / 120)), T;
-    for (; ; fs *= 0.92) { const noW = fs * 6.2, lW = hasLoc ? fs * 13 : 0; T = tableLayout(doc, its, fs, Math.max(fs * 8, panel - 2 * m - noW - lW), hasLoc, title); if (T.h <= H - 2 * m || fs < 3) break; }
+    for (; ; fs *= 0.92) { const noW = fs * 6.2 + fs * 6.5 + (rows.some(r => r.nos.length > 1) ? fs * 2.2 : 0), lW = hasLoc ? fs * 13 : 0; T = tableLayout(doc, rows, fs, Math.max(fs * 8, panel - 2 * m - noW - lW), hasLoc, title); if ((T.h <= H - 2 * m && T.w <= panel - 2 * m + 0.5) || fs < 3) break; }
     PW = W + panel; best = { T, x: W + m, y: m };
     doc.deletePage(1); doc.addPage([PW, H], PW > H ? "l" : "p");
   }
@@ -1113,10 +1133,10 @@ async function buildPlanPdf(pl, withPhotos, prog, lvs, showLv) {
   drawTable(doc, best.T, best.x, best.y);
   // phụ lục ảnh lỗi: 4 lỗi mỗi trang A4 dọc, khung đồng nhất (19/12 tối)
   if (withPhotos) {
-    const NV = [29, 73, 113], BD = [169, 183, 198], LB = [238, 241, 245], np = Math.ceil(its.length / 4);
+    const NV = [29, 73, 113], BD = [169, 183, 198], LB = [238, 241, 245], PI = rows, np = Math.ceil(PI.length / 4);
     const M = 34, GAP = 12, CW = (595.28 - 2 * M - GAP) / 2, TOP = 92, CH = (800 - TOP - GAP) / 2, BAR = 22, PH = CH - BAR - 54;
-    for (let k = 0; k < its.length; k += 4) {
-      prog("Đang thêm ảnh " + (k + 1) + "/" + its.length + "…");
+    for (let k = 0; k < PI.length; k += 4) {
+      prog("Đang thêm ảnh " + (k + 1) + "/" + PI.length + "…");
       doc.addPage([595.28, 841.89], "p");
       // đầu trang
       doc.setFont("LS", "bold"); doc.setFontSize(14); doc.setTextColor(...NV); doc.text(NFC("PHỤ LỤC ẢNH LỖI"), M, 46);
@@ -1126,8 +1146,8 @@ async function buildPlanPdf(pl, withPhotos, prog, lvs, showLv) {
       doc.text(NFC("Số lỗi khớp với số ghim trên mặt bằng"), 595.28 - M, 61, { align: "right" });
       doc.setDrawColor(...NV); doc.setLineWidth(1.4); doc.line(M, 70, 595.28 - M, 70);
       doc.setDrawColor(...BD); doc.setLineWidth(0.5); doc.line(M, 72.5, 595.28 - M, 72.5);
-      for (let j = 0; j < 4 && k + j < its.length; j++) {
-        const p = its[k + j], cx = M + (j % 2) * (CW + GAP), cy = TOP + Math.floor(j / 2) * (CH + GAP), lv = LV[p.mucDo] || LV.tb;
+      for (let j = 0; j < 4 && k + j < PI.length; j++) {
+        const p = PI[k + j], cx = M + (j % 2) * (CW + GAP), cy = TOP + Math.floor(j / 2) * (CH + GAP), lv = LV[p.mucDo] || LV.tb;
         // thanh tiêu đề lỗi
         doc.setFillColor(...NV); doc.rect(cx, cy, CW, BAR, "F");
         doc.setFont("LS", "bold"); doc.setFontSize(10.5); doc.setTextColor(255, 255, 255); doc.text(NFC("LỖI SỐ " + p.no), cx + 8, cy + 15);
