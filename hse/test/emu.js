@@ -62,7 +62,7 @@ const inCam = async (n = 12) => { for (let i = 0; i < n; i++) { if (/camera/i.te
   sh(`adb shell input tap ${c[0] | 0} ${(c[1] + offY) | 0}`); await sleep(600);
   check('Chạm vào ảnh thì khoanh đúng chỗ', await val(`!__app.R.items[0].nb && Math.abs((__app.R.items[0].b[0]+__app.R.items[0].b[2])/2-.4)<.02 && Math.abs((__app.R.items[0].b[1]+__app.R.items[0].b[3])/2-.5)<.03`) === true, await val('__app.R.items[0].b'));
   await tap('#nSave'); await sleep(500); check('Chưa mô tả thì không cho lưu', await val(`!!__app.dft`) === true);
-  await tap('#nT'); await sleep(1500); sh('adb shell input text khong%sdoi%smu'); await sleep(1000); shot('03-go-chu'); check('Gõ mô tả bằng bàn phím', /khong doi mu/i.test(await val(`document.getElementById('nT').value`)));
+  await tap('#nT'); await sleep(1500); sh('adb shell input text khong%sdoi%smu'); await sleep(1000); shot('03-go-chu'); check('Bàn phím mở thì nút Lưu vẫn thấy', await val(`(()=>{const b=document.getElementById('nSave').getBoundingClientRect();return b.height>40&&b.bottom<=innerHeight+1})()`) === true, await val(`innerHeight+' '+document.getElementById('nSave').getBoundingClientRect().bottom`)); check('Gõ mô tả bằng bàn phím', /khong doi mu/i.test(await val(`document.getElementById('nT').value`)));
   if (/mInputShown=true/.test(sh('adb shell dumpsys input_method'))) await back();
   await ev(`const t=document.getElementById('nT');t.value='Không đội mũ bảo hộ. Công nhân đứng ở sàn.';t.dispatchEvent(new Event('input'));const v=document.getElementById('nP');v.value='Sàn tầng 3';v.dispatchEvent(new Event('input'))`);
   await tap('#nMic'); await sleep(3000); const mic = front(); shot('04-noi'); check('Nút nói mở nhận giọng nói, hoặc báo máy chưa có', !mic.includes(PKG) || /giọng nói/.test(await val(`document.getElementById('toast').textContent`)), mic); for (let i = 0; i < 3 && !front().includes(PKG); i++) await back();
@@ -75,6 +75,7 @@ const inCam = async (n = 12) => { for (let i = 0; i < n; i++) { if (/camera/i.te
   check('Đọc hợp đồng PDF ra 4 mức phạt', await until(`__app.HD?.cl.filter(c=>c.a).map(c=>c.a).join()==='500000,2000000,5000000,1000000' && /15\\/2026/.test(__app.HD.so)`, 40), await val(`document.getElementById('hN').textContent`)); await sleep(500); shot('07-hop-dong');
   await tap('#hL [data-g]'); check('Mở trang gốc của điều khoản', await until(`document.querySelector('#pgV canvas')?.width>500`, 15)); await sleep(1500); shot('08-trang-goc');
   await back(); await back(); await back(); await tap('#rows .rec'); await until(`!document.getElementById('work').hidden`, 5); await sleep(500);
+  await tap('#list .it'); check('Chạm lỗi thì mở nút Sửa, Xóa', await until(`!!document.querySelector('#list [data-ed]')`, 5)); await sleep(300); shot('08b-cham-loi');
   await tap('#bBB'); if (!await until(`!document.getElementById('rep').hidden`, 4)) { console.log('chạm lần hai'); await tap('#bBB'); } check('Mở lập biên bản', await until(`!document.getElementById('rep').hidden`)); await tap('#rep label:has(#rPH)'); check('Biên bản phạt lấy tiền và điều khoản từ hợp đồng', await until(`__app.B.sum===1000000 && /12\\.3 Điều 12/.test(document.getElementById('rDK').value)`, 6), await val(`document.getElementById('rDK').value+' '+__app.B.sum`)); shot('09-lap-bien-ban');
   await tap('#bPrev'); check('Xem trước biên bản', await until(`document.querySelectorAll('#pages canvas').length>=2`, 40)); await sleep(800); shot('10-xem-truoc');
   const share = () => /Chooser|Resolver|intentresolver/i.test(front());
@@ -83,6 +84,7 @@ const inCam = async (n = 12) => { for (let i = 0; i < n; i++) { if (/camera/i.te
   const ls = sh('adb shell ls -l /sdcard/Documents/HSE'); check('File nằm trong Documents/HSE', /\.pdf/.test(ls) && /\.docx/.test(ls), ls);
   await back(); check('Nút lùi đóng xem trước', await ev(`return !document.getElementById('dPrev').open`) === true);
   await back(); await back(); check('Lùi về tổng quan', await until(`!document.getElementById('home').hidden`, 5)); await sleep(500); shot('12-tong-quan');
+  await tap('#nBB'); check('Nút Biên bản mở danh sách biên bản', await until(`document.getElementById('dBB').open && document.querySelectorAll('#bbRows .rec').length===1`, 5)); await sleep(400); shot('13-bien-ban'); await back();
   await tap('#shut'); check('Nút chụp tròn mở máy ảnh', await inCam()); await back(); await back(); if (!front().includes(PKG)) sh(`adb shell am start -n ${PKG}/.MainActivity`); await sleep(1500);
   check('Hủy chụp thì về tổng quan', await until(`document.getElementById('camCov').hidden && !document.getElementById('home').hidden`, 8));
   check('Không có lỗi JS', JSON.stringify(await ev('return window.__errs||[]')) === '[]', await ev('return window.__errs'));
