@@ -8,8 +8,8 @@
 
   const { model: M, seed } = await PC.model(); model = M;
   if (!model) {
-    const D = $("dlg"); D.innerHTML = '<h2>Chọn file mô hình 3D</h2><p>Mô hình của công trình là một file riêng, tên dạng <b>HM08.model.json</b>. Tải file đó về thư mục Tải xuống rồi bấm Tìm lại, hoặc bấm Chọn file.</p><div class="end"><button id="mR">Tìm lại</button><button class="pri" id="mP">Chọn file</button></div>';
-    $("mR").onclick = () => location.reload(); $("mP").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) location.reload(); else if (r) toast(r.err, 6000); }; D.addEventListener("cancel", e => e.preventDefault()); D.showModal(); window.TD3D = { empty: true }; return;
+    const D = $("dlg"); D.innerHTML = '<h2>Chọn file mô hình 3D</h2><p>Mô hình của công trình là một file riêng, tên dạng <b>HM08.model.json</b>. Tải file đó về thư mục Tải xuống rồi bấm Tìm lại, hoặc bấm Chọn file.</p><p id="mE" role="alert" style="color:var(--late)"></p><div class="end"><button id="mR">Tìm lại</button><button class="pri" id="mP">Chọn file</button></div>';
+    $("mR").onclick = () => location.reload(); $("mP").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) location.reload(); else if (r) $("mE").textContent = r.err; }; D.addEventListener("cancel", e => e.preventDefault()); D.showModal(); window.TD3D = { empty: true }; return;
   }
   $("prj").textContent = model.name; document.title = "Tiến độ 3D – " + model.code;
   for (const e of model.elements) for (const c of [...e.stages, ...(e.finish || [])]) if (!elOf.has(c)) elOf.set(c, e.id);
@@ -136,7 +136,7 @@
       <div class="row"><div>Thư mục nhật ký<span>${h(c.diaryDir || "Chưa thấy trên máy")}</span></div><button data-p="diaryDir">Chọn thư mục</button></div>
       <div class="row"><div>Lịch sử % thực tế<span>${S.hist.map(x => E.vn(x.d, false)).slice(-8).join(", ") || "Chưa có"}. Mỗi lần file tiến độ đổi, phần mềm lưu thêm một mốc.</span></div></div>
       <div class="row"><div>Mô hình 3D<span>${h(model.source || "")}</span></div><button id="dM">Đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button id="dR">Nạp lại</button><button class="pri" id="dC">Đóng</button></div>`;
-    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); await load(); toast("Đã nạp dữ liệu mới"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); await load(); toast("Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) location.reload(); else if (r) toast(r.err, 6000); }; D.showModal();
+    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); await load(); toast("Đã nạp dữ liệu mới"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); await load(); toast("Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) location.reload(); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
   };
   $("bAI").onclick = async () => {
     if (!S.curve) return; const o = S.tasks.filter(t => t.p < .9995), f = t => `${t.code} | ${t.label} | KH ${E.vn(t.start)}-${E.vn(t.end)} | TT ${E.pct(t.p)} KH ${E.pct(E.planAt(t, S.now))} | dự báo xong ${E.vn(S.F.get(t.code).ef)} | dự trữ ${S.fl.get(t.code)} ngày | trước: ${t.pre.map(p => p.code + p.type + (p.lag ? "+" + p.lag : "")).join(", ") || "không"}`;

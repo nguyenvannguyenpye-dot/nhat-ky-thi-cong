@@ -6,7 +6,7 @@ const D_TD = "D:\\THE ANAM\\9. BÁO CÁO TUẦN\\Tiến độ thi công.xlsx", D
 const DIARY = /^Nhat-ky-thi-cong_(\d{2})-(\d{2})-(\d{4}).*\.xlsx$/i, TD = /^Tiến độ thi công.*\.xlsx$/i;
 const user = f => path.join(app.getPath("userData"), f);
 let cfg = { tdFile: "", diaryDir: "" }, win = null;
-const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return d; } };
+const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "")); } catch (e) { return d; } };
 function writeJson(f, v) { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = f + ".tmp"; fs.writeFileSync(t, JSON.stringify(v)); fs.renameSync(t, f); }
 const isFile = f => { try { return !!f && fs.statSync(f).isFile(); } catch (e) { return false; } };
 const isDir = f => { try { return !!f && fs.statSync(f).isDirectory(); } catch (e) { return false; } };
@@ -48,7 +48,7 @@ ipcMain.handle("model:get", () => {
 });
 ipcMain.handle("model:pick", async () => {
   const r = await dialog.showOpenDialog(win, { properties: ["openFile"], defaultPath: app.getPath("downloads"), filters: [{ name: "Mô hình 3D", extensions: ["json"] }] }); if (r.canceled || !r.filePaths[0]) return null;
-  const m = readJson(r.filePaths[0], null); if (!okModel(m)) return { err: "File này không phải mô hình 3D của phần mềm" }; writeJson(user("mo-hinh.json"), m); return { ok: true };
+  const m = readJson(r.filePaths[0], null); if (!okModel(m)) return { err: `File "${path.basename(r.filePaths[0])}" không phải mô hình 3D của phần mềm` }; writeJson(user("mo-hinh.json"), m); return { ok: true };
 });
 ipcMain.handle("td:read", () => { const f = findTd(); if (!f) return null; const st = fs.statSync(f); watch(f); return { path: f, name: path.basename(f), date: localIso(st.mtimeMs), picked: f === cfg.tdFile, data: buf(f) }; });
 ipcMain.handle("nk:list", () => {
@@ -80,7 +80,7 @@ else {
   app.whenReady().then(() => {
     Object.assign(cfg, readJson(user("cai-dat.json"), {}));
     win = new BrowserWindow({ width: 1440, height: 900, minWidth: 1080, minHeight: 680, title: "Tiến độ 3D", autoHideMenuBar: true, backgroundColor: "#eef1f5", show: false, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
-    win.webContents.setWindowOpenHandler(() => ({ action: "deny" })); win.webContents.on("will-navigate", e => e.preventDefault());
+    win.webContents.setWindowOpenHandler(() => ({ action: "deny" })); win.webContents.on("will-navigate", (e, url) => { if (url !== win.webContents.getURL()) e.preventDefault(); }); // vẫn cho tải lại chính trang này
     win.once("ready-to-show", () => { if (!process.env.TD3D_TEST) win.maximize(); win.show(); });
     win.loadFile(path.join(__dirname, "app", "index.html"));
   });
