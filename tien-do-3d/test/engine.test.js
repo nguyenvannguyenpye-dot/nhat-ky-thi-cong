@@ -1,0 +1,16 @@
+// Thử lõi tính toán bằng số liệu giả (không dùng số liệu dự án).
+const test = require("node:test"), A = require("node:assert"), E = require("../app/engine.js");
+const D = E.toDay("2026-01-01"), T = (code, s, dur, p, pre) => ({ id: code, code, name: code, label: code, hm: "HM08", group: "G", start: D + s, end: D + s + dur - 1, dur, w: dur, p, pre: (pre || []).map(([c, type, lag]) => ({ code: c, type: type || "FS", lag: lag || 0, src: "file" })) });
+const chain = (pa, pb) => [T("HM08-001", 0, 10, pa), T("HM08-002", 10, 5, pb, [["HM08-001"]]), T("HM08-003", 15, 5, 0, [["HM08-002"]]), T("HM08-004", 10, 2, 0, [["HM08-001"]])];
+
+test("ngày: đổi qua lại", () => { A.equal(E.iso(E.toDay("2026-12-26")), "2026-12-26"); A.equal(E.vn(E.toDay("2026-12-26")), "26/12/2026"); });
+test("% kế hoạch chia đều theo ngày", () => { const t = T("a", 0, 10, 0); A.equal(E.planAt(t, D - 1), 0); A.ok(Math.abs(E.planAt(t, D + 4) - .5) < 1e-9); A.equal(E.planAt(t, D + 30), 1); });
+test("quy tắc hạn xử lý", () => {
+  const t = T("a", 0, 10, 0); A.match(E.status(t, 0, D + 3).text, /Trễ hạn 3 ngày/); A.match(E.status(t, .5, D + 12).text, /Quá hạn 3 ngày/); A.equal(E.status(t, 1, D + 12).k, "done"); A.equal(E.status(t, 0, D - 2).k, "todo");
+});
+test("trễ thêm N ngày trên đường găng thì ngày xong lùi N ngày", () => { const ts = chain(0, 0), r = E.impact(ts, D, "HM08-001", 6); A.equal(r.after - r.before, 6); A.ok(r.list.some(x => x.t.code === "HM08-003" && x.shift === 6)); });
+test("công tác có dự trữ không làm lùi ngày xong", () => { const ts = chain(0, 0), fl = E.floats(ts, D); A.equal(fl.get("HM08-001"), 0); A.equal(fl.get("HM08-004"), 8); const r = E.impact(ts, D, "HM08-004", 5); A.equal(r.after, r.before); });
+test("làm sau khi việc trước chưa xong thì báo sai trình tự", () => {
+  const ts = chain(.2, .5), now = D + 11, F = E.forecast(ts, now), r = E.detect({ tasks: ts, now, F, fl: E.floats(ts, now), diaries: [], space: [], holidays: [] }); A.ok(r.alerts.some(a => a.kind === "trinhtu" && a.code === "HM08-002"));
+});
+test("đủ 100% đúng hạn thì không có cảnh báo chậm", () => { const ts = [T("HM08-001", 0, 5, 1)], now = D + 9, r = E.detect({ tasks: ts, now, F: E.forecast(ts, now), fl: E.floats(ts, now), diaries: [], space: [], holidays: [] }); A.equal(r.alerts.filter(a => a.kind === "tre").length, 0); });

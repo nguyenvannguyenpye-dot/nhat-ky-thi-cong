@@ -1,0 +1,15 @@
+# Tiến độ 3D (bản máy tính Windows)
+
+Mô hình 3D của công trình tô màu theo tiến độ thực tế, so với tiến độ được duyệt. Electron + three.js, chạy ngoại tuyến.
+
+- `app/engine.js`: đọc file tiến độ, quan hệ trước – sau, dự báo, dự trữ, cảnh báo (theo quy tắc, không gọi AI).
+- `app/view.js`: khung nhìn 3D. `app/app.js`: giao diện. `app/xlsx.js`: đọc .xlsx.
+- `app/data/` KHÔNG nằm trong kho vì kho công khai: cần `<mã>.model.json` (khối 3D gắn mã công tác) và `seed.json` (số liệu kèm sẵn, có thể bỏ). Thiếu mô hình thì phần mềm hỏi chọn file.
+
+```
+npm install
+npm run bundle   # đóng gói three.js
+npm test
+npm start
+npm run build    # ra dist/TienDo3D-CaiDat.exe và dist/TienDo3D-ChayNgay.exe
+```
