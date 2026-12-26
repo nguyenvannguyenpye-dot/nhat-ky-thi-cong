@@ -26,3 +26,9 @@ npm run build    # ra dist/TienDo3D-CaiDat.exe và dist/TienDo3D-ChayNgay.exe
 ## Mẫu biên bản Word
 
 File riêng `MAU*.json` (không nằm trong kho) chứa các mẫu Word có ô dạng `{{TEN}}`. Phần mềm tự nhận file này như file mô hình, tách mẫu vào `Hồ sơ Tiến độ 3D/Mẫu biên bản` (sửa được bằng Word, file đã có không bị ghi đè) và điền số liệu khi bấm "Tạo biên bản theo mẫu dự án". Loại chưa có mẫu thì dùng mẫu kèm phần mềm. "Xem ví dụ" trong tab Hồ sơ mở bộ hồ sơ mẫu, không lưu vào hồ sơ thật.
+
+## Khối lượng, lỗi hiện trường, phân tích dự báo (0.5.0)
+
+- Khối lượng thiết kế và thực hiện nhập theo công tác (`vol` trong `ho-so.json`); nghiệm thu, thanh toán, phát sinh lấy từ hồ sơ đã ký (`kl`). Phần trăm chính thức vẫn theo file tiến độ, lệch từ 5% thì cảnh báo.
+- `loi-doc.js` đọc file sao lưu Defect list và file chuyển của Chụp lỗi nhanh; `app/loi.js` tìm cấu kiện theo tên tầng, trục.
+- `app/phan-tich.js` nêu nguyên nhân chậm và gợi ý bằng quy tắc cố định. Người dùng bấm Chốt mới thành quyết định.

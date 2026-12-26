@@ -21,6 +21,9 @@
     "HT-PS": T(2, 2, "Xác nhận khối lượng phát sinh", { iss: 1, money: 1, basis: N210 + ", Điều 22 đến 25" }),
     "HT-TK": T(2, 2, "Thay đổi thiết kế", { iss: 1, basis: N207 + ", Điều 21 và Phụ lục VII" }),
     "HT-SC": T(2, 2, "Biên bản sự cố, an toàn, tạm dừng thi công", { iss: 1, basis: N207 + ", Điều 16 và 20" }),
+    "HT-LOI": T(2, 2, "Lỗi hiện trường cần khắc phục", { iss: 1, due: 1 }),
+    "HT-QD": T(2, 2, "Quyết định xử lý tiến độ", { iss: 1, due: 1 }),
+    "HT-AN": T(2, 2, "Hình ảnh hiện trường", {}),
     "NT-YC": T(3, 3, "Phiếu yêu cầu nghiệm thu công việc", {}),
     "NT-CV": T(3, 3, "Biên bản nghiệm thu công việc xây dựng", { must: 1, basis: N207 + ", Điều 22" }),
     "NT-GD": T(3, 4, "Biên bản nghiệm thu giai đoạn, bộ phận công trình", { basis: N207 + ", Điều 23" }),
@@ -41,6 +44,10 @@
     "KHAC": T(2, 2, "Hồ sơ khác", {})
   };
   const STATUS = { lap: "Đang lập", cho: "Chờ ký, chờ duyệt", dat: "Đã ký, đã duyệt", khong: "Không đạt, bị bác" };
+  const ST2 = { "HT-LOI": { lap: "Chờ khắc phục", cho: "Đã sửa, chờ kiểm tra", dat: "Đã kiểm tra, đóng lỗi", khong: "Kiểm tra chưa đạt" }, "HT-QD": { lap: "Đang bàn", cho: "Đã chốt, đang làm", dat: "Đã làm xong", khong: "Không áp dụng" } };
+  const stx = (type, st) => (ST2[type] || STATUS)[st];
+  // việc còn treo: lỗi kiểm tra chưa đạt vẫn là lỗi đang mở, các loại khác bị bác thì thôi
+  const open = r => TYPES[r.type].iss && r.st !== "dat" && (r.st !== "khong" || r.type === "HT-LOI");
   const vn = d => d ? E.vn(d) : "", ok = r => r.st === "dat", day = r => E.toDay(r.date) || 0;
 
   // ---------- phạm vi: hồ sơ không ghi công tác là của cả hạng mục; không ghi cấu kiện là của mọi cấu kiện thuộc công tác đó ----------
@@ -53,6 +60,21 @@
     const L = recs.filter(r => r.type === type && ok(r) && covers(r, code, el)); if (!L.length) return false; if (el || L.some(r => !r.els.length)) return true;
     const s = new Set(L.flatMap(r => r.els)); return els.length > 0 && els.every(x => s.has(x));
   }
+  // ---------- khối lượng: thiết kế và thực hiện nhập theo công tác (db.vol), nghiệm thu và thanh toán lấy từ hồ sơ đã ký ----------
+  const KL = { "NT-CV": "nghiệm thu", "TC-KL": "đề nghị thanh toán", "TC-TT": "thanh toán", "HT-PS": "phát sinh", "HT-TK": "tăng, giảm do đổi thiết kế (bỏ trống nếu đã nhập ở phát sinh)" };
+  const qty = x => (Math.round(x * 100) / 100).toLocaleString("vi-VN"), qnum = s => { s = String(s == null ? "" : s).replace(/\s/g, ""); if (!s) return null; if (s.includes(",")) s = s.replace(/\./g, "").replace(",", "."); else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); const v = +s; return isFinite(v) ? v : null; };
+  function vol(db, code) {
+    const v = (db.vol || {})[code]; if (!v || !v.u) return null; const s = k => { const L = db.recs.filter(r => r.type === k && ok(r) && r.kl && r.kl[code] != null); return L.length ? L.reduce((a, r) => a + r.kl[code], 0) : null; };
+    const adj = (s("HT-PS") || 0) + (s("HT-TK") || 0), th = (v.th || []).length ? v.th.reduce((a, x) => a + x.q, 0) : null; return { u: v.u, est: !!v.est, tk: v.tk, adj, goc: v.tk == null ? null : v.tk + adj, th, nt: s("NT-CV"), tt: s("TC-TT") };
+  }
+  // ước tính từ khối 3D, chỉ cho bê tông và xây, chỉ khi cấu kiện là khối đứng hoặc khối phẳng
+  const area = p => Math.abs(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0)) / 2;
+  function estimate(model, t) {
+    const wall = /^xây (tường|gạch(?! thế))/.test(nm(t)), L = model.elements.filter(e => e.stages.includes(t.code) && (wall ? e.type === "tuong" : ["san", "cot", "be"].includes(e.type))); if (!(wall || concrete(t)) || /lót/.test(E.nfc(t.name).toLowerCase()) || !L.length || L.some(e => !e.geo || e.geo.some(g => g.k !== "ex"))) return null;
+    return { u: "m³", tk: Math.round(L.reduce((a, e) => a + e.geo.reduce((b, g) => b + (area(g.o) - (g.h || []).reduce((c, x) => c + area(x), 0)) * (g.z1 - g.z0), 0), 0) * 10) / 10 };
+  }
+  // nghiệm thu một phần: mọi biên bản đều ghi khối lượng mà cộng lại chưa đủ thì công tác chưa coi là nghiệm thu xong
+  function partly(db, code) { const v = vol(db, code), L = db.recs.filter(r => r.type === "NT-CV" && ok(r) && r.codes.includes(code)); return v && !v.est && v.goc && L.length && L.every(r => r.kl && r.kl[code] != null) && v.nt < v.goc * .995 ? v : null; }
   const nm = t => E.nfc(t.name + " " + t.label).toLowerCase();
   function needs(t) { // hồ sơ đầu vào theo loại công tác
     const s = nm(t), L = [], conc = /đổ bê tông|đổ bt/.test(s) && !/^đổ lót/.test(s); if (!/^(đào|định vị|lấp|san|bàn giao|ban mặt|tháo|vệ sinh|dọn)/.test(s) || conc) L.push("HT-VL"); if (conc || /cốt thép|thép hình|kèo|đầm chặt|cọc|chống thấm/.test(s)) L.push("HT-TN"); L.push("NT-CV"); return L;
@@ -63,7 +85,7 @@
 
   // Trạng thái 8 bước của một công tác. p: % thực tế tại ngày đang xem
   function steps(db, t, p, els, el) {
-    const R = db.recs, need = needs(t).filter(k => !skipped(db, t.code, k)), miss = need.filter(k => !has(R, k, t.code, els, el)), C = common(R), mustHm = Object.keys(TYPES).filter(k => TYPES[k].hm && TYPES[k].must && !skipped(db, "*", k)), missHm = mustHm.filter(k => !C.some(r => r.type === k && ok(r)));
+    const R = db.recs, need = needs(t).filter(k => !skipped(db, t.code, k)), miss = need.filter(k => !has(R, k, t.code, els, el) || (k === "NT-CV" && !el && partly(db, t.code))), C = common(R), mustHm = Object.keys(TYPES).filter(k => TYPES[k].hm && TYPES[k].must && !skipped(db, "*", k)), missHm = mustHm.filter(k => !C.some(r => r.type === k && ok(r)));
     const inS = k => R.some(r => r.type === k && ok(r) && (covers(r, t.code, el) || !r.codes.length)), any = i => R.some(r => TYPES[r.type].step === i && (covers(r, t.code, el) || !r.codes.length)), st = (d, due, i) => d ? "done" : due ? "miss" : any(i) ? "part" : "wait";
     const m2 = miss.filter(k => TYPES[k].step === 1);
     return [
@@ -72,34 +94,43 @@
       { k: st(inS("NT-HT") && inS("NT-HC"), false, 6), miss: [] }, { k: st(inS("QT-QT") && inS("QT-TL"), false, 7), miss: [] }
     ].map((x, i) => Object.assign(x, { name: STEPS[i] }));
   }
-  const accepted = (db, model, t, el) => skipped(db, t.code, "NT-CV") || has(db.recs, "NT-CV", t.code, elsOf(model, t.code), el);
+  const accepted = (db, model, t, el) => skipped(db, t.code, "NT-CV") || (has(db.recs, "NT-CV", t.code, elsOf(model, t.code), el) && (!!el || !partly(db, t.code)));
 
   // Việc hồ sơ cần xử lý. act(t): % thực tế
   function check(db, model, tasks, act, now) {
     const A = [], by = new Map(tasks.map(t => [t.code, t])), add = (lv, kind, title, text, o) => A.push(Object.assign({ lv, kind, title, text }, o));
     for (const t of tasks) {
-      const p = act(t); if (p < .9995) continue; const els = elsOf(model, t.code);
+      const p = act(t), v = vol(db, t.code), q = x => qty(x) + " " + v.u; if (v) {
+        if (v.th != null && v.nt > v.th * 1.005) add(3, "kl", t.label, `Nghiệm thu ${q(v.nt)} nhưng mới ghi thực hiện ${q(v.th)}.`, { code: t.code, kl: 1 });
+        if (v.tt != null && v.tt > (v.nt || 0) * 1.005) add(3, "kl", t.label, `Đã thanh toán ${q(v.tt)} nhưng mới nghiệm thu ${q(v.nt || 0)}.`, { code: t.code, kl: 1 });
+        if (v.goc && !v.est && v.th > v.goc * 1.02) add(2, "kl", t.label, `Thực hiện ${q(v.th)}, vượt thiết kế ${q(v.goc)}. Cần biên bản xác nhận phát sinh hoặc kiểm tra lại số.`, { code: t.code, kl: 1 });
+        else if (v.goc && !v.est && v.th != null && Math.abs(Math.min(1, v.th / v.goc) - p) >= .05) add(2, "kl", t.label, `File tiến độ ghi ${E.pct(p)}, nhưng khối lượng mới đạt ${E.pct(v.th / v.goc)} (${qty(v.th)}/${q(v.goc)}). Cần kiểm tra lại số nào đúng.`, { code: t.code, kl: 1 });
+      }
+      if (p < .9995) continue; const els = elsOf(model, t.code);
       if (!accepted(db, model, t)) {
         const nx = tasks.filter(x => x.pre.some(q => q.code === t.code && q.type === "FS" && q.src !== "rule") && act(x) > 0), h = hidden(t) && nx.length;
-        add(nx.length ? 3 : 2, "nt", t.label, (nx.length ? `Đã làm tiếp "${nx[0].label}" mà chưa nhập biên bản nghiệm thu công việc này.` : "Đã xong nhưng chưa nhập biên bản nghiệm thu công việc.") + (h ? " Phần này đã bị che khuất." : ""), { code: t.code });
+        add(nx.length ? 3 : 2, "nt", t.label, (nx.length ? `Đã làm tiếp "${nx[0].label}" mà chưa nhập biên bản nghiệm thu công việc này.` : partly(db, t.code) ? `Mới nghiệm thu ${qty(v.nt)}/${qty(v.goc)} ${v.u}.` : "Đã xong nhưng chưa nhập biên bản nghiệm thu công việc.") + (h ? " Phần này đã bị che khuất." : ""), { code: t.code });
       }
       if (concrete(t) && now - t.end >= 28 && needs(t).includes("HT-TN") && !skipped(db, t.code, "HT-TN") && !has(db.recs, "HT-TN", t.code, els)) add(2, "tn", t.label, "Bê tông đã quá 28 ngày mà chưa nhập kết quả thí nghiệm nén mẫu.", { code: t.code });
     }
     for (const r of db.recs) {
       const y = TYPES[r.type], c = r.codes[0], o = { code: c, rec: r.id }, w = r.title || y.name;
-      if (y.iss && !ok(r) && r.st !== "khong") add(now - day(r) > 7 ? 3 : 2, "xl", w, `${y.name}: ${STATUS[r.st].toLowerCase()}, đã ${Math.max(0, now - day(r))} ngày.`, o); else if (r.st === "cho" || r.st === "khong") add(r.st === "khong" ? 3 : 1, "ky", w, `${y.name}: ${STATUS[r.st].toLowerCase()}.`, o);
+      const han = y.due ? E.toDay(r.han) : null, late = han && open(r) && r.st !== "cho" && now > han ? now - han : 0;
+      if (open(r)) add(late || (!han && now - day(r) > 7) ? 3 : 2, r.type === "HT-LOI" ? "loi" : "xl", w, `${y.name}: ${stx(r.type, r.st).toLowerCase()}, ` + (late ? `quá hạn ${late} ngày` : han ? `hạn ${vn(han)}` : `đã ${Math.max(0, now - day(r))} ngày`) + (r.dv ? `, ${r.dv}` : "") + ".", o); else if (!y.iss && (r.st === "cho" || r.st === "khong") || r.st === "khong" && r.type !== "HT-QD") add(r.st === "khong" ? 3 : 1, "ky", w, `${y.name}: ${STATUS[r.st].toLowerCase()}.`, o);
       if (r.type === "TC-TT" || r.type === "TC-KL") {
         const L = r.codes.map(x => by.get(x)).filter(t => t && !accepted(db, model, t)); if (L.length) add(3, "tt", w, `Đưa vào thanh toán ${L.length} công tác chưa nhập biên bản nghiệm thu: ${L.slice(0, 3).map(t => t.code).join(", ")}${L.length > 3 ? "…" : ""}.`, o);
         const ps = db.recs.filter(x => x.type === "HT-PS" && !ok(x) && x.codes.some(k => r.codes.includes(k))); if (ps.length) add(3, "tt", w, `Có phát sinh chưa được duyệt trong các công tác này: ${ps.map(x => x.no || x.title).join(", ")}.`, o);
       }
+      if (r.type === "HT-TK" && ok(r)) for (const k of r.codes) { const L = db.recs.filter(x => x.type === "NT-CV" && ok(x) && x.codes.includes(k)); if (L.length && L.every(x => day(x) < day(r))) add(3, "tkd", w, `Thiết kế đổi ngày ${vn(day(r))}, sau khi "${(by.get(k) || {}).label || k}" đã nghiệm thu. Cần kiểm tra và nghiệm thu lại phần bị đổi.`, { code: k, rec: r.id }); }
+      if (r.type === "NT-CV" && ok(r)) { const n = db.recs.filter(x => x.type === "HT-LOI" && open(x) && x.codes.some(k => r.codes.includes(k)) && (!x.els.length || !r.els.length || x.els.some(k => r.els.includes(k)))).length; if (n) add(2, "loi", w, `Đã nghiệm thu nhưng còn ${n} lỗi hiện trường chưa đóng ở công tác này.`, o); }
       if (r.type === "HT-TK" && ok(r) && r.codes.length && r.codes.every(k => by.has(k) && act(by.get(k)) >= .9995) && !db.recs.some(x => x.type === "NT-HC" && ok(x) && day(x) >= day(r) && (!x.codes.length || r.codes.every(k => x.codes.includes(k))))) add(2, "hc", w, "Thiết kế đã thay đổi và đã thi công xong, cần nhập bản vẽ hoàn công theo thực tế.", o);
     }
     return A.sort((a, b) => b.lv - a.lv);
   }
   // Màu cấu kiện khi xem theo hồ sơ. L: [{t, p}] các công tác của cấu kiện; chỉ tính hồ sơ có đến ngày d
   function color(db, model, el, L, d) {
-    const D = { recs: db.recs.filter(r => day(r) <= d), skip: db.skip }; if (!L.some(x => x.p > 0)) return "todo"; if (L.some(x => x.p >= .9995 && !accepted(D, model, x.t, el))) return "late";
-    if (inScope(D.recs, L.map(x => x.t.code), el).some(r => TYPES[r.type].iss && !ok(r) && r.st !== "khong")) return "risk"; return L.every(x => x.p >= .9995) ? "done" : "doing";
+    const D = { recs: db.recs.filter(r => day(r) <= d), skip: db.skip, vol: db.vol }; if (!L.some(x => x.p > 0)) return "todo"; if (L.some(x => x.p >= .9995 && !accepted(D, model, x.t, el))) return "late";
+    if (inScope(D.recs, L.map(x => x.t.code), el).some(open)) return "risk"; return L.every(x => x.p >= .9995) ? "done" : "doing";
   }
   function money(recs) {
     const s = (k, f) => recs.filter(r => r.type === k && f(r)).reduce((a, r) => a + (+r.val || 0), 0), hd = s("PL-HD", ok), ps = s("HT-PS", ok), dg = s("QT-DG", ok), tt = s("TC-TT", ok);
@@ -111,26 +142,29 @@
   function timeline(db, tasks, recs, hist, diaries) {
     const O = []; for (const t of tasks) {
       O.push({ d: t.start, k: "kh", s: t.label, x: "Kế hoạch bắt đầu" }, { d: t.end, k: "kh", s: t.label, x: "Kế hoạch xong" }); let last = null;
+      const v = (db.vol || {})[t.code]; if (v) for (const x of v.th || []) O.push({ d: x.d, k: "tt", s: t.label, x: `Khối lượng làm thêm ${qty(x.q)} ${v.u}` });
       for (const h of hist) { const p = h.pct[t.code]; if (p == null) continue; if (last == null ? p > 0 : Math.abs(p - last) > .0005) O.push({ d: h.d, k: "tt", s: t.label, x: (last == null ? "Mốc ghi nhận đầu tiên: " : "Thực tế ") + E.pct(p) }); last = p; }
     }
-    for (const n of diaries) for (const l of n.lines) if (tasks.some(t => l.hm === t.hm && E.matchLine(l.text, [t]).length)) O.push({ d: n.d, k: "nk", s: "Nhật ký thi công", x: l.text });
-    for (const r of recs) O.push({ d: day(r), k: "hs", s: TYPES[r.type].name + (r.no ? " số " + r.no : ""), x: (r.title ? r.title + ". " : "") + STATUS[r.st] + (r.type === "HT-TK" && (r.cu || r.moi) ? `. Cũ: ${r.cu || "không ghi"}. Mới: ${r.moi || "không ghi"}` : ""), id: r.id, bad: TYPES[r.type].iss });
+    for (const n of diaries) for (const l of n.lines) if (tasks.some(t => l.hm === t.hm && E.codesOf(l, [t]).length)) O.push({ d: n.d, k: "nk", s: "Nhật ký thi công", x: l.text, file: n.file });
+    for (const r of recs) O.push({ d: day(r), k: "hs", s: TYPES[r.type].name + (r.no ? " số " + r.no : ""), x: (r.title ? r.title + ". " : "") + stx(r.type, r.st) + (r.type === "HT-TK" && (r.cu || r.moi) ? `${r.pb ? ". Phiên bản " + r.pb : ""}. Cũ: ${r.cu || "không ghi"}. Mới: ${r.moi || "không ghi"}` : ""), id: r.id, bad: TYPES[r.type].iss });
     return O.filter(x => x.d).sort((a, b) => b.d - a.d);
   }
 
   // ---------- lý lịch in ra PDF ----------
   const h = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  function report({ project, title, sub, info, rows, recs, lines, missing, cash, now }) {
-    const sec = (t, b) => `<h2>${t}</h2>${b}`, tb = (H, R) => `<table><thead><tr>${H.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${R.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>`, none = t => `<p>${t}</p>`, tk = recs.filter(r => r.type === "HT-TK"), ps = recs.filter(r => r.type === "HT-PS");
+  function report({ project, title, sub, info, rows, recs, lines, missing, cash, now, vols }) {
+    const sec = (t, b) => `<h2>${t}</h2>${b}`, tb = (H, R) => `<table><thead><tr>${H.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${R.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>`, none = t => `<p>${t}</p>`, tk = recs.filter(r => r.type === "HT-TK"), ps = recs.filter(r => r.type === "HT-PS"), loi = recs.filter(r => r.type === "HT-LOI"); let no = 4;
     return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>body{font:11pt/1.45 "Times New Roman","Liberation Serif",serif;color:#111;margin:0}h1{font-size:16pt;text-align:center;margin:0 0 2mm;text-transform:uppercase}.sub{text-align:center;margin:0 0 6mm}h2{font-size:12pt;margin:6mm 0 2mm;break-after:avoid}table{border-collapse:collapse;width:100%}td,th{border:1px solid #555;padding:1.2mm 2mm;vertical-align:top;text-align:left;font-size:10pt}th{background:#e6ebf1}thead{display:table-header-group}tr{break-inside:avoid}p{margin:1mm 0}</style></head><body>
 <p>${h(project)}</p><h1>Lý lịch hồ sơ</h1><p class="sub"><b>${h(title)}</b><br>${h(sub)}<br>Ngày xuất: ${vn(now)}</p>`
       + sec("1. Thông tin chung", tb(["Nội dung", "Chi tiết"], info.map(r => r.map(h)))) + sec("2. Tình trạng từng bước", tb(["Công tác", ...STEPS.map((x, i) => (i + 1) + ". " + x)], rows.map(r => r.map(h))))
-      + sec("3. Thay đổi thiết kế", tk.length ? tb(["Số, ngày", "Thiết kế cũ", "Thiết kế mới", "Người duyệt", "Tình trạng"], tk.map(r => [h(r.no) + "<br>" + vn(day(r)), h(r.cu), h(r.moi), h(r.who), STATUS[r.st]])) : none("Chưa ghi nhận thay đổi thiết kế."))
+      + sec("3. Thay đổi thiết kế", tk.length ? tb(["Số, ngày, phiên bản", "Thiết kế cũ", "Thiết kế mới", "Người duyệt", "Tình trạng"], tk.map(r => [h(r.no) + "<br>" + vn(day(r)) + (r.pb ? "<br>" + h(r.pb) : ""), h(r.cu), h(r.moi), h(r.who), STATUS[r.st]])) : none("Chưa ghi nhận thay đổi thiết kế."))
       + sec("4. Phát sinh", ps.length ? tb(["Số, ngày", "Nội dung", "Khối lượng", "Giá trị", "Tình trạng"], ps.map(r => [h(r.no) + "<br>" + vn(day(r)), h(r.title), h(r.qty), r.val ? vnd(r.val) : "", STATUS[r.st]])) : none("Chưa ghi nhận phát sinh."))
-      + (cash ? sec("5. Giá trị hợp đồng và thanh toán", tb(["Nội dung", "Giá trị"], cash.map(r => r.map(h)))) : "")
-      + sec((cash ? 6 : 5) + ". Danh mục hồ sơ", recs.length ? tb(["STT", "Loại hồ sơ", "Số, ngày", "Nội dung", "Tình trạng", "File kèm"], recs.map((r, i) => [i + 1, h(TYPES[r.type].name), h(r.no) + "<br>" + vn(day(r)), h(r.title) + (r.codes.length ? "<br>" + h(r.codes.join(", ")) : ""), STATUS[r.st], r.files.length || "Chưa có"])) : none("Chưa nhập hồ sơ nào."))
-      + sec((cash ? 7 : 6) + ". Hồ sơ còn thiếu", missing.length ? tb(["Công tác", "Hồ sơ"], missing.map(r => r.map(h))) : none("Không thiếu hồ sơ bắt buộc nào theo danh mục của phần mềm."))
-      + sec((cash ? 8 : 7) + ". Lịch sử", lines.length ? tb(["Ngày", "Nội dung", "Chi tiết"], lines.slice().reverse().map(x => [vn(x.d), h(x.s), h(x.x)])) : none("Chưa có.")) + "</body></html>";
+      + (cash ? sec(++no + ". Giá trị hợp đồng và thanh toán", tb(["Nội dung", "Giá trị"], cash.map(r => r.map(h)))) : "")
+      + (vols && vols.length ? sec(++no + ". Khối lượng", tb(["Công tác", "Đơn vị", "Thiết kế", "Phát sinh, điều chỉnh", "Thực hiện", "Nghiệm thu", "Thanh toán"], vols.map(r => r.map(h)))) : "")
+      + (loi.length ? sec(++no + ". Lỗi hiện trường", tb(["Số, ngày", "Nội dung", "Vị trí", "Đơn vị xử lý", "Hạn", "Tình trạng"], loi.map(r => [h(r.no) + "<br>" + vn(day(r)), h(r.title), h(r.vt), h(r.dv), vn(E.toDay(r.han)), stx(r.type, r.st)]))) : "")
+      + sec(++no + ". Danh mục hồ sơ", recs.length ? tb(["STT", "Loại hồ sơ", "Số, ngày", "Nội dung", "Tình trạng", "File kèm"], recs.map((r, i) => [i + 1, h(TYPES[r.type].name), h(r.no) + "<br>" + vn(day(r)), h(r.title) + (r.codes.length ? "<br>" + h(r.codes.join(", ")) : ""), stx(r.type, r.st), r.files.length || "Chưa có"])) : none("Chưa nhập hồ sơ nào."))
+      + sec(++no + ". Hồ sơ còn thiếu", missing.length ? tb(["Công tác", "Hồ sơ"], missing.map(r => r.map(h))) : none("Không thiếu hồ sơ bắt buộc nào theo danh mục của phần mềm."))
+      + sec(++no + ". Lịch sử", lines.length ? tb(["Ngày", "Nội dung", "Chi tiết"], lines.slice().reverse().map(x => [vn(x.d), h(x.s), h(x.x)])) : none("Chưa có.")) + "</body></html>";
   }
 
   // ---------- biên bản nháp Word, điền sẵn công tác và vị trí ----------
@@ -177,7 +211,8 @@
     add("HT-VL", D(-2), `VD-${n}/NTVL`, { title: "Vật liệu dùng cho công tác (ví dụ)" }); add("HT-TN", D(-1), `VD-${n}/LM`, { title: "Lấy mẫu thí nghiệm (ví dụ)" });
     add("HT-VM", D(0), `VD-${n}/XLHT`, { title: "Vị trí thi công vướng đường ống chờ (ví dụ)", note: "Ví dụ: dịch ống chờ ra ngoài phạm vi cấu kiện, đơn vị thiết kế xác nhận trước khi làm tiếp." });
     add("HT-TK", D(0), `VD-${n}/TK`, { title: "Điều chỉnh vị trí ống chờ (ví dụ)", cu: "Ống chờ đi qua cấu kiện", moi: "Ống chờ đi ngoài cấu kiện" }); add("HT-PS", E.iso(end), `VD-${n}/PS`, { title: "Phát sinh do dịch ống chờ (ví dụ)", st: "cho", qty: "1 vị trí", val: 1e6 });
+    add("HT-LOI", E.iso(end), `VD-${n}/L01`, { title: "Rỗ bề mặt, cần xử lý trước khi nghiệm thu (ví dụ)", st: "cho", muc: "Trung bình", dv: "Nhà thầu (ví dụ)", han: E.iso(end + 7) });
     add("NT-YC", E.iso(end), `VD-${n}/YCNT`, {}); add("NT-CV", E.iso(end + 1), `VD-${n}/NTCV`, { title: "" }); return L;
   }
-  return { fields, fill, example, GROUPS, STEPS, TYPES, STATUS, FORMS, ok, day, covers, inScope, common, elsOf, has, needs, steps, accepted, check, color, money, vnd, num, timeline, report, draft, skipped };
+  return { KL, stx, open, vol, qty, qnum, estimate, partly, fields, fill, example, GROUPS, STEPS, TYPES, STATUS, FORMS, ok, day, covers, inScope, common, elsOf, has, needs, steps, accepted, check, color, money, vnd, num, timeline, report, draft, skipped };
 });

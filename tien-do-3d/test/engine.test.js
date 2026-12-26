@@ -19,3 +19,4 @@ test("bảng giám sát chung: bỏ dòng nhóm, % trống theo trạng thái", 
   A.deepEqual(ts.map(t => [t.code, t.p, t.group]), [["HM10-01", 1, ""], ["HM10-03", .4, "KẾT CẤU"], ["HM11-02", 0, "Sàn (dòng tổng)"], ["HM11-03", 0, "Sàn (dòng tổng)"]]); A.equal(ts[1].dur, 10);
 });
 test("xếp loại hạng mục theo mức kém kế hoạch", () => { A.deepEqual([[1, 1], [.5, .52], [.5, .6], [.5, .7], [0, 0]].map(x => E.rate(...x)), ["done", "doing", "risk", "late", "todo"]); });
+test("dòng nhật ký gắn tay được ưu tiên hơn tự đối chiếu", () => { const ts = [T("HM08-001", 0, 5, 0)]; A.deepEqual(E.codesOf({ text: "Vệ sinh bể", codes: ["HM08-001"] }, ts), ["HM08-001"]); A.deepEqual(E.codesOf({ text: "Vệ sinh bể" }, ts), []); });

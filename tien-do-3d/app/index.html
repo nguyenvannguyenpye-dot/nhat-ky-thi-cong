@@ -6,7 +6,7 @@
   <div class="brand"><b id="prj">Tiến độ 3D</b><span id="src"></span></div>
   <div class="kpis">
     <div><span>Thực tế</span><b id="kTT">–</b></div><div><span>Kế hoạch</span><b id="kKH">–</b></div>
-    <div><span>Kế hoạch xong</span><b id="kKX">–</b></div><div><span>Dự báo xong</span><b id="kDB">–</b></div>
+    <div><span>Kế hoạch xong</span><b id="kKX">–</b></div><button id="bDB" title="Vì sao chậm và xử lý thế nào"><span>Dự báo xong, xem nguyên nhân</span><b id="kDB">–</b></button>
   </div>
   <div class="acts"><button id="bSite" hidden>Mặt bằng tổng thể</button><select id="selM" aria-label="Chọn hạng mục" hidden></select><button id="bAI">Nhờ Claude phân tích</button><button id="bSrc">Nguồn dữ liệu</button></div>
 </header>
@@ -19,7 +19,7 @@
     <div id="bar">
       <div class="seg" id="mode"><button data-m="tt">Thực tế</button><button data-m="ss">So sánh</button><button data-m="kh">Kế hoạch</button></div>
       <div class="seg" id="lv"></div>
-      <div class="seg"><button id="bH" aria-pressed="false" title="Tô màu cấu kiện theo tình trạng hồ sơ">Màu theo hồ sơ</button><button id="bG" aria-pressed="false" title="Hiện mờ các khối chưa thi công">Phần chưa làm</button><button id="bX" aria-pressed="false">Tách tầng</button><button id="bV">Góc nhìn gốc</button></div>
+      <div class="seg"><button id="bH" aria-pressed="false" title="Tô màu cấu kiện theo tình trạng hồ sơ">Màu theo hồ sơ</button><button id="bG" aria-pressed="false" title="Hiện mờ các khối chưa thi công">Phần chưa làm</button><button id="bL" aria-pressed="false" title="Bấm rồi chạm vào chỗ có lỗi trên mô hình">Ghi lỗi</button><button id="bX" aria-pressed="false">Tách tầng</button><button id="bV">Góc nhìn gốc</button></div>
     </div>
     <div id="view"><canvas id="cv"></canvas><p id="no3d" hidden>Hạng mục này chưa có mô hình 3D. Anh vẫn quản lý được công tác và hồ sơ ở hai bên.</p><span class="tag" id="tgL"></span><span class="tag" id="tgR"></span><div id="split"></div><div id="tip"></div><div id="legend" class="leg"></div><div id="legR" class="leg" hidden></div></div>
     <div id="time"><button id="play" aria-label="Chạy theo thời gian">▶</button><div id="dl"><b id="dD"></b><span id="dS"></span></div><div id="cur"></div><button id="now">Hôm nay</button></div>
@@ -27,5 +27,5 @@
   <aside id="right" hidden></aside>
 </main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
-<script src="three.bundle.js"></script><script src="xlsx.js"></script><script src="engine.js"></script><script src="view.js"></script><script src="curve.js"></script><script src="hoso.js"></script><script src="hoso-ui.js"></script><script src="app.js"></script>
+<script src="three.bundle.js"></script><script src="xlsx.js"></script><script src="engine.js"></script><script src="view.js"></script><script src="curve.js"></script><script src="hoso.js"></script><script src="phan-tich.js"></script><script src="loi.js"></script><script src="hoso-ui.js"></script><script src="them-ui.js"></script><script src="app.js"></script>
 </body></html>

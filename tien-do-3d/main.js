@@ -108,18 +108,26 @@ const extOk = f => ATT.includes(path.extname(f).slice(1).toLowerCase());
 ipcMain.handle("hs:get", (e, hm) => {
   const d = hsDir(hm), f = path.join(d, "ho-so.json"); let v = null;
   if (fs.existsSync(f)) { try { v = JSON.parse(fs.readFileSync(f, "utf8")); if (!Array.isArray(v.recs)) throw 0; } catch (x) { throw new Error(`Không đọc được ${f}. Bản sao từng ngày nằm trong thư mục "sao-luu" cạnh đó.`); } } // không coi như trống, kẻo lần lưu sau ghi đè mất
-  return { dir: d, recs: (v && v.recs) || [], skip: (v && v.skip) || {} };
+  return { dir: d, recs: (v && v.recs) || [], skip: (v && v.skip) || {}, vol: (v && v.vol) || {}, nk: (v && v.nk) || {} };
 });
 ipcMain.handle("hs:save", (e, hm, v) => {
   if (!v || !Array.isArray(v.recs)) throw new Error("Dữ liệu hồ sơ không hợp lệ"); const d = hsDir(hm), f = path.join(d, "ho-so.json"), b = path.join(d, "sao-luu", `ho-so_${localIso(Date.now())}.json`);
-  if (isFile(f) && !isFile(b)) { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(f, b); } writeJson(f, { v: 1, hm, recs: v.recs, skip: v.skip || {} }); return true;
+  if (isFile(f) && !isFile(b)) { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(f, b); } writeJson(f, { v: 1, hm, recs: v.recs, skip: v.skip || {}, vol: v.vol || {}, nk: v.nk || {} }); return true;
 });
 ipcMain.handle("hs:attach", async (e, hm, folder) => {
   const r = await dialog.showOpenDialog(win, { title: "Chọn file hồ sơ", properties: ["openFile", "multiSelections"], filters: [{ name: "Hồ sơ", extensions: ATT }] }); if (r.canceled) return [];
   const d = path.join(hsDir(hm), clean(folder)); fs.mkdirSync(d, { recursive: true }); return r.filePaths.filter(extOk).map(p => { const g = free(path.join(d, clean(path.basename(p, path.extname(p))) + path.extname(p))); fs.copyFileSync(p, g); return { name: path.basename(g), rel: path.relative(hsDir(hm), g).split(path.sep).join("/") }; });
 });
-ipcMain.handle("hs:write", (e, hm, folder, name, data) => { if (path.extname(name) !== ".docx") throw new Error("Chỉ ghi file .docx"); const d = path.join(hsDir(hm), clean(folder)); fs.mkdirSync(d, { recursive: true }); const f0 = path.join(d, clean(path.basename(name, ".docx")) + ".docx"), g = folder === "vi-du" ? f0 : free(f0); fs.writeFileSync(g, Buffer.from(data)); return { name: path.basename(g), rel: path.relative(hsDir(hm), g).split(path.sep).join("/") }; });
+ipcMain.handle("hs:write", (e, hm, folder, name, data) => { const x = path.extname(name).toLowerCase(); if (![".docx", ".jpg", ".jpeg", ".png"].includes(x)) throw new Error("Loại file không ghi được"); const d = path.join(hsDir(hm), clean(folder)); fs.mkdirSync(d, { recursive: true }); const f0 = path.join(d, clean(path.basename(name, path.extname(name))) + x), g = folder === "vi-du" ? f0 : free(f0); fs.writeFileSync(g, Buffer.from(data)); return { name: path.basename(g), rel: path.relative(hsDir(hm), g).split(path.sep).join("/") }; });
 ipcMain.handle("hs:open", async (e, hm, rel) => { const f = rel ? inside(hsDir(hm), rel) : hsDir(hm); if (!rel) fs.mkdirSync(f, { recursive: true }); if (!fs.existsSync(f)) return "Không thấy file " + path.basename(f); if (rel && !extOk(f)) return "Loại file này không mở được từ phần mềm"; return process.env.TD3D_TEST ? "" : shell.openPath(f); });
+const IMG = /\.(jpe?g|png|webp)$/i;
+ipcMain.handle("hs:img", (e, hm, rel) => { const f = inside(hsDir(hm), rel); return IMG.test(f) && isFile(f) && fs.statSync(f).size < 3e7 ? buf(f) : null; });
+// Nhận lỗi từ hai app điện thoại: file sao lưu của Defect list hoặc file chuyển của Chụp lỗi nhanh (mỗi dòng một JSON).
+// Ảnh nằm trước danh sách lỗi nên đọc hai lượt: lượt đầu lấy lỗi, lượt sau chỉ ghi ảnh của lỗi mới hoặc vừa sửa. have: { mã nguồn: lần sửa cuối }
+ipcMain.handle("hs:loi", async (e, hm, have, folder) => {
+  const r = await dialog.showOpenDialog(win, { title: "Chọn file lỗi", properties: ["openFile"], defaultPath: app.getPath("downloads"), filters: [{ name: "File từ Defect list hoặc Chụp lỗi nhanh", extensions: ["json"] }] }); if (r.canceled || !r.filePaths[0]) return null;
+  const { readLoi } = require("./loi-doc.js"), d = path.join(hsDir(hm), clean(folder)); return readLoi(r.filePaths[0], hm, have || {}, (name, data) => { fs.mkdirSync(d, { recursive: true }); const g = free(path.join(d, clean(name) + ".jpg")); fs.writeFileSync(g, data); return { name: path.basename(g), rel: path.relative(hsDir(hm), g).split(path.sep).join("/") }; });
+});
 // Mẫu biên bản của dự án: tách thành file Word trong thư mục "Mẫu biên bản" để người dùng sửa được; file đã có thì giữ nguyên
 ipcMain.handle("hs:forms", (e, hm) => {
   const p = scan()[MAU] ? readJson(fileM(MAU), null) : null, d = path.join(hsRoot(), "Mẫu biên bản"), re = /^([A-Z]{2}-[A-Z]{2}) .*\.docx$/, out = {}, have = new Set(list(d).map(n => (nfc(n).match(re) || [])[1]));

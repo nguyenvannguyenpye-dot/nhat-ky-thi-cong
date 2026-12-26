@@ -116,7 +116,7 @@
     for (const t of order || topo(tasks)) {
       const dl = delay[t.code] || 0;
       if (t.p >= 0.9995) { F.set(t.code, { es: t.start, ef: Math.min(t.end, now), done: true }); continue; }
-      const rem = Math.max(1, Math.ceil(t.dur * (1 - t.p) - 1e-9)) + dl; let es, ef, by = null;
+      const rem = Math.max(1, Math.ceil(t.dur * (1 - t.p) - 1e-9) + dl); let es, ef, by = null;
       if (t.p > 0) { es = Math.min(t.start, now); ef = Math.max(now + rem - 1, dl ? 0 : now); }
       else { es = Math.max(t.start, now); ef = 0; }
       let finMin = 0;
@@ -179,12 +179,15 @@
       return main(g.o) === main(f.o);
     }).map(t => t.code);
   }
+  // người dùng đã gắn tay dòng này (l.codes) thì theo người dùng, không thì tự đối chiếu
+  const codesOf = (l, tasks) => l.codes ? tasks.filter(t => l.codes.includes(t.code)).map(t => t.code) : matchLine(l.text, tasks);
   function parseDiary(rows) {
-    let d = null, sec = 0, hm = null; const out = { workers: {}, lines: [] };
+    let d = null, sec = 0, hm = null; const out = { workers: {}, lines: [], weather: "" };
     for (const R of rows) {
       const cells = (R || []).filter(v => v != null && v !== ""); if (!cells.length) continue;
       if (d == null) for (const v of cells) { const x = toDay(v); if (x) { d = x; break; } }
       const first = nfc(cells[0]), m = first.match(/^(\d)\.\s/); if (m) { sec = +m[1]; continue; }
+      if (sec === 1 && !out.weather && cells[1] != null) out.weather = nfc(cells[1]);
       if (sec === 2) for (let i = 0; i + 1 < cells.length; i++) { const k = nfc(cells[i]).match(/(HM\d+|Tổng công nhân)/i), n = parseInt(cells[i + 1], 10); if (k && n >= 0) out.workers[k[1].toUpperCase().startsWith("HM") ? k[1].toUpperCase() : "all"] = n; }
       if (sec === 3) for (const v of cells) { const s = nfc(v); if (/^HM\d+$/i.test(s)) { hm = s.toUpperCase(); continue; } for (const l of String(v).split(/\n/)) { const q = nfc(l).replace(/^[•◦\-–\s]+/, ""); if (q) out.lines.push({ hm, text: q }); } }
     }
@@ -197,7 +200,7 @@
     const by = new Map(tasks.map(t => [t.code, t])), A = [], add = (lv, kind, code, title, text, codes, n) => A.push({ lv, kind, code, title, text, codes: codes || [], n: n || 0 });
     const open = tasks.filter(t => t.p < 0.9995), crit = c => fl.get(c) === 0;
     const D = (diaries || []).filter(x => x.d && x.d <= now).sort((a, b) => b.d - a.d), seen = new Map();
-    for (const x of D) for (const l of x.lines) for (const c of matchLine(l.text, tasks.filter(t => t.hm === l.hm))) if (!seen.has(c)) seen.set(c, { d: x.d, text: l.text });
+    for (const x of D) for (const l of x.lines) for (const c of codesOf(l, tasks.filter(t => t.hm === l.hm))) if (!seen.has(c)) seen.set(c, { d: x.d, text: l.text });
     const bad = (t, p) => { const q = by.get(p.code); return q && (p.type === "FS" ? q.p < 0.9995 : p.type === "SS" ? q.p <= 0 : false) ? q : null; };
     for (const t of open) {
       const s = status(t, t.p, now);
@@ -224,5 +227,5 @@
       const act = open.filter(t => t.hm === hm && (t.p > 0 || t.start <= now)); if (act.length && n / act.length < 5) add(2, "nhanluc", null, "Nhân lực mỏng ở " + hm, `Nhật ký ${vn(D[0].d)} có ${n} công nhân, trong khi ${act.length} công tác đã tới lúc phải làm, trung bình ${(n / act.length).toFixed(1).replace(".", ",")} người mỗi công tác.`, act.map(t => t.code), 0); }
     A.sort((x, y) => y.lv - x.lv || y.n - x.n); return { alerts: A, seen, diaries: D };
   }
-  return { toDay, iso, vn, today, nfc, pct, clamp, parseSchedule, parseOS, rate, addRules, planAt, actualAt, status, overall, topo, forecast, finishOf, floats, successors, impact, matchLine, parseDiary, detect };
+  return { toDay, iso, vn, today, nfc, pct, clamp, parseSchedule, parseOS, rate, addRules, planAt, actualAt, status, overall, topo, forecast, finishOf, floats, successors, impact, matchLine, codesOf, outOfOrder, parseDiary, detect };
 });
