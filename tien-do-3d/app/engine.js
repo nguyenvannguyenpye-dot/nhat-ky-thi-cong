@@ -52,10 +52,13 @@
     const H = (rows[0] || []).map(nfc), ix = re => H.findIndex(x => re.test(x)), c = { code: ix(/^Mã WBS/i), name: ix(/^Hạng mục/i), bd: ix(/^Bắt đầu/i), kt: ix(/^Kết thúc/i), tt: ix(/^%\s*Thực tế/i), st: ix(/^Trạng thái/i) };
     if (c.code < 0 || c.name < 0 || c.bd < 0 || c.tt < 0) throw new Error("Không thấy bảng giám sát (cần các cột: Mã WBS, Hạng mục, Bắt đầu, Kết thúc, %Thực tế)");
     const tasks = []; let gr = "", hm0 = "";
-    for (const R of rows.slice(1)) {
-      const m = nfc((R || [])[c.code]).match(/^(HM\d+[A-Z]?)-(\d+)$/), nm = nfc((R || [])[c.name]); if (!m || !nm) continue;
+    // dòng tổng của một nhóm: ngày bao trọn từ hai dòng liền sau trở lên và cùng ngày bắt đầu, không tính là công tác
+    const sums = (i, hm, s, e) => { let n = 0, lo = Infinity; for (let j = i + 1; j < rows.length; j++) { const r = rows[j] || [], a = toDay(r[c.bd]), b = toDay(r[c.kt]); if (!nfc(r[c.code]).startsWith(hm + "-") || a == null || b == null || a < s || b > e) break; n++; lo = Math.min(lo, a); } return n >= 2 && lo === s; };
+    for (let i = 1; i < rows.length; i++) {
+      const R = rows[i], m = nfc((R || [])[c.code]).match(/^(HM\d+[A-Z]?)-(\d+)$/), nm = nfc((R || [])[c.name]); if (!m || !nm) continue;
       if (m[1] !== hm0) { hm0 = m[1]; gr = ""; }
       const s = toDay(R[c.bd]), e = toDay(R[c.kt]); if (s == null || e == null) { gr = nm; continue; }
+      if (sums(i, m[1], s, e) && (R[c.tt] == null || R[c.tt] === "")) { gr = nm; continue; }
       let v = R[c.tt]; v = typeof v === "string" ? parseFloat(v.replace(",", ".")) / (/%/.test(v) ? 100 : 1) : v; if (v > 1.0001) v /= 100;
       if (v == null || v === "" || isNaN(v)) v = /hoàn thành/i.test(nfc(R[c.st])) ? 1 : 0;
       const dur = Math.max(1, e - s + 1); tasks.push({ id: m[0], code: m[0], name: nm, hm: m[1], group: gr, label: nm, start: s, end: Math.max(s, e), dur, w: dur, p: clamp(v), pre: [] });
