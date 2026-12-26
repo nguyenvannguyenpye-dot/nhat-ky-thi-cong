@@ -1,7 +1,7 @@
 {
   "name": "tien-do-3d",
   "productName": "Tiến độ 3D",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Mô hình 3D theo dõi tiến độ thi công - Ban QLDA Bãi Xép",
   "main": "main.js",
   "author": "Ban QLDA Bai Xep",
@@ -21,7 +21,8 @@
     "files": [
       "main.js",
       "preload.js",
-      "app/**"
+      "app/**",
+      "!app/data/**"
     ],
     "win": {
       "icon": "icon.png",
@@ -44,6 +45,7 @@
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "playwright-core": "^1.50.0"
   }
 }

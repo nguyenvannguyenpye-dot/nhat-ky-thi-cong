@@ -1,0 +1,62 @@
+name: Build Tien do 3D (Windows)
+on:
+  push:
+    paths: ["tien-do-3d/**", ".github/workflows/tien-do-3d.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dung:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: tien-do-3d } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: tien-do-3d/dist/*.exe, compression-level: 0, retention-days: 3 }
+  thu:
+    needs: dung
+    runs-on: windows-latest
+    defaults: { run: { working-directory: tien-do-3d, shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: exe, path: tien-do-3d/exe }
+      - run: npm install --no-save --ignore-scripts playwright-core
+      - name: Cài im lặng rồi chạy thử
+        run: |
+          Start-Process -Wait exe/TienDo3D-CaiDat.exe /S
+          $d = "$env:LOCALAPPDATA\Programs\TienDo3D"
+          if (!(Test-Path "$d\TienDo3D.exe")) { throw "chưa cài được" }
+          if (!(Test-Path ([Environment]::GetFolderPath('Desktop') + "\Tiến độ 3D.lnk"))) { throw "thiếu biểu tượng ngoài màn hình" }
+          node test/win.js "$d\TienDo3D.exe" .
+          if ($LASTEXITCODE) { throw "bài thử không đạt" }
+      - name: Gỡ cài đặt
+        run: |
+          $d = "$env:LOCALAPPDATA\Programs\TienDo3D"
+          Start-Process -Wait "$d\GoCaiDat.exe" "/S _?=$d"
+          if (Test-Path "$d\TienDo3D.exe") { throw "gỡ chưa sạch" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: anh-thu, path: tien-do-3d/*.png, retention-days: 7 }
+  phat-hanh:
+    needs: thu
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: exe, path: exe }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tien-do-3d-latest
+          name: Tiến độ 3D (Windows)
+          body: "TienDo3D-CaiDat.exe: cài vào máy. TienDo3D-ChayNgay.exe: chạy luôn, không cần cài. Phần mềm cần thêm file mô hình .model.json của công trình (không kèm ở đây)."
+          files: exe/*.exe
+          make_latest: false
