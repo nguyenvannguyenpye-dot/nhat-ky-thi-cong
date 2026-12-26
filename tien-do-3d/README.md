@@ -15,3 +15,10 @@ npm test
 npm start
 npm run build    # ra dist/TienDo3D-CaiDat.exe và dist/TienDo3D-ChayNgay.exe
 ```
+
+## Hồ sơ công trình
+
+- `app/hoso.js`: danh mục loại hồ sơ, 8 bước từ bàn giao mặt bằng đến quyết toán, việc còn thiếu, lịch sử, lý lịch PDF, biên bản Word. `app/hoso-ui.js`: giao diện.
+- Mỗi hồ sơ gắn với công tác (`codes`) và có thể chỉ cho một số cấu kiện (`els`). Không gắn công tác nào là hồ sơ chung của hạng mục.
+- Dữ liệu ở `Documents/Hồ sơ Tiến độ 3D/<mã hạng mục>/ho-so.json` (đổi được trong Nguồn dữ liệu), file kèm được chép vào cùng thư mục, mỗi ngày có một bản trong `sao-luu`. Xóa hồ sơ thì file chuyển vào `da-xoa`.
+- Hạng mục có tiến độ nhưng chưa có mô hình 3D vẫn mở được từ mặt bằng để quản lý công tác và hồ sơ.

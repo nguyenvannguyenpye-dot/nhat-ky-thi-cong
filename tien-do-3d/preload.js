@@ -3,5 +3,6 @@ const c = (ch, ...a) => ipcRenderer.invoke(ch, ...a);
 contextBridge.exposeInMainWorld("PC", {
   model: () => c("model:get"), pickModel: () => c("model:pick"), site: () => c("site:get"), nav: code => c("nav", code), os: () => c("os:read"), td: () => c("td:read"), nkList: () => c("nk:list"), nkRead: n => c("nk:read", n),
   get: k => c("store:get", k), set: (k, v) => c("store:set", k, v), cfg: () => c("cfg:get"), pick: k => c("cfg:pick", k), auto: () => c("cfg:auto"), ai: t => c("ai:open", t),
+  hsGet: hm => c("hs:get", hm), hsSave: (hm, v) => c("hs:save", hm, v), hsAttach: (hm, d) => c("hs:attach", hm, d), hsWrite: (hm, d, n, b) => c("hs:write", hm, d, n, b), hsOpen: (hm, r) => c("hs:open", hm, r), hsTrash: (hm, r) => c("hs:trash", hm, r), hsExport: (hm, n, t, f) => c("hs:export", hm, n, t, f),
   onTd: f => ipcRenderer.on("td:changed", () => f())
 });

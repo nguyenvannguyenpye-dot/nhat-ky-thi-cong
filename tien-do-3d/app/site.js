@@ -79,14 +79,14 @@
   function clear() { S.sel = null; $("right").hidden = true; paintCurve(); setDay(S.d); }
   function paintRight() {
     const R = $("right"), x = S.by.get(S.sel); if (!x) return; R.hidden = false; const s = at(x, S.d), has = models.includes(x.it.code), n = (x.it.polys || []).length; let o = `<button id="x" aria-label="Đóng">×</button><h2>${h(x.it.name)}</h2><div class="mut">${h([x.it.area, x.it.by && "Nhà thầu " + x.it.by, x.it.note].filter(Boolean).join(". "))}</div>`;
-    o += has ? '<button class="pri big" id="b3">Mở mô hình 3D</button>' : '<div class="mut" style="margin-top:10px">Chưa có mô hình 3D cho hạng mục này.</div>';
+    o += has || x.L.length ? `<button class="pri big" id="b3">${has ? "Mở mô hình 3D, công tác và hồ sơ" : "Mở công tác và hồ sơ"}</button>` : '<div class="mut" style="margin-top:10px">Chưa có mô hình 3D cho hạng mục này.</div>';
     if (x.L.length) {
       const kx = Math.max(...x.L.map(t => t.end)), db = E.finishOf(x.L, x.F), rows = x.L.map(t => { const p = act(x, t, S.d); return { t, p, s: E.status(t, p, S.d) }; }), late = rows.filter(r => r.s.k === "late").sort((a, b) => b.s.n - a.s.n), doing = rows.filter(r => r.s.k === "doing" || r.s.k === "risk"), next = rows.filter(r => r.s.k === "todo").sort((a, b) => a.t.start - b.t.start).slice(0, 5), done = rows.filter(r => r.s.k === "done").length;
       const li = r => `<div class="st" style="--c:${COL[r.s.k]}"><span class="n"><b>${h(r.t.name)}</b><i>${E.pct(r.p)}</i></span><span class="pb"><i style="width:${r.p * 100}%"></i><u style="left:calc(${E.planAt(r.t, S.d) * 100}% - 1px)"></u></span><span class="mut">${r.t.group ? h(r.t.group) + " · " : ""}${E.vn(r.t.start, false)} đến ${E.vn(r.t.end)} · ${r.s.text}</span></div>`;
       o += `<h3>Tiến độ ngày ${E.vn(S.d)}</h3><div class="kv"><span>${S.d > S.now ? "Dự báo" : "Thực tế"}</span><b style="color:${COL[s.k]}">${p1(s.p)}</b><span>Kế hoạch</span><b>${p1(s.plan)}</b><span>Đánh giá</span><b style="color:${COL[s.k]}">${NAME[s.k]}</b><span>Kế hoạch xong</span><b>${E.vn(kx)}</b>${x.L.some(t => t.pre.length) ? `<span>Dự báo xong</span><b>${E.vn(db)}</b>` : ""}<span>Đã xong</span><b>${done}/${rows.length} công tác</b></div>`;
       for (const [ti, L] of [["Trễ hạn, quá hạn", late], ["Đang làm", doing], ["Sắp tới", next]]) if (L.length) o += `<h3>${ti} (${L.length})</h3>` + L.map(li).join("");
     } else o += '<h3>Tiến độ</h3><div class="mut">Chưa có công tác nào trong bảng tiến độ.</div>';
-    R.innerHTML = o; $("x").onclick = clear; if (has) $("b3").onclick = () => PC.nav(x.it.code);
+    R.innerHTML = o; $("x").onclick = clear; if ($("b3")) $("b3").onclick = () => PC.nav(x.it.code);
   }
   function paint() { paintCurve(); setDay(S.d); }
 

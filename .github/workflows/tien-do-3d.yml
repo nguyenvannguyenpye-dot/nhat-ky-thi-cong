@@ -45,7 +45,7 @@ jobs:
           if (Test-Path "$d\TienDo3D.exe") { throw "gỡ chưa sạch" }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: anh-thu, path: tien-do-3d/*.png, retention-days: 7 }
+        with: { name: anh-thu, path: "tien-do-3d/*.p[nd][gf]", retention-days: 7 }
   phat-hanh:
     needs: thu
     runs-on: ubuntu-latest

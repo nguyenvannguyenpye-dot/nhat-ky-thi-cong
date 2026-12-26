@@ -1,14 +1,14 @@
 {
   "name": "tien-do-3d",
   "productName": "Tiến độ 3D",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Mô hình 3D theo dõi tiến độ thi công - Ban QLDA Bãi Xép",
   "main": "main.js",
   "author": "Ban QLDA Bai Xep",
   "license": "UNLICENSED",
   "scripts": {
     "bundle": "esbuild src/three-entry.js --bundle --format=iife --global-name=T3 --minify --outfile=app/three.bundle.js",
-    "test": "node test/engine.test.js",
+    "test": "node --test test/engine.test.js test/hoso.test.js",
     "start": "npm run bundle && electron .",
     "build": "npm run bundle && electron-builder --win portable --x64 --publish never && sh build/cai-dat.sh"
   },
