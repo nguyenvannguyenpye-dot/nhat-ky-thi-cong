@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Tiến độ 3D</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+<link rel="stylesheet" href="app.css"></head><body class="site">
+<header id="top">
+  <div class="brand"><b id="prj">Mặt bằng tổng thể</b><span id="src"></span></div>
+  <div class="kpis">
+    <div><span>Có tiến độ</span><b id="kN">–</b></div><div><span>Đúng kế hoạch</span><b id="kOk">–</b></div>
+    <div><span>Nguy cơ</span><b id="kRi">–</b></div><div><span>Chậm</span><b id="kLa">–</b></div>
+  </div>
+  <div class="acts"><button id="bSrc">Nguồn dữ liệu</button></div>
+</header>
+<main>
+  <aside id="left"><div id="flt"></div><div id="list"></div></aside>
+  <section id="mid">
+    <div id="view" class="map"><div id="world"><img id="pic" alt="" draggable="false"><svg id="ov"></svg></div><div id="chips"></div>
+      <div id="zoom" class="seg"><button id="zi" aria-label="Phóng to">+</button><button id="zo" aria-label="Thu nhỏ">−</button><button id="zf">Toàn cảnh</button></div>
+      <span class="tag" id="tgL"></span><div id="legend" class="leg"></div></div>
+    <div id="time"><button id="play" aria-label="Chạy theo thời gian">▶</button><div id="dl"><b id="dD"></b><span id="dS"></span></div><div id="cur"></div><button id="now">Hôm nay</button></div>
+  </section>
+  <aside id="right" hidden></aside>
+</main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script src="three.bundle.js"></script><script src="xlsx.js"></script><script src="engine.js"></script><script src="curve.js"></script><script src="site.js"></script>
+</body></html>

@@ -57,6 +57,6 @@ jobs:
         with:
           tag_name: tien-do-3d-latest
           name: Tiến độ 3D (Windows)
-          body: "TienDo3D-CaiDat.exe: cài vào máy. TienDo3D-ChayNgay.exe: chạy luôn, không cần cài. Phần mềm cần thêm file mô hình .model.json của công trình (không kèm ở đây)."
+          body: "TienDo3D-CaiDat.exe: cài vào máy. TienDo3D-ChayNgay.exe: chạy luôn, không cần cài. Phần mềm cần thêm file mô hình .model.json và file mặt bằng .site.json của công trình (không kèm ở đây)."
           files: exe/*.exe
           make_latest: false

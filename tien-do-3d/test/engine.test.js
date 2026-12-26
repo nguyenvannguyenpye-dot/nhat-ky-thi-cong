@@ -14,3 +14,8 @@ test("làm sau khi việc trước chưa xong thì báo sai trình tự", () => 
   const ts = chain(.2, .5), now = D + 11, F = E.forecast(ts, now), r = E.detect({ tasks: ts, now, F, fl: E.floats(ts, now), diaries: [], space: [], holidays: [] }); A.ok(r.alerts.some(a => a.kind === "trinhtu" && a.code === "HM08-002"));
 });
 test("đủ 100% đúng hạn thì không có cảnh báo chậm", () => { const ts = [T("HM08-001", 0, 5, 1)], now = D + 9, r = E.detect({ tasks: ts, now, F: E.forecast(ts, now), fl: E.floats(ts, now), diaries: [], space: [], holidays: [] }); A.equal(r.alerts.filter(a => a.kind === "tre").length, 0); });
+test("bảng giám sát chung: bỏ dòng nhóm, % trống theo trạng thái", () => {
+  const H = ["Mã WBS", "Hạng mục", "Bắt đầu KH", "Kết thúc KH", "%Thực tế", "Trạng thái"], ts = E.parseOS([H, ["BX-HM10", "Nhà A"], ["HM10-01", "Bàn giao", "2026-01-01", "2026-01-02", null, "ĐÃ HOÀN THÀNH"], ["HM10-02", "KẾT CẤU"], ["HM10-03", "Đào móng", "2026-01-03", "2026-01-12", 0.4, "ĐANG THỰC HIỆN"], ["HM11-01", "Đào móng", "2026-01-03", "2026-01-12", "", "CHƯA BẮT ĐẦU"]]);
+  A.deepEqual(ts.map(t => [t.code, t.p, t.group]), [["HM10-01", 1, ""], ["HM10-03", .4, "KẾT CẤU"], ["HM11-01", 0, ""]]); A.equal(ts[1].dur, 10);
+});
+test("xếp loại hạng mục theo mức kém kế hoạch", () => { A.deepEqual([[1, 1], [.5, .52], [.5, .6], [.5, .7], [0, 0]].map(x => E.rate(...x)), ["done", "doing", "risk", "late", "todo"]); });

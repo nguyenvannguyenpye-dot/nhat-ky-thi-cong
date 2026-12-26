@@ -47,6 +47,24 @@
     return { tasks, groups };
   }
 
+  // ---------- bảng giám sát chung nhiều hạng mục (mỗi dòng một "Mã WBS" dạng HM10-05) ----------
+  function parseOS(rows) {
+    const H = (rows[0] || []).map(nfc), ix = re => H.findIndex(x => re.test(x)), c = { code: ix(/^Mã WBS/i), name: ix(/^Hạng mục/i), bd: ix(/^Bắt đầu/i), kt: ix(/^Kết thúc/i), tt: ix(/^%\s*Thực tế/i), st: ix(/^Trạng thái/i) };
+    if (c.code < 0 || c.name < 0 || c.bd < 0 || c.tt < 0) throw new Error("Không thấy bảng giám sát (cần các cột: Mã WBS, Hạng mục, Bắt đầu, Kết thúc, %Thực tế)");
+    const tasks = []; let gr = "", hm0 = "";
+    for (const R of rows.slice(1)) {
+      const m = nfc((R || [])[c.code]).match(/^(HM\d+[A-Z]?)-(\d+)$/), nm = nfc((R || [])[c.name]); if (!m || !nm) continue;
+      if (m[1] !== hm0) { hm0 = m[1]; gr = ""; }
+      const s = toDay(R[c.bd]), e = toDay(R[c.kt]); if (s == null || e == null) { gr = nm; continue; }
+      let v = R[c.tt]; v = typeof v === "string" ? parseFloat(v.replace(",", ".")) / (/%/.test(v) ? 100 : 1) : v; if (v > 1.0001) v /= 100;
+      if (v == null || v === "" || isNaN(v)) v = /hoàn thành/i.test(nfc(R[c.st])) ? 1 : 0;
+      const dur = Math.max(1, e - s + 1); tasks.push({ id: m[0], code: m[0], name: nm, hm: m[1], group: gr, label: nm, start: s, end: Math.max(s, e), dur, w: dur, p: clamp(v), pre: [] });
+    }
+    if (!tasks.length) throw new Error("Bảng giám sát không có công tác nào"); return tasks;
+  }
+  // xếp loại cả hạng mục theo mức kém kế hoạch: dưới 5% đạt, 5-15% nguy cơ, trên 15% chậm
+  function rate(p, plan) { if (p >= 0.9995) return "done"; const g = plan - p; return g > 0.15 ? "late" : g >= 0.05 ? "risk" : p > 0 || plan > 0 ? "doing" : "todo"; }
+
   // thêm ràng buộc kỹ thuật (rules: [sau, trước, loại, trễ, diễn giải]); bỏ qua nếu file đã nối hai công tác này
   function addRules(tasks, rules) {
     const by = new Map(tasks.map(t => [t.code, t]));
@@ -203,5 +221,5 @@
       const act = open.filter(t => t.hm === hm && (t.p > 0 || t.start <= now)); if (act.length && n / act.length < 5) add(2, "nhanluc", null, "Nhân lực mỏng ở " + hm, `Nhật ký ${vn(D[0].d)} có ${n} công nhân, trong khi ${act.length} công tác đã tới lúc phải làm, trung bình ${(n / act.length).toFixed(1).replace(".", ",")} người mỗi công tác.`, act.map(t => t.code), 0); }
     A.sort((x, y) => y.lv - x.lv || y.n - x.n); return { alerts: A, seen, diaries: D };
   }
-  return { toDay, iso, vn, today, nfc, pct, clamp, parseSchedule, addRules, planAt, actualAt, status, overall, topo, forecast, finishOf, floats, successors, impact, matchLine, parseDiary, detect };
+  return { toDay, iso, vn, today, nfc, pct, clamp, parseSchedule, parseOS, rate, addRules, planAt, actualAt, status, overall, topo, forecast, finishOf, floats, successors, impact, matchLine, parseDiary, detect };
 });

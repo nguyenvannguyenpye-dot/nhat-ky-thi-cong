@@ -3,10 +3,10 @@
   const T = window.T3, V3 = T.Vector3, PAL = { done: 0x4fa372, doing: 0x3d8bd9, risk: 0xe8a823, late: 0xd84a3a, todo: 0x8fa0b1, plan: 0x8295a9 };
   function View(cv, model) {
     const R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: false }), scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .5, 900), root = new T.Group();
-    R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); scene.background = new T.Color(0xe9eef3); scene.add(root);
+    R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.localClippingEnabled = true; scene.background = new T.Color(0xe9eef3); scene.add(root);
     scene.add(new T.HemisphereLight(0xffffff, 0x9aa8b5, 2.1)); const sun = new T.DirectionalLight(0xffffff, 2); sun.position.set(-40, 90, 60); scene.add(sun);
     const ctl = new T.OrbitControls(cam, cv); ctl.maxPolarAngle = Math.PI * .56; ctl.minDistance = 8; ctl.maxDistance = 300; ctl.zoomToCursor = true;
-    const W = (x, y, z) => new V3(x, z, -y), els = [], lvIdx = new Map(); let sel = null, hot = null, levels = null, two = false, boom = 0, dirty = false;
+    const W = (x, y, z) => new V3(x, z, -y), els = [], lvIdx = new Map(); let sel = null, hot = null, levels = null, two = false, boom = 0, dirty = false, ghost = false;
     const LV = [...new Set(model.elements.map(e => e.level))];
     const order = ["Móng", ...model.levels.map(l => l[0])]; for (const l of LV) lvIdx.set(l, Math.max(0, order.indexOf(l)));
 
@@ -15,10 +15,20 @@
     function bar(o) { const a = W(...o.a), b = W(...o.b), d = b.clone().sub(a), g = new T.BoxGeometry(o.w, o.h, d.length()), up = Math.abs(d.y) > .98 * d.length() ? new V3(1, 0, 0) : new V3(0, 1, 0), m = new T.Matrix4().lookAt(b, a, up); g.applyMatrix4(m); const c = a.add(b).multiplyScalar(.5); g.translate(c.x, c.y, c.z); return g; }
     function quad(o) { const p = o.p.map(q => W(...q)), g = new T.BufferGeometry(), v = []; for (const i of [0, 1, 2, 0, 2, 3]) v.push(p[i].x, p[i].y, p[i].z); g.setAttribute("position", new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; }
     const mk = { ex, bar, quad };
+    // Phần đã làm của một khối: cấu kiện đứng mọc từ dưới lên, cấu kiện nằm trải dọc theo cạnh dài. Điểm cắt lấy theo diện tích bề mặt cộng dồn.
+    const UP = new Set(["cot", "tuong", "be", "thang"]);
+    function cutter(e, g, b) {
+      const s = b.getSize(new V3()), a = UP.has(e.type) ? "y" : s.x >= s.z ? "x" : "z", sg = a === "z" ? -1 : 1, P = g.attributes.position, L = [], A = new V3(), B = new V3(), C = new V3(); let sum = 0;
+      for (let i = 0; i < P.count; i += 3) { A.fromBufferAttribute(P, i); B.fromBufferAttribute(P, i + 1); C.fromBufferAttribute(P, i + 2); const lo = Math.min(sg * A[a], sg * B[a], sg * C[a]), hi = Math.max(sg * A[a], sg * B[a], sg * C[a]), w = B.clone().sub(A).cross(C.clone().sub(A)).length(); L.push([lo, hi, w]); sum += w; }
+      const min = Math.min(...[b.min, b.max].map(v => sg * v[a])), max = Math.max(...[b.min, b.max].map(v => sg * v[a])), N = 60, T2 = new Float64Array(N + 1);
+      for (const [lo, hi, w] of L) for (let i = 0; i <= N; i++) { const v = min + (max - min) * i / N; T2[i] += w * (hi - lo < 1e-6 ? (v >= lo ? 1 : 0) : Math.max(0, Math.min(1, (v - lo) / (hi - lo)))); }
+      const pl = new T.Plane(new V3(a === "x" ? -1 : 0, a === "y" ? -1 : 0, a === "z" ? 1 : 0), 0);
+      return { pl, a, at(p) { if (p >= .9995) return max + 1; let i = 0; while (i < N && T2[i + 1] < p * sum) i++; const d = (T2[i + 1] - T2[i]) || 1; return min + (max - min) * (i + Math.max(0, Math.min(1, (p * sum - T2[i]) / d))) / N; } };
+    }
     for (const e of model.elements) {
       const g = T.mergeGeometries(e.geo.map(o => strip(mk[o.k](o))), false);
       const m = new T.Mesh(g, new T.MeshLambertMaterial({ side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-      const l = new T.LineSegments(new T.EdgesGeometry(g, 28), new T.LineBasicMaterial({ transparent: true })); m.userData.e = e; const G = new T.Group(); G.add(m, l); root.add(G); els.push({ e, m, l, G, c: new T.Box3().setFromObject(m).getCenter(new V3()) });
+      const l = new T.LineSegments(new T.EdgesGeometry(g, 28), new T.LineBasicMaterial({ transparent: true })); m.userData.e = e; const G = new T.Group(); G.add(m, l); root.add(G); const b = new T.Box3().setFromObject(m), cut = cutter(e, g, b); els.push({ e, m, l, G, cut, c: b.getCenter(new V3()) });
     }
     // mặt đất + trục
     const gl = [], add = (a, b) => gl.push(a.x, a.y, a.z, b.x, b.y, b.z), gz = -.65, G = model.grid;
@@ -33,8 +43,8 @@
     // trạng thái -> cách vẽ. st: {k, p}
     function apply(mode) {
       for (const x of els) {
-        const s = sty[mode].get(x.e.id) || { k: "todo", p: 0 }, on = !levels || levels.has(x.e.level); x.G.visible = on; if (!on) continue;
-        const pl = mode === "kh"; let col = pl ? (s.k === "done" ? PAL.plan : PAL.doing) : PAL[s.k], op = s.k === "done" ? 1 : s.k === "todo" ? .05 : .22 + .7 * s.p;
+        const s = sty[mode].get(x.e.id) || { k: "todo", p: 0 }, on = shown(x, s); x.G.visible = on; if (!on) continue;
+        const pl = mode === "kh", full = ghost || sel === x.e.id, P = full ? null : [x.cut.pl]; x.m.material.clippingPlanes = P; x.l.material.clippingPlanes = P; x.cut.pl.constant = x.cut.at(s.p) + (x.cut.a === "y" ? boom * lvIdx.get(x.e.level) * 4 : 0); let col = pl ? (s.k === "done" ? PAL.plan : PAL.doing) : PAL[s.k], op = !full || s.k === "done" ? 1 : s.k === "todo" ? .05 : .22 + .7 * s.p;
         if (pl && s.k === "todo") col = PAL.todo;
         const me = sel === x.e.id, far = sel && !me; if (me) op = Math.max(op, .55); else if (far) op *= .42;
         x.m.material.color.setHex(col); x.m.material.opacity = op; x.m.material.depthWrite = op > .6; x.m.material.emissive.setHex(me ? 0x222222 : hot === x.e.id ? 0x1a1a1a : 0); x.m.renderOrder = op > .6 ? 0 : 1;
@@ -43,6 +53,8 @@
       }
     }
     let mode = "tt";
+    // Chỉ khối đã có khối lượng mới hiện, trừ khối đang chọn hoặc khi bật "Phần chưa làm"
+    const shown = (x, s) => (!levels || levels.has(x.e.level)) && (ghost || sel === x.e.id || s.p > 0);
     function render() {
       dirty = false; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const pr = R.getPixelRatio(); if (cv.width !== Math.floor(w * pr) || cv.height !== Math.floor(h * pr)) R.setSize(w, h, false);
       const pass = (m, x, ww) => { cam.aspect = ww / h; cam.updateProjectionMatrix(); R.setViewport(x, 0, ww, h); R.setScissor(x, 0, ww, h); R.setScissorTest(true); apply(m); R.render(scene, cam); };
@@ -54,10 +66,10 @@
     function pick(ev) {
       const r = cv.getBoundingClientRect(); let x = ev.clientX - r.left, w = r.width, m = mode; if (two) { w = r.width / 2; m = x < w ? "tt" : "kh"; if (x >= w) x -= w; }
       cam.aspect = w / r.height; cam.updateProjectionMatrix(); rc.setFromCamera(new T.Vector2(x / w * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2), cam);
-      const hit = rc.intersectObjects(els.filter(q => q.G.visible).map(q => q.m), false); if (!hit.length) return null;
+      const hit = rc.intersectObjects(els.filter(q => shown(q, sty[m].get(q.e.id) || { p: 0 })).map(q => q.m), false).filter(q => { const x = els.find(o => o.m === q.object), s = sty[m].get(x.e.id) || { p: 0 }; if (ghost || sel === x.e.id) return true; const v = q.point[x.cut.a] - (x.cut.a === "y" ? x.G.position.y : 0); return (x.cut.a === "z" ? -v : v) <= x.cut.at(s.p); }); if (!hit.length) return null;
       const solid = hit.find(q => { const s = sty[m].get(q.object.userData.e.id); return s && s.k !== "todo"; }); return { e: (solid || hit[0]).object.userData.e, m };
     }
-    return { draw, render, home, pick, set(m, id, s) { sty[m].set(id, s); }, mode(m) { two = m === "ss"; if (!two) mode = m; draw(); }, levels(s) { levels = s; for (const x of els) x.G.visible = !s || s.has(x.e.level); draw(); }, boom(b) { boom = b ? 1 : 0; draw(); }, select(id) { sel = id; draw(); }, hot(id) { if (hot !== id) { hot = id; draw(); } },
+    return { draw, render, home, pick, set(m, id, s) { sty[m].set(id, s); }, mode(m) { two = m === "ss"; if (!two) mode = m; draw(); }, levels(s) { levels = s; draw(); }, ghost(b) { ghost = b; draw(); }, shownCount: () => els.filter(x => shown(x, sty[mode].get(x.e.id) || { p: 0 })).length, boom(b) { boom = b ? 1 : 0; draw(); }, select(id) { sel = id; draw(); }, hot(id) { if (hot !== id) { hot = id; draw(); } },
       focus(id) { const x = els.find(q => q.e.id === id); if (!x) return; const d = cam.position.clone().sub(ctl.target), c = x.c.clone(); c.y += x.G.position.y; ctl.target.copy(c); cam.position.copy(c.add(d)); ctl.update(); draw(); }, PAL };
   }
   window.View3D = View;

@@ -6,12 +6,14 @@
   const S = { tasks: [], hist: [], diaries: [], now: E.today(), d: E.today(), mode: "tt", tab: "A", kind: null, q: "", sel: null, code: null, src: null };
   let model, V, by = new Map(), elOf = new Map();
 
-  const { model: M, seed } = await PC.model(); model = M;
+  const { model: M, seed, list: MODELS, site: SITE } = await PC.model(); model = M;
   if (!model) {
     const D = $("dlg"); D.innerHTML = '<h2>Chọn file mô hình 3D</h2><p>Mô hình của công trình là một file riêng, tên dạng <b>HM08.model.json</b>. Tải file đó về thư mục Tải xuống rồi bấm Tìm lại, hoặc bấm Chọn file.</p><p id="mE" role="alert" style="color:var(--late)"></p><div class="end"><button id="mR">Tìm lại</button><button class="pri" id="mP">Chọn file</button></div>';
-    $("mR").onclick = () => location.reload(); $("mP").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) location.reload(); else if (r) $("mE").textContent = r.err; }; D.addEventListener("cancel", e => e.preventDefault()); D.showModal(); window.TD3D = { empty: true }; return;
+    $("mR").onclick = () => location.reload(); $("mP").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) $("mE").textContent = r.err; }; D.addEventListener("cancel", e => e.preventDefault()); D.showModal(); window.TD3D = { empty: true }; return;
   }
-  $("prj").textContent = model.name; document.title = "Tiến độ 3D – " + model.code;
+  $("prj").textContent = model.name; $("bSite").hidden = !SITE; $("bSite").onclick = () => PC.nav(null);
+  if (MODELS.length > 1) { const m = $("selM"); m.hidden = false; m.innerHTML = MODELS.map(x => `<option value="${h(x.code)}"${x.code === model.code ? " selected" : ""}>${h(x.name)}</option>`).join(""); m.onchange = () => PC.nav(m.value); }
+  document.title = "Tiến độ 3D – " + model.code;
   for (const e of model.elements) for (const c of [...e.stages, ...(e.finish || [])]) if (!elOf.has(c)) elOf.set(c, e.id);
   V = window.View3D($("cv"), model);
 
@@ -19,7 +21,7 @@
   function mergeHist(list) { const m = new Map(); for (const x of list) if (x && x.d) m.set(x.d, { d: x.d, pct: Object.assign({}, (m.get(x.d) || {}).pct, x.pct) }); return [...m.values()].sort((a, b) => a.d - b.d); }
   async function load(quiet) {
     let td = null, err = null, tasks = null, date = null, holidays = []; S.now = E.today();
-    try { td = await PC.td(); if (td) { const wb = Xlsx.load(td.data), ws = Xlsx.sheet(wb, /^Tiến độ/i); if (!ws) throw new Error('File không có sheet "Tiến độ"'); tasks = E.parseSchedule(ws.rows()).tasks; date = Math.min(E.toDay(td.date), S.now); const nn = Xlsx.sheet(wb, /^Ngày nghỉ/i); if (nn) holidays = nn.rows().map(r => E.toDay(r[0])).filter(Boolean); if (!tasks.some(t => t.hm === model.code)) throw new Error("File không có công tác " + model.code); } }
+    try { td = await PC.td(); if (td) { const wb = Xlsx.load(td.data), ws = Xlsx.sheet(wb, /^Tiến độ/i); if (!ws) throw new Error('File không có sheet "Tiến độ"'); tasks = E.parseSchedule(ws.rows()).tasks; date = Math.min(E.toDay(td.date), S.now); const nn = Xlsx.sheet(wb, /^Ngày nghỉ/i); if (nn) holidays = nn.rows().map(r => E.toDay(r[0])).filter(Boolean); if (!tasks.some(t => t.hm === model.code)) { tasks = null; td = await PC.os(); if (td) { tasks = E.parseOS(Xlsx.sheet(Xlsx.load(td.data), /^03/).rows()); date = Math.min(E.toDay(td.date), S.now); } if (!tasks || !tasks.some(t => t.hm === model.code)) throw new Error("File không có công tác " + model.code); } } }
     catch (e) { if (quiet) throw e; err = "Chưa đọc được file tiến độ: " + e.message; tasks = null; }
     const seedDay = seed ? E.toDay(seed.date) : null;
     if (seed && (!tasks || (!td.picked && date < seedDay))) { const m = new Map((tasks || []).map(t => [t.code, t])); if (!tasks || seed.tasks.length) { tasks = JSON.parse(JSON.stringify(seed.tasks)); date = seedDay; holidays = (seed.holidays || []).map(E.toDay); S.src = { seed: true, old: m.size ? td.name : null }; } } else S.src = { name: td && td.name };
@@ -63,13 +65,8 @@
   }
   let gx = null;
   function paintCurve() {
-    const W = $("cur").clientWidth || 600, H = 104, a = 34, b = 8, t = 8, B = 20, n = S.d1 - S.d0; gx = { a, w: W - a - b }; const X = d => a + (d - S.d0) / n * (W - a - b), Y = v => t + (1 - v) * (H - t - B);
-    const path = (i, f) => S.curve.filter(f).map((c, k) => (k ? "L" : "M") + X(c[0]).toFixed(1) + " " + Y(c[i]).toFixed(1)).join(""), first = S.hist.length ? S.hist[0].d : S.now; let g = "";
-    for (const v of [0, .5, 1]) g += `<line x1="${a}" x2="${W - b}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e1e7ec"/><text x="${a - 5}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`;
-    let last = -99; for (let d = S.d0; d <= S.d1; d++) { const q = new Date(d * 864e5); if (q.getUTCDate() === 1 && X(d) - last > 44) { last = X(d); g += `<line x1="${X(d)}" x2="${X(d)}" y1="${t}" y2="${H - B}" stroke="#e1e7ec"/><text x="${X(d) + 2}" y="${H - 6}">T${q.getUTCMonth() + 1}/${String(q.getUTCFullYear()).slice(2)}</text>`; } }
-    const mid = X(Math.min(S.now + 14, S.d1 - 1)); g += `<path d="${path(1, () => 1)}" fill="none" stroke="#7a8da1" stroke-width="2"/><path d="${path(2, c => c[0] <= first)}" fill="none" stroke="${COL.doing}" stroke-width="2" opacity=".4"/><path d="${path(2, c => c[0] >= first && c[0] <= S.now)}" fill="none" stroke="${COL.doing}" stroke-width="2.5"/><path d="${path(2, c => c[0] >= S.now)}" fill="none" stroke="${COL.late}" stroke-width="2" stroke-dasharray="5 4"/>`;
-    g += `<text x="${a + 8}" y="${t + 10}"><tspan fill="#5f7286">Kế hoạch</tspan><tspan dx="10" fill="${COL.doing}">Thực tế</tspan><tspan dx="10" fill="${COL.late}">Dự báo</tspan></text>`;
-    g += `<g id="hd" transform="translate(${X(S.d)})"><line y1="2" y2="${H - B}" stroke="#1d4971" stroke-width="2"/><circle cy="${H - B}" r="6" fill="#1d4971"/></g>`; $("cur").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="slider" tabindex="0" aria-label="Ngày đang xem" aria-valuemin="${S.d0}" aria-valuemax="${S.d1}" aria-valuenow="${S.d}" aria-valuetext="${E.vn(S.d)}">${g}</svg>`; S.X = X;
+    const c = window.Curve(E, COL, { W: $("cur").clientWidth || 600, d0: S.d0, d1: S.d1, now: S.now, first: S.hist.length ? S.hist[0].d : S.now, curve: S.curve, day: S.d });
+    gx = c.gx; S.X = c.X; $("cur").innerHTML = c.html;
   }
   function setDay(d) { S.d = Math.max(S.d0, Math.min(S.d1, Math.round(d))); const k = $("hd"); if (k) k.setAttribute("transform", `translate(${S.X(S.d)})`); const v = $("cur").firstElementChild; if (v) { v.setAttribute("aria-valuenow", S.d); v.setAttribute("aria-valuetext", E.vn(S.d)); } paintDate(); paint3d(); if (S.sel && !drag) paintRight(); }
   function paintLeft() {
@@ -109,7 +106,7 @@
 
   // ---------- điều khiển ----------
   const press = (box, f) => box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", f(b)));
-  function legend() { const K = S.mode === "kh" ? [["#8295a9", "Đã xong theo kế hoạch"], [COL.doing, "Đang làm theo kế hoạch"]] : [[COL.done, "Xong"], [COL.doing, "Đang làm đúng kế hoạch"], [COL.risk, "Nguy cơ chậm"], [COL.late, "Trễ hạn, quá hạn"], ["#c3ccd5", "Chưa đến hạn"]]; const f = L => L.map(x => `<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join(""); $("legend").innerHTML = f(K); $("legR").innerHTML = f([["#8295a9", "Đã xong"], [COL.doing, "Đang làm"]]); $("legR").hidden = S.mode !== "ss"; $("legend").classList.toggle("half", S.mode === "ss"); }
+  function legend() { const K = S.mode === "kh" ? [["#8295a9", "Đã xong theo kế hoạch"], [COL.doing, "Đang làm theo kế hoạch"]] : [[COL.done, "Xong"], [COL.doing, "Đang làm đúng kế hoạch"], [COL.risk, "Nguy cơ chậm"], [COL.late, "Trễ hạn, quá hạn"], ...($("bG").getAttribute("aria-pressed") === "true" ? [["#c3ccd5", "Chưa làm"]] : [])]; const f = L => L.map(x => `<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join(""); $("legend").innerHTML = f(K); $("legR").innerHTML = f([["#8295a9", "Đã xong"], [COL.doing, "Đang làm"]]); $("legR").hidden = S.mode !== "ss"; $("legend").classList.toggle("half", S.mode === "ss"); }
   function setMode(m) { const was = S.mode; S.mode = m; press($("mode"), b => b.dataset.m === m); V.mode(m); legend(); if (S.curve) paintDate(); if ((was === "ss") !== (m === "ss")) V.home(); }
   function setLv(s) { S.lv = s; press($("lv"), b => s ? s.has(b.dataset.l) : !b.dataset.l); V.levels(s); }
   const LV = [...new Set(model.elements.map(e => e.level))], ord = ["Móng", ...model.levels.map(l => l[0])]; LV.sort((a, b) => (ord.indexOf(a) + 99) % 99 - (ord.indexOf(b) + 99) % 99);
@@ -117,6 +114,7 @@
   $("lv").querySelectorAll("button").forEach(b => b.onclick = ev => { const l = b.dataset.l; if (!l) return setLv(null); const s = new Set(ev.ctrlKey && S.lv ? S.lv : []); s.has(l) ? s.delete(l) : s.add(l); setLv(s.size ? s : null); });
   $("mode").querySelectorAll("button").forEach(b => b.onclick = () => setMode(b.dataset.m));
   $("bX").onclick = () => { const o = $("bX").getAttribute("aria-pressed") !== "true"; $("bX").setAttribute("aria-pressed", o); V.boom(o); }; $("bV").onclick = () => V.home();
+  $("bG").onclick = () => { const o = $("bG").getAttribute("aria-pressed") !== "true"; $("bG").setAttribute("aria-pressed", o); V.ghost(o); legend(); };
   $("tA").onclick = () => { S.tab = "A"; paintLeft(); }; $("tT").onclick = () => { S.tab = "T"; $("flt").innerHTML = ""; paintLeft(); };
   let drag = false, timer = null; const cur = $("cur"), at = e => { const r = cur.getBoundingClientRect(); setDay(S.d0 + (e.clientX - r.left - gx.a) / gx.w * (S.d1 - S.d0)); };
   const stop = () => { clearInterval(timer); timer = null; $("play").textContent = "▶"; $("play").setAttribute("aria-label", "Chạy theo thời gian"); };
@@ -135,8 +133,8 @@
       <div class="row"><div>File tiến độ<span>${h(c.tdFile || "Chưa thấy trên máy, đang dùng số liệu kèm sẵn")}</span></div><button data-p="tdFile">Chọn file</button></div>
       <div class="row"><div>Thư mục nhật ký<span>${h(c.diaryDir || "Chưa thấy trên máy")}</span></div><button data-p="diaryDir">Chọn thư mục</button></div>
       <div class="row"><div>Lịch sử % thực tế<span>${S.hist.map(x => E.vn(x.d, false)).slice(-8).join(", ") || "Chưa có"}. Mỗi lần file tiến độ đổi, phần mềm lưu thêm một mốc.</span></div></div>
-      <div class="row"><div>Mô hình 3D<span>${h(model.source || "")}</span></div><button id="dM">Đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button id="dR">Nạp lại</button><button class="pri" id="dC">Đóng</button></div>`;
-    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); await load(); toast("Đã nạp dữ liệu mới"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); await load(); toast("Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) location.reload(); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
+      <div class="row"><div>Mô hình 3D<span>${h(model.source || "")}</span></div><button id="dM">Thêm hoặc đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button id="dR">Nạp lại</button><button class="pri" id="dC">Đóng</button></div>`;
+    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); await load(); toast("Đã nạp dữ liệu mới"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); await load(); toast("Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
   };
   $("bAI").onclick = async () => {
     if (!S.curve) return; const o = S.tasks.filter(t => t.p < .9995), f = t => `${t.code} | ${t.label} | KH ${E.vn(t.start)}-${E.vn(t.end)} | TT ${E.pct(t.p)} KH ${E.pct(E.planAt(t, S.now))} | dự báo xong ${E.vn(S.F.get(t.code).ef)} | dự trữ ${S.fl.get(t.code)} ngày | trước: ${t.pre.map(p => p.code + p.type + (p.lag ? "+" + p.lag : "")).join(", ") || "không"}`;
