@@ -1,5 +1,5 @@
 // Hồ sơ công trình: loại hồ sơ, vòng đời công tác, phần còn thiếu, lịch sử và biên bản nháp. Không đụng giao diện nên thử được bằng node.
-(function (root, f) { if (typeof module === "object" && module.exports) module.exports = f(require("./engine.js"), require("fflate").zipSync); else root.HoSo = f(root.Engine, root.T3.zipSync); })(this, function (E, zip) {
+(function (root, f) { if (typeof module === "object" && module.exports) module.exports = f(require("./engine.js"), require("fflate")); else root.HoSo = f(root.Engine, root.T3); })(this, function (E, { zipSync: zip, unzipSync: unzip }) {
   const N207 = "Nghị định 207/2026/NĐ-CP", N210 = "Nghị định 210/2026/NĐ-CP";
   const GROUPS = { 1: "Pháp lý và chuẩn bị", 2: "Hiện trường và vật liệu đầu vào", 3: "Nghiệm thu và hoàn công", 4: "Thanh toán và quyết toán" };
   const STEPS = ["Pháp lý, bàn giao mặt bằng", "Vật liệu, thí nghiệm", "Thi công", "Nghiệm thu công việc", "Nghiệm thu giai đoạn", "Thanh toán theo kỳ", "Nghiệm thu hoàn thành, hoàn công", "Quyết toán, bảo hành, thanh lý"];
@@ -21,6 +21,7 @@
     "HT-PS": T(2, 2, "Xác nhận khối lượng phát sinh", { iss: 1, money: 1, basis: N210 + ", Điều 22 đến 25" }),
     "HT-TK": T(2, 2, "Thay đổi thiết kế", { iss: 1, basis: N207 + ", Điều 21 và Phụ lục VII" }),
     "HT-SC": T(2, 2, "Biên bản sự cố, an toàn, tạm dừng thi công", { iss: 1, basis: N207 + ", Điều 16 và 20" }),
+    "NT-YC": T(3, 3, "Phiếu yêu cầu nghiệm thu công việc", {}),
     "NT-CV": T(3, 3, "Biên bản nghiệm thu công việc xây dựng", { must: 1, basis: N207 + ", Điều 22" }),
     "NT-GD": T(3, 4, "Biên bản nghiệm thu giai đoạn, bộ phận công trình", { basis: N207 + ", Điều 23" }),
     "NT-CT": T(3, 6, "Biên bản nghiệm thu chạy thử thiết bị", {}),
@@ -158,5 +159,25 @@
       "word/document.xml": u(`<w:document xmlns:w="${W}"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1474" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`)
     });
   }
-  return { GROUPS, STEPS, TYPES, STATUS, FORMS, ok, day, covers, inScope, common, elsOf, has, needs, steps, accepted, check, color, money, vnd, num, timeline, report, draft, skipped };
+  // Điền mẫu Word của dự án: các ô dạng {{TEN}}. Ô không có số liệu thì để dòng chấm cho viết tay.
+  const BLANK = { NGAY: "......", THANG: "......", NAM: "20....", SO: "......................", BB_VAT_LIEU: "........................ Ngày ........ tháng ........ năm 20......", BB_HIEN_TRUONG: "........................ Ngày ........ tháng ........ năm 20......", BB_CONG_VIEC: "........................ Ngày ........ tháng ........ năm 20......", HOP_DONG: "Số ........................ ngày ........ tháng ........ năm 20......" };
+  function fields(db, r, { hm, project, tasks, places, info }) {
+    const d = /^\d{4}-\d\d-\d\d$/.test(r.date || "") ? r.date.split("-") : ["", "", ""], ref = k => db.recs.filter(x => x.id !== r.id && x.type === k && x.st !== "khong" && x.no && r.codes.some(c => x.codes.includes(c))).sort((a, b) => day(a) - day(b)).map(x => `${x.no} ngày ${vn(day(x))}`).join("; "), hd = db.recs.find(x => x.type === "PL-HD" && x.no), job = tasks.map(t => `${t.label} (${t.code})`).join("; ");
+    return { HM: hm, HANG_MUC: project, SO: r.no, NGAY: d[2], THANG: d[1], NAM: d[0], DOI_TUONG: r.title && !tasks.some(t => t.label === r.title) ? r.title + (job ? ". Công tác: " + job : "") : job, VI_TRI: places, NHA_THAU: (info || {}).nhaThau, HOP_DONG: hd ? `Số ${hd.no} ngày ${vn(day(hd))}` : "", NOI_DUNG: r.note, BB_VAT_LIEU: ref("HT-VL"), BB_HIEN_TRUONG: ref("HT-VM"), BB_CONG_VIEC: ref("NT-CV"), CU: r.cu, MOI: r.moi };
+  }
+  function fill(docx, F) {
+    const z = unzip(new Uint8Array(docx)), x = s => h(s).replace(/[\x00-\x1f]/g, " "); if (!z["word/document.xml"]) throw new Error("mẫu không phải file Word .docx");
+    for (const n of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(n)) z[n] = new TextEncoder().encode(new TextDecoder().decode(z[n]).replace(/\{(?:<[^>]+>)*\{((?:<[^>]+>|\s|\w)*)\}(?:<[^>]+>)*\}/g, (m, k) => { k = k.replace(/<[^>]+>/g, "").trim(); return k in F ? x(F[k] || BLANK[k] || "................................................") : m; })); // Word có thể cắt ô thành nhiều đoạn
+    return zip(z);
+  }
+  // Bộ ví dụ cho một công tác, chỉ để xem, không lưu
+  function example(t, els, nextDay) {
+    const D = n => E.iso(t.start + n), end = t.end, L = [], add = (type, date, no, o) => L.push(Object.assign({ id: "vd" + L.length, type, date, no, title: "", st: "dat", codes: [t.code], els: [], files: [], who: "", note: "", log: [] }, o)), n = t.code.replace(/^HM\d+-/, "");
+    add("PL-HD", E.iso(t.start - 60), "VD-01/HĐXD", { codes: [], title: "Hợp đồng thi công (ví dụ)", val: 1e9 }); add("PL-BG", E.iso(t.start - 50), "VD-01/BGMB", { codes: [], title: "Bàn giao mặt bằng, mốc giới (ví dụ)" });
+    add("HT-VL", D(-2), `VD-${n}/NTVL`, { title: "Vật liệu dùng cho công tác (ví dụ)" }); add("HT-TN", D(-1), `VD-${n}/LM`, { title: "Lấy mẫu thí nghiệm (ví dụ)" });
+    add("HT-VM", D(0), `VD-${n}/XLHT`, { title: "Vị trí thi công vướng đường ống chờ (ví dụ)", note: "Ví dụ: dịch ống chờ ra ngoài phạm vi cấu kiện, đơn vị thiết kế xác nhận trước khi làm tiếp." });
+    add("HT-TK", D(0), `VD-${n}/TK`, { title: "Điều chỉnh vị trí ống chờ (ví dụ)", cu: "Ống chờ đi qua cấu kiện", moi: "Ống chờ đi ngoài cấu kiện" }); add("HT-PS", E.iso(end), `VD-${n}/PS`, { title: "Phát sinh do dịch ống chờ (ví dụ)", st: "cho", qty: "1 vị trí", val: 1e6 });
+    add("NT-YC", E.iso(end), `VD-${n}/YCNT`, {}); add("NT-CV", E.iso(end + 1), `VD-${n}/NTCV`, { title: "" }); return L;
+  }
+  return { fields, fill, example, GROUPS, STEPS, TYPES, STATUS, FORMS, ok, day, covers, inScope, common, elsOf, has, needs, steps, accepted, check, color, money, vnd, num, timeline, report, draft, skipped };
 });

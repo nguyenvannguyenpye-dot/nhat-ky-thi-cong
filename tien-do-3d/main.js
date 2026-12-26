@@ -34,9 +34,9 @@ const buf = f => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOff
 const localIso = ms => { const d = new Date(ms), p = x => String(x).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
 
 // Mô hình và mặt bằng không nằm trong bộ cài (kho công khai): lấy file người dùng tải về, rồi giữ mỗi hạng mục một bản trong userData/mo-hinh.
-const MODEL = /^(HM\d+|TMB).*\.json$/i, SITE = "TMB", dirM = () => user("mo-hinh"), fileM = code => path.join(dirM(), path.basename(code) + ".json");
+const MODEL = /^(HM\d+|TMB|MAU).*\.json$/i, SITE = "TMB", MAU = "MAU", dirM = () => user("mo-hinh"), fileM = code => path.join(dirM(), path.basename(code) + ".json");
 const okModel = m => !!(m && /^HM\d+[A-Z]?$/.test(m.code) && Array.isArray(m.elements) && m.elements.length && m.grid && m.levels);
-const okSite = m => !!(m && m.code === SITE && Array.isArray(m.items) && m.items.length && m.img), okAny = m => okModel(m) || okSite(m), ver = m => (m && m.version) || "";
+const okSite = m => !!(m && m.code === SITE && Array.isArray(m.items) && m.items.length && m.img), okForms = m => !!(m && m.code === MAU && m.forms && Object.values(m.forms).every(f => f && f.name && f.docx)), okAny = m => okModel(m) || okSite(m) || okForms(m), ver = m => (m && m.version) || "";
 let index = null; // { mã: { name, version } } và các file đã xét, để không phải đọc lại file lớn mỗi lần đổi màn
 function keep(m) { writeJson(fileM(m.code), m); index.items[m.code] = { name: m.name || m.code, version: ver(m), osName: m.osName }; writeJson(user("mo-hinh-ds.json"), index); }
 function scan() {
@@ -48,7 +48,7 @@ function scan() {
   let dirty = false; for (const [, f, k] of c.sort((x, y) => x[0] - y[0])) { if (index.seen[f] === k) continue; const m = readJson(f, null); index.seen[f] = k; dirty = true; if (okAny(m) && (!index.items[m.code] || ver(m) > index.items[m.code].version)) keep(m); }
   if (dirty) writeJson(user("mo-hinh-ds.json"), index); return index.items;
 }
-const models = () => Object.entries(scan()).filter(([c]) => c !== SITE).map(([code, x]) => ({ code, name: x.name })).sort((a, b) => a.code < b.code ? -1 : 1);
+const models = () => Object.entries(scan()).filter(([c]) => c !== SITE && c !== MAU).map(([code, x]) => ({ code, name: x.name })).sort((a, b) => a.code < b.code ? -1 : 1);
 const show = page => win.loadFile(path.join(__dirname, "app", page));
 // Hạng mục có tiến độ nhưng chưa có mô hình 3D: vẫn mở được để quản lý công tác và hồ sơ
 function bare(code) {
@@ -62,7 +62,7 @@ ipcMain.handle("model:get", () => {
   return { model: m, seed: (m && m.seed) || readJson(path.join(dir, "seed.json"), null), list: L, site: !!scan()[SITE] };
 });
 ipcMain.handle("site:get", () => ({ site: scan()[SITE] ? readJson(fileM(SITE), null) : null, models: models().map(x => x.code) }));
-ipcMain.handle("nav", (e, code) => { if (code && code !== SITE) { cfg.open = code; writeJson(user("cai-dat.json"), cfg); show("index.html"); } else show("site.html"); return true; });
+ipcMain.handle("nav", (e, code) => { if (code && code !== SITE && code !== MAU) { cfg.open = code; writeJson(user("cai-dat.json"), cfg); show("index.html"); } else show("site.html"); return true; });
 ipcMain.handle("model:pick", async () => {
   const r = await dialog.showOpenDialog(win, { properties: ["openFile"], defaultPath: app.getPath("downloads"), filters: [{ name: "Mô hình 3D hoặc mặt bằng", extensions: ["json"] }] }); if (r.canceled || !r.filePaths[0]) return null;
   const m = readJson(r.filePaths[0], null); if (!okAny(m)) return { err: `File "${path.basename(r.filePaths[0])}" không phải mô hình 3D của phần mềm` }; scan(); keep(m); return { ok: true, code: m.code };
@@ -118,8 +118,14 @@ ipcMain.handle("hs:attach", async (e, hm, folder) => {
   const r = await dialog.showOpenDialog(win, { title: "Chọn file hồ sơ", properties: ["openFile", "multiSelections"], filters: [{ name: "Hồ sơ", extensions: ATT }] }); if (r.canceled) return [];
   const d = path.join(hsDir(hm), clean(folder)); fs.mkdirSync(d, { recursive: true }); return r.filePaths.filter(extOk).map(p => { const g = free(path.join(d, clean(path.basename(p, path.extname(p))) + path.extname(p))); fs.copyFileSync(p, g); return { name: path.basename(g), rel: path.relative(hsDir(hm), g).split(path.sep).join("/") }; });
 });
-ipcMain.handle("hs:write", (e, hm, folder, name, data) => { if (path.extname(name) !== ".docx") throw new Error("Chỉ ghi file .docx"); const d = path.join(hsDir(hm), clean(folder)); fs.mkdirSync(d, { recursive: true }); const g = free(path.join(d, clean(path.basename(name, ".docx")) + ".docx")); fs.writeFileSync(g, Buffer.from(data)); return { name: path.basename(g), rel: path.relative(hsDir(hm), g).split(path.sep).join("/") }; });
+ipcMain.handle("hs:write", (e, hm, folder, name, data) => { if (path.extname(name) !== ".docx") throw new Error("Chỉ ghi file .docx"); const d = path.join(hsDir(hm), clean(folder)); fs.mkdirSync(d, { recursive: true }); const f0 = path.join(d, clean(path.basename(name, ".docx")) + ".docx"), g = folder === "vi-du" ? f0 : free(f0); fs.writeFileSync(g, Buffer.from(data)); return { name: path.basename(g), rel: path.relative(hsDir(hm), g).split(path.sep).join("/") }; });
 ipcMain.handle("hs:open", async (e, hm, rel) => { const f = rel ? inside(hsDir(hm), rel) : hsDir(hm); if (!rel) fs.mkdirSync(f, { recursive: true }); if (!fs.existsSync(f)) return "Không thấy file " + path.basename(f); if (rel && !extOk(f)) return "Loại file này không mở được từ phần mềm"; return process.env.TD3D_TEST ? "" : shell.openPath(f); });
+// Mẫu biên bản của dự án: tách thành file Word trong thư mục "Mẫu biên bản" để người dùng sửa được; file đã có thì giữ nguyên
+ipcMain.handle("hs:forms", (e, hm) => {
+  const p = scan()[MAU] ? readJson(fileM(MAU), null) : null, d = path.join(hsRoot(), "Mẫu biên bản"), re = /^([A-Z]{2}-[A-Z]{2}) .*\.docx$/, out = {}, have = new Set(list(d).map(n => (nfc(n).match(re) || [])[1]));
+  if (p) for (const [k, f] of Object.entries(p.forms)) if (/^[A-Z]{2}-[A-Z]{2}$/.test(k) && !have.has(k)) { fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, `${k} ${clean(f.name)}.docx`), Buffer.from(f.docx, "base64")); }
+  for (const n of list(d).sort()) { const m = nfc(n).match(re); if (m && !out[m[1]]) out[m[1]] = { name: n, data: buf(path.join(d, n)) }; } return { forms: out, info: (p && p.info && p.info[hm]) || {}, dir: d };
+});
 // Hồ sơ bị xóa không mất hẳn: file chuyển vào thư mục "da-xoa"
 ipcMain.handle("hs:trash", (e, hm, rels) => { const d = hsDir(hm), t = path.join(d, "da-xoa"); for (const r of rels) { const f = inside(d, r); if (isFile(f)) { fs.mkdirSync(t, { recursive: true }); fs.renameSync(f, free(path.join(t, path.basename(f)))); } } return true; });
 ipcMain.handle("hs:export", async (e, hm, name, html, files) => {

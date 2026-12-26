@@ -1,7 +1,7 @@
 {
   "name": "tien-do-3d",
   "productName": "Tiến độ 3D",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Mô hình 3D theo dõi tiến độ thi công - Ban QLDA Bãi Xép",
   "main": "main.js",
   "author": "Ban QLDA Bai Xep",

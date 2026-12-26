@@ -20,3 +20,9 @@ test("lịch sử gồm tiến độ, nhật ký, hồ sơ; lý lịch thoát k�
   const s = H.report({ project: "P", title: "T", sub: "", info: [], rows: [], recs: d.recs, lines: X, missing: [], now: D }); A.ok(s.includes("&lt;b&gt;D18") && !s.includes("<b>D18"));
 });
 test("biên bản Word: đủ phần, điền sẵn công tác", () => { const z = unzipSync(H.draft(R("NT-CV", ["HM99-001"], { title: "A & B" }), { project: "Nhà thử", tasks: [ts[0]], places: "Cột" })), s = new TextDecoder().decode(z["word/document.xml"]); A.ok(s.includes("HM99-001") && s.includes("A &amp; B") && s.includes("NGHIỆM THU CÔNG VIỆC")); A.equal(H.draft(R("PL-HD", []), {}), null); });
+test("mẫu Word của dự án: điền ô bị Word cắt nhiều đoạn, nối số biên bản liên quan, ô trống thành dòng chấm", () => {
+  const { zipSync, strToU8, strFromU8 } = require("fflate"), xml = "<w:p><w:r><w:t>Số {</w:t></w:r><w:r><w:t>{SO}</w:t></w:r><w:r><w:t>}</w:t></w:r></w:p><w:t>{{BB_VAT_LIEU}}|{{HOP_DONG}}|{{NHA_THAU}}|{{LA}}</w:t>", vl = R("HT-VL", ["HM99-001"], { no: "VL-1" }), r = R("NT-CV", ["HM99-001"], { no: "A<1" }), d = db(vl, r);
+  const F = H.fields(d, r, { hm: "HM99", project: "Nhà thử", tasks: [ts[0]], places: "", info: { nhaThau: "B & C" } }), s = strFromU8(unzipSync(H.fill(zipSync({ "word/document.xml": strToU8(xml) }), F))["word/document.xml"]);
+  A.ok(s.includes("Số A&lt;1</w:t></w:r></w:p>"), s); A.ok(s.includes("VL-1 ngày 12/01/2026|Số ....") && s.includes("|B &amp; C|{{LA}}"), s); A.equal((s.match(/<w:r>/g) || []).length, (s.match(/<\/w:r>/g) || []).length);
+});
+test("bộ ví dụ gắn đúng công tác và có biên bản nghiệm thu", () => { const L = H.example(ts[0]); A.ok(L.some(r => r.type === "NT-CV") && L.filter(r => r.codes.length).every(r => r.codes[0] === "HM99-001")); });

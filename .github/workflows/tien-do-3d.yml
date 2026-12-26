@@ -29,7 +29,7 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
         with: { name: exe, path: tien-do-3d/exe }
-      - run: npm install --no-save --ignore-scripts playwright-core
+      - run: npm install --no-save --ignore-scripts playwright-core fflate
       - name: Cài im lặng rồi chạy thử
         run: |
           Start-Process -Wait exe/TienDo3D-CaiDat.exe /S

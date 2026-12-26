@@ -142,6 +142,7 @@
       <div class="row"><div>Thư mục nhật ký<span>${h(c.diaryDir || "Chưa thấy trên máy")}</span></div><button data-p="diaryDir">Chọn thư mục</button></div>
       <div class="row"><div>Lịch sử % thực tế<span>${S.hist.map(x => E.vn(x.d, false)).slice(-8).join(", ") || "Chưa có"}. Mỗi lần file tiến độ đổi, phần mềm lưu thêm một mốc.</span></div></div>
       <div class="row"><div>Thư mục lưu hồ sơ<span>${h(c.hsDir)}</span></div><button id="dH">Mở</button><button data-p="hsDir">Đổi</button></div>
+      <div class="row"><div>Mẫu biên bản Word<span>${h(HS.forms())}</span></div></div>
       <div class="row"><div>Mô hình 3D<span>${h(model.source || "")}</span></div><button id="dM">Thêm hoặc đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button id="dR">Nạp lại</button><button class="pri" id="dC">Đóng</button></div>`;
     D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); await load(); toast("Đã nạp dữ liệu mới"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); await load(); toast("Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dH").onclick = () => PC.hsOpen(HM); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
   };
