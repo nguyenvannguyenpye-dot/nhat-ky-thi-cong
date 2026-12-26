@@ -1,0 +1,4 @@
+node_modules/
+dist/
+app/data/
+app/three.bundle.js

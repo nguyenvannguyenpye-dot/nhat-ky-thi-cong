@@ -1,0 +1,51 @@
+{
+  "name": "tien-do-3d",
+  "productName": "Tiến độ 3D",
+  "version": "0.4.0",
+  "description": "Mô hình 3D theo dõi tiến độ thi công - Ban QLDA Bãi Xép",
+  "main": "main.js",
+  "author": "Ban QLDA Bai Xep",
+  "license": "UNLICENSED",
+  "scripts": {
+    "bundle": "esbuild src/three-entry.js --bundle --format=iife --global-name=T3 --minify --outfile=app/three.bundle.js",
+    "test": "node --test test/engine.test.js test/hoso.test.js",
+    "start": "npm run bundle && electron .",
+    "build": "npm run bundle && electron-builder --win portable --x64 --publish never && sh build/cai-dat.sh"
+  },
+  "build": {
+    "appId": "vn.baixep.tiendo3d",
+    "productName": "Tiến độ 3D",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**",
+      "!app/data/**"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "executableName": "TienDo3D"
+    },
+    "portable": {
+      "artifactName": "TienDo3D-ChayNgay.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "three": "^0.188.0",
+    "playwright-core": "^1.50.0"
+  }
+}

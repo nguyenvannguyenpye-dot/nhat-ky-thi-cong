@@ -1,0 +1,28 @@
+# Tiến độ 3D (bản máy tính Windows)
+
+Mô hình 3D của công trình tô màu theo tiến độ thực tế, so với tiến độ được duyệt. Electron + three.js, chạy ngoại tuyến.
+
+- `app/engine.js`: đọc file tiến độ, quan hệ trước – sau, dự báo, dự trữ, cảnh báo (theo quy tắc, không gọi AI).
+- `app/view.js`: khung nhìn 3D. `app/app.js`: giao diện. `app/xlsx.js`: đọc .xlsx.
+- `app/site.html`, `app/site.js`: mặt bằng tổng thể nhiều hạng mục, đọc `TMB*.json` (ảnh mặt bằng, vùng nhà, số liệu kèm sẵn). `app/curve.js`: biểu đồ dùng chung.
+- Khối 3D chỉ hiện phần đã làm tới ngày đang xem; nút "Phần chưa làm" hiện mờ phần còn lại.
+- `app/data/` KHÔNG nằm trong kho vì kho công khai: cần `<mã>.model.json` (khối 3D gắn mã công tác) và `seed.json` (số liệu kèm sẵn, có thể bỏ). Bộ cài không chứa thư mục này: phần mềm tự tìm `HM*.json` trong Tải xuống, Desktop, hoặc hỏi chọn file. `test/HM99.model.json` là nhà giả để thử.
+
+```
+npm install
+npm run bundle   # đóng gói three.js
+npm test
+npm start
+npm run build    # ra dist/TienDo3D-CaiDat.exe và dist/TienDo3D-ChayNgay.exe
+```
+
+## Hồ sơ công trình
+
+- `app/hoso.js`: danh mục loại hồ sơ, 8 bước từ bàn giao mặt bằng đến quyết toán, việc còn thiếu, lịch sử, lý lịch PDF, biên bản Word. `app/hoso-ui.js`: giao diện.
+- Mỗi hồ sơ gắn với công tác (`codes`) và có thể chỉ cho một số cấu kiện (`els`). Không gắn công tác nào là hồ sơ chung của hạng mục.
+- Dữ liệu ở `Documents/Hồ sơ Tiến độ 3D/<mã hạng mục>/ho-so.json` (đổi được trong Nguồn dữ liệu), file kèm được chép vào cùng thư mục, mỗi ngày có một bản trong `sao-luu`. Xóa hồ sơ thì file chuyển vào `da-xoa`.
+- Hạng mục có tiến độ nhưng chưa có mô hình 3D vẫn mở được từ mặt bằng để quản lý công tác và hồ sơ.
+
+## Mẫu biên bản Word
+
+File riêng `MAU*.json` (không nằm trong kho) chứa các mẫu Word có ô dạng `{{TEN}}`. Phần mềm tự nhận file này như file mô hình, tách mẫu vào `Hồ sơ Tiến độ 3D/Mẫu biên bản` (sửa được bằng Word, file đã có không bị ghi đè) và điền số liệu khi bấm "Tạo biên bản theo mẫu dự án". Loại chưa có mẫu thì dùng mẫu kèm phần mềm. "Xem ví dụ" trong tab Hồ sơ mở bộ hồ sơ mẫu, không lưu vào hồ sơ thật.
