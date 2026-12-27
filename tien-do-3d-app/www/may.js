@@ -11,8 +11,13 @@ window.May = (function () {
     if (nat && camera) { try { const r = await P.Camera.getPhoto({ quality: 85, width: 1600, height: 1600, resultType: "uri", source: "CAMERA", correctOrientation: true, saveToGallery: false }); return [await shrink(r.webPath)]; } catch (e) { if (/cancel/i.test(e.message || "")) return []; throw new Error("Không mở được máy ảnh: " + e.message); } }
     const L = []; for (const f of await pickWeb("fP", camera)) { const u = URL.createObjectURL(f); try { L.push(await shrink(u)); } finally { URL.revokeObjectURL(u); } } return L;
   }
-  const open = async () => { const f = (await pickWeb("fJ"))[0]; return f ? f.text() : null; };
-  async function shared() { if (!nat || !P.Ai) return null; const r = await P.Ai.takeImport(); return r && r.path ? (await fetch(C.convertFileSrc(r.path))).text() : null; }
+  const open = async () => { const f = (await pickWeb("fJ"))[0]; return f || null; };
+  async function shared() { if (!nat || !P.Ai) return null; const r = await P.Ai.takeImport(); return r && r.path ? (await fetch(C.convertFileSrc(r.path))).blob() : null; }
+  // đọc file từng dòng một: bản sao lưu Defect list có thể vài trăm ảnh, không nạp cả file vào bộ nhớ
+  async function lines(blob, fn) {
+    const R = blob.stream().pipeThrough(new TextDecoderStream()).getReader(); let L = [], i = 0; const one = async () => { const t = L.join("").trim(); L = []; if (t) await fn(JSON.parse(t), i++); };
+    for (;;) { const { value, done } = await R.read(); if (done) break; let a = 0, b; while ((b = value.indexOf("\n", a)) >= 0) { L.push(value.slice(a, b)); a = b + 1; await one(); } L.push(value.slice(a)); } await one();
+  }
   // true: đã đưa file cho ứng dụng khác; false: người dùng đóng bảng chia sẻ
   async function send(name, text) {
     if (!nat) { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); return true; }
@@ -21,5 +26,5 @@ window.May = (function () {
   }
   async function speech() { if (!nat || !P.Ai) return null; const r = await P.Ai.speech({ lang: "vi-VN", prompt: "Nói mô tả" }); return r.result === "missing" ? null : r.text || ""; }
   if (nat && P.Ai && P.Ai.insets) P.Ai.insets().then(r => document.documentElement.style.setProperty("--sat", r.top + "px")).catch(() => {});
-  return { nat, kv: box("kv"), ph: box("ph"), photo, open, shared, send, speech, onBack: f => nat && P.App.addListener("backButton", () => { if (!f()) P.App.minimizeApp(); }) };
+  return { nat, kv: box("kv"), ph: box("ph"), photo, open, shared, lines, send, speech, onBack: f => nat && P.App.addListener("backButton", () => { if (!f()) P.App.minimizeApp(); }) };
 })();
