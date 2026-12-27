@@ -1,31 +1,76 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>Tiến độ 3D</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
-<link rel="stylesheet" href="app.css"></head><body>
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="giao-dien.css"></head><body class="moi" data-page="td">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-nha" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></symbol>
+  <symbol id="i-cot" viewBox="0 0 24 24"><path d="M3 21h18M5 21v-6h3v6M10.500 21V11h3v10M16 21V5h3v16"/></symbol>
+  <symbol id="i-bang" viewBox="0 0 24 24"><path d="M5 5h14v16H5zM9 3h6v4H9zM8.500 11.500h7M8.500 15.500h7"/></symbol>
+  <symbol id="i-thumuc" viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></symbol>
+  <symbol id="i-baocao" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/></symbol>
+  <symbol id="i-canhbao" viewBox="0 0 24 24"><path d="M12 4 2.500 20h19zM12 10v5M12 17.300v.2"/></symbol>
+  <symbol id="i-mu" viewBox="0 0 24 24"><path d="M2.500 18h19M4.500 18v-3a7.500 7.500 0 0 1 15 0v3M10 8V5.500h4V8M10 8v4M14 8v4"/></symbol>
+  <symbol id="i-giay" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12.500h7M9 16.500h7"/></symbol>
+  <symbol id="i-khoi" viewBox="0 0 24 24"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></symbol>
+  <symbol id="i-sosanh" viewBox="0 0 24 24"><path d="M8 7 3.500 11.500 8 16M16 7l4.500 4.500L16 16M4 11.500h6M14 11.500h6"/></symbol>
+  <symbol id="i-lich" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.500h16M8 3.500V8M16 3.500V8M8 14h2M14 14h2M8 17h2"/></symbol>
+  <symbol id="i-mat" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-lop" viewBox="0 0 24 24"><path d="m12 4 9 4.500-9 4.500-9-4.500zM3 12.500l9 4.500 9-4.500M3 16.500 12 21l9-4.500"/></symbol>
+  <symbol id="i-mau" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.300-2.600-.8-1.400.2-2.900 1.700-2.900h2.500c2 0 3.500-1.500 3.500-3.500C21 7 17 3 12 3z"/><path d="M7.500 12v.2M9.500 7.800V8M14.500 7.800V8"/></symbol>
+  <symbol id="i-dut" viewBox="0 0 24 24"><path d="M4 8V4h4M11 4h3M17 4h3v4M20 11v3M20 17v3h-4M13 20h-3M7 20H4v-4M4 13v-2"/></symbol>
+  <symbol id="i-tach" viewBox="0 0 24 24"><path d="M4 5h16M4 19h16M12 8v8M9.500 10 12 7.500l2.500 2.500M9.500 14l2.500 2.500 2.500-2.500"/></symbol>
+  <symbol id="i-tam" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><path d="M12 2.500V8M12 16v5.500M2.500 12H8M16 12h5.500"/></symbol>
+  <symbol id="i-xoay" viewBox="0 0 24 24"><path d="M12 4v16M4 12c0-2 3.600-3.500 8-3.500s8 1.500 8 3.500-3.600 3.500-8 3.500M14.500 13 12 15.500l2.500 2.500"/></symbol>
+  <symbol id="i-keo" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500"/></symbol>
+  <symbol id="i-to" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5M10.500 7.800v5.400M7.800 10.500h5.400"/></symbol>
+  <symbol id="i-nho" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5M7.800 10.500h5.400"/></symbol>
+  <symbol id="i-day" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
+  <symbol id="i-xuong" viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></symbol>
+  <symbol id="i-ds" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6v.2M4 12v.2M4 18v.2"/></symbol>
+  <symbol id="i-ghim" viewBox="0 0 24 24"><path d="M12 21s7-6.300 7-11.500a7 7 0 0 0-14 0C5 14.700 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+  <symbol id="i-may" viewBox="0 0 24 24"><path d="M7 2.500h10v19H7zM10.500 18.500h3"/></symbol>
+  <symbol id="i-sao" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.600 5.600l12.800 12.800M18.400 5.600 5.600 18.400"/></symbol>
+  <symbol id="i-kho" viewBox="0 0 24 24"><ellipse cx="12" cy="5.500" rx="8" ry="2.800"/><path d="M4 5.500v13c0 1.600 3.600 2.800 8 2.800s8-1.200 8-2.800v-13M4 12c0 1.600 3.600 2.800 8 2.800s8-1.200 8-2.800"/></symbol>
+  <symbol id="i-chay" viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z" fill="currentColor"/></symbol>
+  <symbol id="i-nghi" viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14" stroke-width="3.500"/></symbol>
+  <symbol id="i-dung" viewBox="0 0 24 24"><path d="M6.500 6.500h11v11h-11z" fill="currentColor"/></symbol>
+</defs></svg>
 <header id="top">
-  <div class="brand"><b id="prj">Tiến độ 3D</b><span id="src"></span></div>
+  <div class="logo"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M2 31V17l7-3v17zM11 31V7l8-4v28zM21 31V12l5 2v17zM28 31V17l4 1.500V31z" fill="#fff"/></svg><b id="ten">Tiến độ 3D</b></div>
+  <div class="brand"><b id="prj">Tiến độ 3D</b><select id="selM" aria-label="Chọn hạng mục" hidden></select><span id="src"></span></div>
   <div class="kpis">
-    <div><span>Thực tế</span><b id="kTT">–</b></div><div><span>Kế hoạch</span><b id="kKH">–</b></div>
-    <div><span>Kế hoạch xong</span><b id="kKX">–</b></div><button id="bDB" title="Vì sao chậm và xử lý thế nào"><span>Dự báo xong, xem nguyên nhân</span><b id="kDB">–</b></button>
+    <div class="k1"><span>Tiến độ kế hoạch</span><b id="kKH">–</b></div><div class="k1"><span>Tiến độ thực tế</span><b id="kTT">–</b></div>
+    <div><span>Hoàn thành (KH)</span><b id="kKX">–</b></div><button id="bDB" title="Vì sao chậm và xử lý thế nào"><span>Hoàn thành (dự báo)</span><b id="kDB">–</b></button>
   </div>
-  <div class="acts"><button id="bSite" hidden>Mặt bằng tổng thể</button><select id="selM" aria-label="Chọn hạng mục" hidden></select><button id="bDT">Điện thoại</button><button id="bAI">Nhờ Claude phân tích</button><button id="bSrc">Nguồn dữ liệu</button></div>
+  <div class="acts"><button id="bSite" title="Mặt bằng tổng thể" hidden><svg class="i"><use href="#i-ghim"/></svg><span>Mặt bằng tổng thể</span></button><button id="bDT" title="Chuyển dữ liệu với điện thoại"><svg class="i"><use href="#i-may"/></svg><span>Điện thoại</span></button><button id="bAI" title="Nhờ Claude phân tích" class="hot"><svg class="i"><use href="#i-sao"/></svg><span>Nhờ Claude phân tích</span></button><button id="bSrc" title="Nguồn dữ liệu"><svg class="i"><use href="#i-kho"/></svg><span>Nguồn dữ liệu</span></button></div>
 </header>
+<nav id="nav" role="tablist" aria-label="Các trang"><button role="tab" data-g="tq"><svg class="i"><use href="#i-nha"/></svg>Tổng quan</button><button role="tab" data-g="td"><svg class="i"><use href="#i-cot"/></svg>Tiến độ</button><button role="tab" data-g="ct"><svg class="i"><use href="#i-bang"/></svg>Công tác</button><button role="tab" data-g="hs"><svg class="i"><use href="#i-thumuc"/></svg>Hồ sơ</button><button role="tab" data-g="bc"><svg class="i"><use href="#i-baocao"/></svg>Báo cáo</button></nav>
+<div id="sub"><button id="tA" aria-expanded="false"><svg class="i"><use href="#i-canhbao"/></svg>Cảnh báo <i id="nA"></i></button><button id="tT" aria-expanded="false"><svg class="i"><use href="#i-mu"/></svg>Công tác</button><button id="tH" aria-expanded="false"><svg class="i"><use href="#i-giay"/></svg>Hồ sơ <i id="nH"></i></button></div>
 <main>
-  <aside id="left">
-    <div class="tabs" role="tablist"><button role="tab" id="tA" aria-selected="true">Cảnh báo <i id="nA"></i></button><button role="tab" id="tT" aria-selected="false">Công tác</button><button role="tab" id="tH" aria-selected="false">Hồ sơ <i id="nH"></i></button></div>
-    <div id="flt"></div><div id="list"></div>
-  </aside>
-  <section id="mid">
-    <div id="bar">
-      <div class="seg" id="mode"><button data-m="tt">Thực tế</button><button data-m="ss">So sánh</button><button data-m="kh">Kế hoạch</button></div>
-      <div class="seg" id="lv"></div>
-      <div class="seg"><button id="bC" aria-pressed="true" title="Hiện cốt thép, cốp pha, giáo nêm, hố đào theo từng bước">Chi tiết thi công</button><button id="bH" aria-pressed="false" title="Tô màu cấu kiện theo tình trạng hồ sơ">Màu theo hồ sơ</button><button id="bG" aria-pressed="false" title="Hiện mờ các khối chưa thi công">Phần chưa làm</button><button id="bL" aria-pressed="false" title="Bấm rồi chạm vào chỗ có lỗi trên mô hình">Ghi lỗi</button><button id="bX" aria-pressed="false">Tách tầng</button><button id="bV">Góc nhìn gốc</button></div>
-    </div>
-    <div id="view"><canvas id="cv"></canvas><p id="no3d" hidden>Hạng mục này chưa có mô hình 3D. Anh vẫn quản lý được công tác và hồ sơ ở hai bên.</p><span class="tag" id="tgL"></span><span class="tag" id="tgR"></span><div id="split"></div><div id="xb" hidden></div><div id="tip"></div><div id="legend" class="leg"></div><div id="legR" class="leg" hidden></div></div>
-    <div id="time"><button id="play" aria-label="Chạy theo thời gian">▶</button><div id="dl"><b id="dD"></b><span id="dS"></span></div><div id="cur"></div><button id="now">Hôm nay</button></div>
+  <div id="bar">
+    <div class="seg" id="mode"><button data-m="tt"><svg class="i"><use href="#i-khoi"/></svg>Thực tế</button><button data-m="ss"><svg class="i"><use href="#i-sosanh"/></svg>So sánh</button><button data-m="kh"><svg class="i"><use href="#i-lich"/></svg>Kế hoạch</button></div>
+    <div class="dd"><span id="lvT">Tầng:</span><button id="bLv" aria-haspopup="true" aria-expanded="false" aria-labelledby="lvT lvN"><span id="lvN">Tất cả</span><svg class="i"><use href="#i-xuong"/></svg></button><div class="menu" id="lv" hidden></div></div>
+    <div class="dd ra"><button id="bHT" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#i-mat"/></svg>Hiển thị<svg class="i"><use href="#i-xuong"/></svg></button><div class="menu" id="mHT" hidden>
+      <button id="bC" aria-pressed="true" title="Hiện cốt thép, cốp pha, giáo nêm, hố đào theo từng bước"><svg class="i"><use href="#i-lop"/></svg>Chi tiết thi công</button><button id="bH" aria-pressed="false" title="Tô màu cấu kiện theo tình trạng hồ sơ"><svg class="i"><use href="#i-mau"/></svg>Màu theo hồ sơ</button><button id="bG" aria-pressed="false" title="Hiện mờ các khối chưa thi công"><svg class="i"><use href="#i-dut"/></svg>Phần chưa làm</button><button id="bL" aria-pressed="false" title="Bấm rồi chạm vào chỗ có lỗi trên mô hình"><svg class="i"><use href="#i-canhbao"/></svg>Ghi lỗi</button><button id="bX" aria-pressed="false"><svg class="i"><use href="#i-tach"/></svg>Tách tầng</button><button id="bV"><svg class="i"><use href="#i-tam"/></svg>Góc nhìn gốc</button></div></div>
+  </div>
+  <div id="work">
+    <aside id="left" hidden><div id="flt"></div><div id="list"></div></aside>
+    <section id="mid"><div id="view"><canvas id="cv"></canvas><p id="no3d" hidden>Hạng mục này chưa có mô hình 3D. Anh vẫn quản lý được công tác và hồ sơ.</p><span class="tag" id="tgL"></span><span class="tag" id="tgR"></span><div id="split"></div><div id="xb" hidden></div><div id="tip"></div><div id="legend" class="leg"></div><div id="legR" class="leg" hidden></div>
+      <div id="tool" role="toolbar" aria-label="Điều khiển khung 3D"><button id="cN" title="Góc nhìn gốc" aria-label="Góc nhìn gốc"><svg class="i"><use href="#i-nha"/></svg></button><button id="cX" title="Kéo chuột để xoay" aria-label="Xoay" aria-pressed="true"><svg class="i"><use href="#i-xoay"/></svg></button><button id="cK" title="Kéo chuột để dời" aria-label="Dời" aria-pressed="false"><svg class="i"><use href="#i-keo"/></svg></button><button id="cT" title="Phóng to" aria-label="Phóng to"><svg class="i"><use href="#i-to"/></svg></button><button id="cB" title="Thu nhỏ" aria-label="Thu nhỏ"><svg class="i"><use href="#i-nho"/></svg></button><button id="cF" title="Khung 3D chiếm hết màn hình" aria-label="Khung 3D chiếm hết màn hình" aria-pressed="false"><svg class="i"><use href="#i-day"/></svg></button></div>
+      <div id="ck"><button id="ckO"><svg class="i"><use href="#i-khoi"/></svg><span>Chi tiết cấu kiện</span></button><button id="ckL" aria-label="Danh sách cấu kiện" title="Danh sách cấu kiện" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#i-ds"/></svg></button><div class="menu" id="ckM" hidden></div></div></div></section>
+    <aside id="right" hidden></aside>
+  </div>
+  <div id="keo" role="separator" aria-orientation="horizontal" aria-label="Kéo để đổi chiều cao bảng tiến độ" tabindex="0"></div>
+  <section id="gp" aria-label="Bảng tiến độ">
+    <div id="gh"><b class="gt"><svg class="i"><use href="#i-cot"/></svg><span>Tiến độ tổng thể</span></b>
+      <div id="gl"><span><i class="kh"></i>Kế hoạch</span><span><i class="tt"></i>Thực tế</span><span><i class="db"></i>Dự báo</span></div>
+      <div id="gF"><input type="search" id="gQ" placeholder="Tìm công tác hoặc mã" aria-label="Tìm công tác"><select id="gS" aria-label="Lọc theo tình trạng"><option value="">Mọi tình trạng</option><option value="late">Trễ hạn, quá hạn</option><option value="risk">Nguy cơ chậm</option><option value="doing">Đang làm đúng kế hoạch</option><option value="todo">Chưa đến hạn</option><option value="done">Hoàn thành</option></select></div>
+      <div class="seg" id="gZ"><button data-z="-1" aria-label="Thu nhỏ thời gian" title="Thu nhỏ thời gian">−</button><button data-z="0" title="Thấy cả kỳ trong một khung">Cả kỳ</button><button data-z="1" aria-label="Phóng to thời gian" title="Phóng to thời gian">+</button></div><button id="gG" aria-pressed="false" title="Tô đỏ công tác không còn ngày dự trữ, trễ là lùi ngày xong">Đường găng</button>
+      <span class="gx"></span><button class="ro" id="play" aria-label="Chạy theo thời gian" title="Chạy theo thời gian"><svg class="i"><use href="#i-chay"/></svg></button><button class="ro" id="now" aria-label="Dừng, về hôm nay" title="Dừng, về hôm nay"><svg class="i"><use href="#i-dung"/></svg></button><input type="range" id="rg" aria-label="Ngày đang xem"><input type="date" id="dP" aria-label="Chọn ngày xem"><select id="sp" aria-label="Tốc độ chạy"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+    <div id="gantt"></div>
   </section>
-  <aside id="right" hidden></aside>
+  <section id="page" hidden></section>
 </main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
-<script src="three.bundle.js"></script><script src="xlsx.js"></script><script src="engine.js"></script><script src="khoi.js"></script><script src="buoc.js"></script><script src="view.js"></script><script src="curve.js"></script><script src="hoso.js"></script><script src="phan-tich.js"></script><script src="loi.js"></script><script src="dong-bo.js"></script><script src="hoso-ui.js"></script><script src="them-ui.js"></script><script src="app.js"></script>
+<script src="three.bundle.js"></script><script src="xlsx.js"></script><script src="engine.js"></script><script src="khoi.js"></script><script src="buoc.js"></script><script src="view.js"></script><script src="curve.js"></script><script src="hoso.js"></script><script src="phan-tich.js"></script><script src="loi.js"></script><script src="dong-bo.js"></script><script src="hoso-ui.js"></script><script src="them-ui.js"></script><script src="gantt.js"></script><script src="trang.js"></script><script src="app.js"></script>
 </body></html>

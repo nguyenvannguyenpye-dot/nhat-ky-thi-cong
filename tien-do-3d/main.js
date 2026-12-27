@@ -145,9 +145,9 @@ ipcMain.handle("hs:forms", (e, hm) => {
 });
 // Hồ sơ bị xóa không mất hẳn: file chuyển vào thư mục "da-xoa"
 ipcMain.handle("hs:trash", (e, hm, rels) => { const d = hsDir(hm), t = path.join(d, "da-xoa"); for (const r of rels) { const f = inside(d, r); if (isFile(f)) { fs.mkdirSync(t, { recursive: true }); fs.renameSync(f, free(path.join(t, path.basename(f)))); } } return true; });
-ipcMain.handle("hs:export", async (e, hm, name, html, files) => {
+ipcMain.handle("hs:export", async (e, hm, name, html, files, pdf) => {
   const d = hsDir(hm), out = free(path.join(d, "xuat", clean(name))); fs.mkdirSync(out, { recursive: true }); const tmp = path.join(app.getPath("temp"), `td3d-${process.pid}-${Date.now()}.html`), w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } }), lost = [];
-  try { fs.writeFileSync(tmp, html); await w.loadFile(tmp); fs.writeFileSync(path.join(out, "00 Ly lich ho so.pdf"), await w.webContents.printToPDF({ pageSize: "A4", landscape: true, printBackground: true, displayHeaderFooter: true, headerTemplate: "<span></span>", footerTemplate: '<div style="font-size:8px;width:100%;text-align:center">Trang <span class="pageNumber"></span>/<span class="totalPages"></span></div>', margins: { top: .6, bottom: .6, left: .6, right: .6 } })); } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
+  try { fs.writeFileSync(tmp, html); await w.loadFile(tmp); fs.writeFileSync(path.join(out, pdf ? clean(path.basename(String(pdf), ".pdf")) + ".pdf" : "00 Ly lich ho so.pdf"), await w.webContents.printToPDF({ pageSize: "A4", landscape: true, printBackground: true, displayHeaderFooter: true, headerTemplate: "<span></span>", footerTemplate: '<div style="font-size:8px;width:100%;text-align:center">Trang <span class="pageNumber"></span>/<span class="totalPages"></span></div>', margins: { top: .6, bottom: .6, left: .6, right: .6 } })); } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
   let n = 0; for (const x of files) { const f = inside(d, x.rel); if (!isFile(f)) { lost.push(path.basename(f)); continue; } const g = path.join(out, clean(x.dir)); fs.mkdirSync(g, { recursive: true }); fs.copyFileSync(f, free(path.join(g, path.basename(f)))); n++; }
   if (!process.env.TD3D_TEST) shell.openPath(out); return { dir: out, n, lost };
 });
@@ -158,7 +158,7 @@ else {
   app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
     Object.assign(cfg, readJson(user("cai-dat.json"), {}));
-    win = new BrowserWindow({ width: 1440, height: 900, minWidth: 1080, minHeight: 680, title: "Tiến độ 3D", autoHideMenuBar: true, backgroundColor: "#eef1f5", show: false, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
+    win = new BrowserWindow({ width: 1440, height: 900, minWidth: 1080, minHeight: 680, title: "Tiến độ 3D", autoHideMenuBar: true, backgroundColor: "#eef1f5", show: false, ...(process.platform === "win32" ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#14365c", symbolColor: "#ffffff", height: 28 } } : {}), webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" })); win.webContents.on("will-navigate", (e, url) => { if (url !== win.webContents.getURL()) e.preventDefault(); }); // vẫn cho tải lại chính trang này
     win.once("ready-to-show", () => { if (!process.env.TD3D_TEST) win.maximize(); win.show(); });
     show(scan()[SITE] ? "site.html" : "index.html");

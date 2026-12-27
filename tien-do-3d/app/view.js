@@ -3,7 +3,7 @@
   const T = window.T3, V3 = T.Vector3, PAL = { done: 0x4fa372, doing: 0x3d8bd9, risk: 0xe8a823, late: 0xd84a3a, todo: 0x8fa0b1, plan: 0x8295a9 };
   function View(cv, model, opt) {
     opt = opt || {}; const nhe = !!opt.nhe;   // nhe: điện thoại, bớt chi tiết cho nhẹ máy
-    const R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: false }), scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .5, 900), root = new T.Group(), xemG = new T.Group();
+    const R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: false }), scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .5, opt.troi ? 2000 : 900), root = new T.Group(), xemG = new T.Group();
     R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.localClippingEnabled = true; scene.background = new T.Color(0xe9eef3); scene.add(root, xemG);
     scene.add(new T.HemisphereLight(0xffffff, 0x9aa8b5, 2.1)); const sun = new T.DirectionalLight(0xffffff, 2); sun.position.set(-40, 90, 60); scene.add(sun);
     const ctl = new T.OrbitControls(cam, cv); ctl.maxPolarAngle = Math.PI * .56; ctl.minDistance = 8; ctl.maxDistance = 300; ctl.zoomToCursor = true;
@@ -51,7 +51,14 @@
       const c = new V3(mid.x, (box.max.y + Math.max(box.min.y, -1)) / 2, mid.z); cam.aspect = asp; cam.updateProjectionMatrix(); let lo = 5, hi = 290; for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(); P.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) < .97 && Math.abs(q.y) < .8 && q.z < 1; }) ? hi = d : lo = d; }
       ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, hi); ctl.update(); draw();
     }
-    function home() { if (cv.clientWidth && (cv.clientWidth < cv.clientHeight || cv.clientWidth < 600)) return snug(cv.clientWidth / cv.clientHeight); const asp = cv.clientWidth / (two ? 2 : 1) / Math.max(1, cv.clientHeight), k = Math.max(1, 1.55 / asp); ctl.target.set(mid.x, 0, mid.z + size * .03); cam.position.set(mid.x - size * .42 * k, size * .5 * k, mid.z + size * .81 * k); ctl.update(); draw(); }
+    // khung ngang (máy tính): ngắm theo hộp bao từng khối rồi dời tâm để nhà nằm giữa, lấp gần hết khung
+    function vua(asp) {
+      const dir = new V3(-.5, .42, .85).normalize(), P = []; for (const x of els) { const b = new T.Box3().setFromObject(x.m); for (const i of [b.min.x, b.max.x]) for (const j of [Math.max(b.min.y, -1), b.max.y]) for (const k of [b.min.z, b.max.z]) P.push(new V3(i, j, k)); }
+      const c = new V3(mid.x, 0, mid.z), q = new V3(); let d = size; cam.aspect = asp; cam.updateProjectionMatrix();
+      for (let n = 0; n < 12; n++) { cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(); let a = 9, b = -9, e = 9, f = -9; for (const p of P) { q.copy(p).project(cam); a = Math.min(a, q.x); b = Math.max(b, q.x); e = Math.min(e, q.y); f = Math.max(f, q.y); } const h = d * Math.tan(cam.fov * Math.PI / 360); c.addScaledVector(q.setFromMatrixColumn(cam.matrixWorld, 0), (a + b) / 2 * h * asp).addScaledVector(q.setFromMatrixColumn(cam.matrixWorld, 1), (e + f) / 2 * h); d = Math.max(9, Math.min(290, d * Math.max((b - a) / 2 / .86, (f - e) / 2 / .84))); }
+      ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d); ctl.update(); draw();
+    }
+    function home() { if (opt.troi && cv.clientHeight && els.length) return vua(cv.clientWidth / (two ? 2 : 1) / cv.clientHeight); if (cv.clientWidth && (cv.clientWidth < cv.clientHeight || cv.clientWidth < 600)) return snug(cv.clientWidth / cv.clientHeight); const asp = cv.clientWidth / (two ? 2 : 1) / Math.max(1, cv.clientHeight), k = Math.max(1, 1.55 / asp); ctl.target.set(mid.x, 0, mid.z + size * .03); cam.position.set(mid.x - size * .42 * k, size * .5 * k, mid.z + size * .81 * k); ctl.update(); draw(); }
     // ---------- chi tiết thi công: mỗi lớp là các thanh vẽ gộp, sắp theo thứ tự lắp để hiện dần và tháo dần ----------
     const boxG = new T.BoxGeometry(1, 1, 1), rodG = new T.CylinderGeometry(.5, .5, 1, nhe ? 4 : 5, 1, true), Q0 = new T.Quaternion(), YY = new V3(0, 1, 0); let chiTiet = true, bq = null, xem = null, lopMem = new Map();
     const lops = e => { if (!lopMem.has(e.id)) lopMem.set(e.id, window.Khoi && e.kc && e.buoc ? window.Khoi.make(e) : []); return lopMem.get(e.id); };
@@ -132,7 +139,13 @@
       cam.near = .1; ctl.minDistance = 1.5; if (moi) { const zz = lops(e).flatMap(l => l.I.flatMap(o => o.p ? [o.p[2]] : [o.a[2], o.b[2]])), z0 = zz.length ? zz.reduce((a, b) => Math.min(a, b)) : x.cut.a === "y" ? x.c.y : 0, z1 = zz.length ? zz.reduce((a, b) => Math.max(a, b)) : x.c.y, mt = W(c[0], c[1], (z0 + z1) / 2), asp = cv.clientWidth / Math.max(1, cv.clientHeight), s = Math.max(r * 2.9, (z1 - z0) * 1.9) * Math.max(1, 1.25 / asp), cao = /^(mong|nen|day)$/.test(e.kc.t) ? .85 : /^(san)$/.test(e.kc.t) ? .3 : .42; ctl.target.copy(mt); cam.position.copy(mt).addScaledVector(new V3(-.55, cao, .85).normalize(), s); ctl.update(); }
       draw(); return { c, n: xemG.children.length };
     }
-    const nenO = scene.children.filter(o => o.isSprite || (o.isLineSegments)), nen = b => { for (const o of nenO) o.visible = b; };
+    // bầu trời và mặt đất cho bản máy tính: mặt đất trong mờ để vẫn thấy móng, bể ngầm
+    let dat = null; if (opt.troi) {
+      const c = document.createElement("canvas"); c.width = 4; c.height = 256; const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, "#8dbde6"); g.addColorStop(.3, "#d3e5f3"); g.addColorStop(.5, "#e6edf0"); g.addColorStop(1, "#dde3e3"); x.fillStyle = g; x.fillRect(0, 0, 4, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; scene.background = t;
+      const k = document.createElement("canvas"); k.width = k.height = 256; const y = k.getContext("2d"), r = y.createRadialGradient(128, 128, 20, 128, 128, 127); r.addColorStop(0, "rgba(186,192,184,.72)"); r.addColorStop(.45, "rgba(196,203,198,.6)"); r.addColorStop(1, "rgba(220,228,230,0)"); y.fillStyle = r; y.fillRect(0, 0, 256, 256); const m = new T.CanvasTexture(k); m.colorSpace = T.SRGBColorSpace;
+      dat = new T.Mesh(new T.CircleGeometry(size * 3, 64), new T.MeshBasicMaterial({ map: m, transparent: true, depthWrite: false })); dat.rotation.x = -Math.PI / 2; dat.position.set(mid.x, gz - .04, mid.z); dat.renderOrder = -1; dat.name = "dat"; scene.add(dat);
+    }
+    const nenO = scene.children.filter(o => o.isSprite || o.isLineSegments || o === dat), nen = b => { for (const o of nenO) o.visible = b; };
     const rc = new T.Raycaster();
     function pick(ev) {
       if (xem) return null; const r = cv.getBoundingClientRect(); let x = ev.clientX - r.left, w = r.width, m = mode; if (two) { w = r.width / 2; m = x < w ? "tt" : "kh"; if (x >= w) x -= w; }
@@ -141,7 +154,8 @@
       const hit = rc.intersectObjects(els.filter(q => shown(q, sty[m].get(q.e.id) || { p: 0 })).map(q => q.m), false).filter(q => { const x = els.find(o => o.m === q.object), s = sty[m].get(x.e.id) || { p: 0 }; if (ghost || sel === x.e.id) return true; if (coBuoc(x)) return true; const v = q.point[x.cut.a] - (x.cut.a === "y" ? x.G.position.y : 0); return (x.cut.a === "z" ? -v : v) <= x.cut.at(s.p); }); if (!hit.length) return null;
       const solid = hit.find(q => { const s = sty[m].get(q.object.userData.e.id); return s && s.k !== "todo"; }), g = solid || hit[0], X = els.find(o => o.m === g.object), r2 = v => Math.round(v * 100) / 100; return { e: X.e, m, pt: [r2(g.point.x), r2(-g.point.z), r2(g.point.y - X.G.position.y)] };
     }
-    return { xemBuoc, dangXem: () => xem && { id: xem.id, i: xem.i }, chiTiet(b) { chiTiet = b; draw(); }, buoc(o) { bq = o; draw(); }, pins, draw, render, home, pick, set(m, id, s) { sty[m].set(id, s); }, mode(m) { two = m === "ss"; if (!two) mode = m; draw(); }, levels(s) { levels = s; draw(); }, ghost(b) { ghost = b; draw(); }, shownCount: () => els.filter(x => shown(x, sty[mode].get(x.e.id) || { p: 0 })).length, boom(b) { boom = b ? 1 : 0; draw(); }, select(id) { sel = id; draw(); }, hot(id) { if (hot !== id) { hot = id; draw(); } },
+    const zoom = f => { const d = cam.position.clone().sub(ctl.target), n = Math.max(ctl.minDistance, Math.min(ctl.maxDistance, d.length() * f)); cam.position.copy(ctl.target).add(d.setLength(n)); ctl.update(); draw(); };
+    return { zoom, keo(b) { ctl.mouseButtons.LEFT = b ? 2 : 0; }, xemBuoc, dangXem: () => xem && { id: xem.id, i: xem.i }, chiTiet(b) { chiTiet = b; draw(); }, buoc(o) { bq = o; draw(); }, pins, draw, render, home, pick, set(m, id, s) { sty[m].set(id, s); }, mode(m) { two = m === "ss"; if (!two) mode = m; draw(); }, levels(s) { levels = s; draw(); }, ghost(b) { ghost = b; draw(); }, shownCount: () => els.filter(x => shown(x, sty[mode].get(x.e.id) || { p: 0 })).length, boom(b) { boom = b ? 1 : 0; draw(); }, select(id) { sel = id; draw(); }, hot(id) { if (hot !== id) { hot = id; draw(); } },
       focus(id) { const x = els.find(q => q.e.id === id); if (!x) return; const d = cam.position.clone().sub(ctl.target), c = x.c.clone(); c.y += x.G.position.y; ctl.target.copy(c); cam.position.copy(c.add(d)); ctl.update(); draw(); }, PAL };
   }
   window.View3D = View;

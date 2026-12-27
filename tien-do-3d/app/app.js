@@ -1,23 +1,25 @@
 (async function () {
   const E = window.Engine, $ = id => document.getElementById(id), h = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const COL = { done: "#3f9561", doing: "#2f7fd0", risk: "#d9930f", late: "#cf3f30", todo: "#9aa7b4" }, LVC = { 3: COL.late, 2: COL.risk, 1: "#8295a9" };
+  const COL = { done: "#23a05a", doing: "#2f7fd0", risk: "#ec8a1c", late: "#cf3f30", todo: "#9aa7b4" }, LVC = { 3: COL.late, 2: COL.risk, 1: "#8295a9" };
   const KIND = { tre: "Chậm hạn", trinhtu: "Sai trình tự", matbang: "Chồng mặt bằng", nhatky: "Lệch nhật ký", nguyco: "Nguy cơ", kehoach: "Kế hoạch", nhanluc: "Nhân lực" };
   let toastT; const toast = (t, ms) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), ms || 3500); };
-  const S = { tasks: [], hist: [], diaries: [], now: E.today(), d: E.today(), mode: "tt", tab: "A", rt: "td", kind: null, q: "", sel: null, code: null, src: null };
-  let model, V, HM, HS, by = new Map(), elOf = new Map();
+  const S = { tasks: [], hist: [], diaries: [], now: E.today(), d: E.today(), mode: "tt", tab: "A", side: null, page: "td", quiet: false, rt: "td", kind: null, q: "", sel: null, code: null, src: null };
+  let model, V, HM, HS, G, TR, by = new Map(), elOf = new Map();
 
   const { model: M, seed, list: MODELS, site: SITE } = await PC.model(); model = M;
   if (!model) {
     const D = $("dlg"); D.innerHTML = '<h2>Chọn file mô hình 3D</h2><p>Mô hình của công trình là một file riêng, tên dạng <b>HM08.model.json</b>. Tải file đó về thư mục Tải xuống rồi bấm Tìm lại, hoặc bấm Chọn file.</p><p id="mE" role="alert" style="color:var(--late)"></p><div class="end"><button id="mR">Tìm lại</button><button class="pri" id="mP">Chọn file</button></div>';
     $("mR").onclick = () => location.reload(); $("mP").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) $("mE").textContent = r.err; }; D.addEventListener("cancel", e => e.preventDefault()); D.showModal(); window.TD3D = { empty: true }; return;
   }
-  $("prj").textContent = model.name; $("bSite").hidden = !SITE; $("bSite").onclick = () => PC.nav(null);
-  if (MODELS.length > 1) { const m = $("selM"); m.hidden = false; m.innerHTML = MODELS.map(x => `<option value="${h(x.code)}"${x.code === model.code ? " selected" : ""}>${h(x.name)}</option>`).join(""); m.onchange = () => PC.nav(m.value); }
+  $("prj").textContent = model.name; $("ten").textContent = "Tiến độ 3D – " + model.code; $("bSite").hidden = !SITE; $("bSite").onclick = () => PC.nav(null);
+  if (MODELS.length > 1) { const m = $("selM"); m.hidden = false; $("prj").hidden = true; m.innerHTML = MODELS.map(x => `<option value="${h(x.code)}"${x.code === model.code ? " selected" : ""}>${h(x.name)}</option>`).join(""); m.onchange = () => PC.nav(m.value); }
   document.title = "Tiến độ 3D – " + model.code;
   for (const e of model.elements) for (const c of [...e.stages, ...(e.finish || [])]) if (!elOf.has(c)) elOf.set(c, e.id);
   HM = model.hm || model.code; const flat = !model.elements.length; $("no3d").hidden = !flat; if (flat) document.body.classList.add("flat");
-  V = flat ? Object.fromEntries("xemBuoc chiTiet buoc draw render home set mode levels ghost boom select hot focus pick".split(" ").map(k => [k, () => null])) : window.View3D($("cv"), model);
-  HS = window.HoSoUI({ S, model, HM, act: (t, d) => act(t, d), elName: id => { const e = model.elements.find(x => x.id === id); return e ? e.name + (e.level && !e.name.toLowerCase().includes(e.level.toLowerCase()) ? ", " + e.level.toLowerCase() : "") : id; }, toast, selTask: (c, f, rt) => { S.rt = rt || "hs"; selTask(c, f); }, selHm, recalc: () => { compute(); paint(); }, refresh: () => { S.pt = window.PhanTich.make({ tasks: S.tasks, now: S.now, hist: S.hist, diaries: S.diaries, db: HS.db }); HS.compute(); paint3d(); paintLeft(); if (S.code) paintRight(); } });
+  G = window.Gantt({ host: $("gantt"), E, COL, onSel: c => S.page === "ct" ? selTask(c, true) : selTask(c, true, null, $("right").hidden), onOpen: c => { selTask(c, true); }, onDay: d => { stop(); setDay(d); } });
+  V = flat ? Object.fromEntries("xemBuoc chiTiet buoc draw render home set mode levels ghost boom select hot focus pick zoom keo pins".split(" ").map(k => [k, () => null])) : window.View3D($("cv"), model, { troi: true });
+  HS = window.HoSoUI({ S, model, HM, act: (t, d) => act(t, d), elName: id => { const e = model.elements.find(x => x.id === id); return e ? e.name + (e.level && !e.name.toLowerCase().includes(e.level.toLowerCase()) ? ", " + e.level.toLowerCase() : "") : id; }, toast, selTask: (c, f, rt) => { S.rt = rt || "hs"; selTask(c, f); }, selHm, recalc: () => { compute(); paint(); }, refresh: () => { S.pt = window.PhanTich.make({ tasks: S.tasks, now: S.now, hist: S.hist, diaries: S.diaries, db: HS.db }); HS.compute(); paint3d(); paintLeft(); if (S.code) paintRight(); paintPage(); } });
+  TR = window.Trang({ S, model, HM, COL, act: (t, d) => act(t, d), HS, toast, go: { task: c => { setPage("td"); selTask(c, true); }, db: () => { setPage("td"); selDb(); }, al: i => { setPage("td"); side("A", true); $("list").querySelector(`[data-i="${i}"]`).click(); }, ds: k => { setPage("td"); side(k, true); }, loc: k => { setDay(S.now); $("gQ").value = ""; $("gS").value = k; G.filter("", k); setPage("ct"); } } });
 
   // ---------- nạp dữ liệu ----------
   function mergeHist(list) { const m = new Map(); for (const x of list) if (x && x.d) m.set(x.d, { d: x.d, pct: Object.assign({}, (m.get(x.d) || {}).pct, x.pct) }); return [...m.values()].sort((a, b) => a.d - b.d); }
@@ -64,21 +66,17 @@
   const p1 = x => (x * 100).toFixed(1).replace(".", ",") + "%";
   function paintTop() {
     const tt = E.overall(S.tasks, t => t.p), kh = E.overall(S.tasks, t => E.planAt(t, S.now)), late = S.fin - S.planFin; $("kTT").textContent = p1(tt); $("kKH").textContent = p1(kh); $("kKX").textContent = E.vn(S.planFin);
-    $("bDB").onclick = selDb; $("kDB").innerHTML = E.vn(S.fin) + (late > 0 ? `<small>chậm ${late} ngày</small>` : ""); const old = S.now - S.date;
+    $("bDB").onclick = selDb; $("kDB").innerHTML = E.vn(S.fin) + (late > 0 ? `<small>chậm ${late} ngày</small>` : ""); $("bDB").classList.toggle("kip", late <= 0); const old = S.now - S.date;
     $("src").textContent = `Số liệu ngày ${E.vn(S.date)}` + (S.src.seed ? " (kèm sẵn trong phần mềm)" : ` · ${S.src.name}`) + (old > 1 ? ` · đã ${old} ngày chưa cập nhật` : "") + (S.diaries[0] ? ` · nhật ký tới ${E.vn(S.diaries[0].d, false)}` : "");
   }
   function paintDate() {
-    const c = S.curve[S.d - S.d0]; $("dD").textContent = E.vn(S.d); $("dS").textContent = S.d > S.now ? "Dự báo" : S.d === S.now ? "Hôm nay" : S.hist[0] && S.d < S.hist[0].d ? "Tạm theo kế hoạch" : "Đã ghi nhận";
-    $("tgL").textContent = S.mode === "kh" ? `Kế hoạch ${p1(c[1])}` : `${S.d > S.now ? "Dự báo" : "Thực tế"} ${p1(c[2])}`; $("tgR").textContent = `Kế hoạch ${p1(c[1])}`; $("tgR").hidden = $("split").hidden = S.mode !== "ss";
+    const c = S.curve[S.d - S.d0];
+    $("rg").value = S.d; $("rg").style.setProperty("--v", (S.d - S.d0) / (S.d1 - S.d0) * 100 + "%"); $("rg").setAttribute("aria-valuetext", E.vn(S.d)); if (document.activeElement !== $("dP")) $("dP").value = E.iso(S.d);
+    $("tgL").textContent = S.mode === "kh" ? `Kế hoạch ${p1(c[1])}` : `${S.d > S.now ? "Dự báo" : S.hist[0] && S.d < S.hist[0].d ? "Tạm tính theo kế hoạch" : "Thực tế"} ${p1(c[2])}`; $("tgR").textContent = `Kế hoạch ${p1(c[1])}`; $("tgR").hidden = $("split").hidden = S.mode !== "ss";
   }
-  let gx = null;
-  function paintCurve() {
-    const c = window.Curve(E, COL, { W: $("cur").clientWidth || 600, d0: S.d0, d1: S.d1, now: S.now, first: S.hist.length ? S.hist[0].d : S.now, curve: S.curve, day: S.d });
-    gx = c.gx; S.X = c.X; $("cur").innerHTML = c.html;
-  }
-  function setDay(d) { S.d = Math.max(S.d0, Math.min(S.d1, Math.round(d))); const k = $("hd"); if (k) k.setAttribute("transform", `translate(${S.X(S.d)})`); const v = $("cur").firstElementChild; if (v) { v.setAttribute("aria-valuenow", S.d); v.setAttribute("aria-valuetext", E.vn(S.d)); } paintDate(); paint3d(); if (S.sel && !drag) paintRight(); }
+  function setDay(d) { S.d = Math.max(S.d0, Math.min(S.d1, Math.round(d))); paintDate(); G.day(S.d, true); paint3d(); if (S.sel && !drag) paintRight(); }
   function paintLeft() {
-    $("nA").textContent = S.alerts.length ? "(" + S.alerts.length + ")" : ""; $("tA").setAttribute("aria-selected", S.tab === "A"); $("tT").setAttribute("aria-selected", S.tab === "T"); $("tH").setAttribute("aria-selected", S.tab === "H"); $("nH").textContent = HS.count() ? "(" + HS.count() + ")" : ""; const F = $("flt"), L = $("list"); if (S.tab === "H") return HS.left(F, L);
+    $("nA").textContent = S.alerts.length ? "(" + S.alerts.length + ")" : ""; for (const [b, k] of [["tA", "A"], ["tT", "T"], ["tH", "H"]]) $(b).setAttribute("aria-expanded", S.side === k); $("nH").textContent = HS.count() ? "(" + HS.count() + ")" : ""; const F = $("flt"), L = $("list"); if (S.tab === "H") return HS.left(F, L);
     if (S.tab === "A") {
       const n = {}; S.alerts.forEach(a => n[a.kind] = (n[a.kind] || 0) + 1);
       F.innerHTML = Object.keys(KIND).filter(k => n[k]).map(k => `<button data-k="${k}" aria-pressed="${S.kind === k}">${KIND[k]} ${n[k]}</button>`).join("");
@@ -91,12 +89,12 @@
       L.innerHTML = o || '<p class="empty">Không tìm thấy công tác nào.</p>'; L.querySelectorAll(".it").forEach(b => b.onclick = () => selTask(b.dataset.c, true));
     }
   }
-  function selTask(c, focus, idKhoi) { const id = idKhoi || elOf.get(c);   // một mã có thể thuộc nhiều khối: chạm khối nào thì mở đúng khối đó
+  function selTask(c, focus, idKhoi, im) { S.quiet = !!im; G.select(c, true); if (typeof idKhoi !== "string") idKhoi = null; const id = idKhoi || elOf.get(c);   // một mã có thể thuộc nhiều khối: chạm khối nào thì mở đúng khối đó
     if (id !== S.sel) { xem(null); if (focus) S.pt3 = null; } S.code = c; S.sel = id || "?"; V.select(id || null); if (id && focus) { if (S.lv && !S.lv.has(model.elements.find(e => e.id === id).level)) setLv(null); V.focus(id); } paintRight(); if (S.tab === "T") $("list").querySelectorAll(".it").forEach(b => b.classList.toggle("on", b.dataset.c === c)); }
   function selEl(id, pt) { if (pt) S.pt3 = pt; const e = model.elements.find(x => x.id === id), L = [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean), t = L.find(t => E.status(t, act(t, S.d), S.d).k === "late") || L.find(t => act(t, S.d) < .9995) || L[L.length - 1]; if (t) selTask(t.code, false, id); }
-  function selHm() { xem(null); S.code = S.sel = "@"; V.select(null); paintRight(); if (S.tab === "H") paintLeft(); }
-  function selDb() { xem(null); S.code = S.sel = "@db"; V.select(null); paintRight(); }
-  function clear() { xem(null); S.sel = S.code = null; S.al = -1; V.select(null); $("right").hidden = true; paintLeft(); }
+  function selHm() { xem(null); S.quiet = false; G.select(null); S.code = S.sel = "@"; V.select(null); paintRight(); if (S.tab === "H") paintLeft(); }
+  function selDb() { xem(null); S.quiet = false; G.select(null); S.code = S.sel = "@db"; V.select(null); paintRight(); }
+  function clear() { xem(null); S.sel = S.code = null; S.al = -1; V.select(null); G.select(null); nutCk(); $("right").hidden = true; paintLeft(); }
   // ---------- xem từng bước ----------
   function xem(i, moi) {
     const box = $("xb"); if (i == null) { if (!box.hidden) { box.hidden = true; document.body.classList.remove("xem"); V.xemBuoc(null); S.xi = null; } return; }
@@ -109,7 +107,7 @@
   }
   let nDelay = 7;
   function paintRight() {
-    const R = $("right"), t = by.get(S.code), top = R.scrollTop; if (S.code === "@db") { R.hidden = false; R.innerHTML = '<button id="x" aria-label="Đóng">×</button>' + HS.X.why(); $("x").onclick = clear; HS.X.bind(R); R.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.rt = "td"; selTask(b.dataset.go, true); }); R.scrollTop = top; return; } if (S.code === "@") { R.hidden = false; R.innerHTML = '<button id="x" aria-label="Đóng">×</button>' + HS.hmBody(); $("x").onclick = clear; HS.bind(R); return; } if (!t) return; R.hidden = false; const e = model.elements.find(x => x.id === S.sel), L = e ? [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean) : [t], s = E.status(t, act(t, S.d), S.d), f = S.F.get(t.code), fl = S.fl.get(t.code);
+    const R = $("right"), t = by.get(S.code), top = R.scrollTop; nutCk(); if (S.quiet) { R.hidden = true; return; } if (S.code === "@db") { R.hidden = false; R.innerHTML = '<button id="x" aria-label="Đóng">×</button>' + HS.X.why(); $("x").onclick = clear; HS.X.bind(R); R.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.rt = "td"; selTask(b.dataset.go, true); }); R.scrollTop = top; return; } if (S.code === "@") { R.hidden = false; R.innerHTML = '<button id="x" aria-label="Đóng">×</button>' + HS.hmBody(); $("x").onclick = clear; HS.bind(R); return; } if (!t) return; R.hidden = false; const e = model.elements.find(x => x.id === S.sel), L = e ? [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean) : [t], s = E.status(t, act(t, S.d), S.d), f = S.F.get(t.code), fl = S.fl.get(t.code);
     const link = p => p.src === "rule" ? "quy tắc kỹ thuật" : ({ FS: "xong rồi mới làm", SS: "gối đầu từ lúc bắt đầu", FF: "cùng kết thúc", SF: "bắt đầu rồi mới kết thúc" }[p.type] || p.type) + (p.lag ? ` +${p.lag} ngày` : "");
     const mini = (x, p) => { const k = E.status(x, x.p, S.now); return `<button class="st" data-c="${x.code}"><span class="n"><b>${h(x.label)}</b><i style="color:${COL[k.k]}">${E.pct(x.p)}</i></span><span class="mut">${x.code} · ${link(p)}</span></button>`; };
     const pre = t.pre.map(p => [by.get(p.code), p]).filter(x => x[0]), suc = E.successors(S.tasks, t.code), als = S.alerts.filter(a => a.code === t.code), nk = S.diaries.filter(x => x.d <= S.d).flatMap(x => x.lines.filter(l => l.hm === t.hm && E.codesOf(l, [t]).length).map(l => [x.d, l.text, x.file])).slice(0, 6);
@@ -128,35 +126,57 @@
     tabs(); HS.X.bind(R, t); R.querySelectorAll("[data-nkp]").forEach(b => b.onclick = () => HS.X.photos(b.dataset.nkp, +b.dataset.d, t)); R.querySelectorAll(".st").forEach(b => b.onclick = () => selTask(b.dataset.c, elOf.get(b.dataset.c) !== S.sel));
     const sl = $("sl"); if (sl) { const run = () => { nDelay = +sl.value; $("sn").textContent = nDelay + " ngày"; const r = E.impact(S.tasks, S.now, t.code, nDelay); $("rs").innerHTML = `<div><span>Ngày hoàn thành ${HM}</span><b>${r.after > r.before ? E.vn(r.after) + " (+" + (r.after - r.before) + ")" : "<span style=\"color:var(--ink)\">không đổi</span>"}</b></div>` + r.list.map(x => `<div><span>${h(x.t.label)}</span><b>+${x.shift} ngày</b></div>`).join(""); }; sl.oninput = run; run(); }
   }
-  function paint() { paintTop(); paintCurve(); setDay(S.d); paintLeft(); if (/^@/.test(S.code || "") || by.has(S.code)) paintRight(); }
+  function paint() { paintTop(); const g = $("rg"); g.min = S.d0; g.max = S.d1; $("dP").min = E.iso(S.d0); $("dP").max = E.iso(S.d1); G.set({ tasks: S.tasks, name: model.name, F: S.F, fl: S.fl, d0: S.d0, d1: S.d1, now: S.now, day: S.d, act, hol: new Set(S.holidays) }); setDay(S.d); paintPage(); paintLeft(); if (/^@/.test(S.code || "") || by.has(S.code)) paintRight(); }
+
+  // ---------- trang, ngăn kéo, danh mục ----------
+  function paintPage() { if (!S.curve) return; const P = $("page"); if (S.page === "tq") TR.tq(P); else if (S.page === "bc") TR.bc(P); }
+  function setPage(k) {
+    if (S.page === k && document.body.dataset.page === k && S.curve && k !== "td") return; tat(); stop(); xem(null); S.page = k; document.body.dataset.page = k; document.body.classList.remove("rong"); $("cF").setAttribute("aria-pressed", false); $("nav").querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.g === k)); $("page").hidden = k !== "tq" && k !== "bc";
+    S.tab = k === "hs" ? "H" : S.side || "A"; $("left").hidden = k !== "hs" && !S.side; $("gh").querySelector(".gt span").textContent = k === "ct" ? "Bảng công tác" : "Tiến độ tổng thể"; if (k !== "ct" && ($("gQ").value || $("gS").value)) { $("gQ").value = $("gS").value = ""; G.filter("", ""); } G.wide(k === "ct"); if (!S.curve) return;
+    if (k === "hs") { $("flt").innerHTML = ""; paintLeft(); if (!by.has(S.code)) selHm(); else { S.rt = "hs"; S.quiet = false; paintRight(); } } else { $("flt").innerHTML = ""; paintLeft(); if (S.code) { if (k === "ct" && S.code[0] === "@") clear(); else paintRight(); } paintPage(); }
+  }
+  function side(k, mo) { S.side = S.side === k && !mo ? null : k; S.tab = S.side || S.tab; $("left").hidden = !S.side; $("flt").innerHTML = ""; paintLeft(); }
+  const DD = [["bLv", "lv"], ["bHT", "mHT"], ["ckL", "ckM"]];
+  function tat(giu) { let n = 0; for (const [b, m] of DD) if (m !== giu && !$(m).hidden) { $(m).hidden = true; $(b).setAttribute("aria-expanded", false); n++; } return n; }
+  for (const [b, m] of DD) $(b).onclick = () => { tat(m); const o = $(m).hidden; if (o && m === "ckM") dsCk(); $(m).hidden = !o; $(b).setAttribute("aria-expanded", o); };
+  document.addEventListener("pointerdown", e => { if (!e.target.closest(".dd,#ck")) tat(); });
+  function nutCk() { const e = model.elements.find(x => x.id === S.sel); $("ckO").lastElementChild.textContent = e ? "Chi tiết: " + e.name : "Chi tiết cấu kiện"; }
+  function dsCk() { $("ckM").innerHTML = LV.map(l => `<div class="mt">${h(l)}</div>` + model.elements.filter(e => e.level === l).map(e => `<button data-e="${h(e.id)}"${e.id === S.sel ? ' aria-pressed="true"' : ""}>${h(e.name)}</button>`).join("")).join(""); $("ckM").querySelectorAll("button").forEach(b => b.onclick = () => { tat(); selEl(b.dataset.e); V.focus(b.dataset.e); }); }
+  $("ckO").onclick = () => { if (S.sel && by.has(S.code)) { S.quiet = !$("right").hidden; paintRight(); } else $("ckL").click(); };
+  $("nav").querySelectorAll("button").forEach(b => b.onclick = () => setPage(b.dataset.g));
+  $("cX").onclick = $("cK").onclick = e => { const k = e.currentTarget.id === "cK"; V.keo(k); $("cK").setAttribute("aria-pressed", k); $("cX").setAttribute("aria-pressed", !k); }; $("cT").onclick = () => V.zoom(.8); $("cB").onclick = () => V.zoom(1.25);
+  $("cF").onclick = () => { const o = document.body.classList.toggle("rong"); $("cF").setAttribute("aria-pressed", o); };
+  $("gZ").querySelectorAll("button").forEach(b => b.onclick = () => G.zoom(+b.dataset.z)); $("gG").onclick = () => { const o = $("gG").getAttribute("aria-pressed") !== "true"; $("gG").setAttribute("aria-pressed", o); G.gang(o); }; $("gQ").oninput = $("gS").onchange = () => G.filter($("gQ").value, $("gS").value);
+  { const k = $("keo"), g = $("gp"), cao = v => g.style.setProperty("--gh", Math.max(90, Math.min(g.parentElement.clientHeight - 200, v)) + "px"); k.onpointerdown = e => { const y = e.clientY, c = g.offsetHeight; k.setPointerCapture(e.pointerId); k.onpointermove = v => cao(c + y - v.clientY); k.onpointerup = k.onpointercancel = () => { k.onpointermove = null; }; }; k.onkeydown = e => { const n = { ArrowUp: 30, ArrowDown: -30 }[e.key]; if (n) { e.preventDefault(); cao(g.offsetHeight + n); } }; }
 
   // ---------- điều khiển ----------
   const press = (box, f) => box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", f(b)));
   function legend() { const K = S.hsv && S.mode !== "kh" ? [[COL.done, "Xong, đủ biên bản nghiệm thu"], [COL.doing, "Đang làm"], [COL.risk, "Có việc chờ xử lý"], [COL.late, "Xong, chưa nhập biên bản nghiệm thu"]] : S.mode === "kh" ? [["#8295a9", "Đã xong theo kế hoạch"], [COL.doing, "Đang làm theo kế hoạch"]] : [[COL.done, "Xong"], [COL.doing, "Đang làm đúng kế hoạch"], [COL.risk, "Nguy cơ chậm"], [COL.late, "Trễ hạn, quá hạn"], ...($("bG").getAttribute("aria-pressed") === "true" ? [["#c3ccd5", "Chưa làm"]] : [])]; const f = L => L.map(x => `<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join(""); $("legend").innerHTML = f(K); $("legR").innerHTML = f([["#8295a9", "Đã xong"], [COL.doing, "Đang làm"]]); $("legR").hidden = S.mode !== "ss"; $("legend").classList.toggle("half", S.mode === "ss"); }
   function setMode(m) { const was = S.mode; if (m === "ss") xem(null); S.mode = m; press($("mode"), b => b.dataset.m === m); V.mode(m); legend(); if (S.curve) paintDate(); if ((was === "ss") !== (m === "ss")) V.home(); }
-  function setLv(s) { xem(null); S.lv = s; press($("lv"), b => s ? s.has(b.dataset.l) : !b.dataset.l); V.levels(s); }
+  function setLv(s) { xem(null); S.lv = s; press($("lv"), b => s ? s.has(b.dataset.l) : !b.dataset.l); $("lvN").textContent = s ? LV.filter(l => s.has(l)).join(", ") : "Tất cả"; V.levels(s); }
   const LV = [...new Set(model.elements.map(e => e.level))], ord = ["Móng", ...model.levels.map(l => l[0])]; LV.sort((a, b) => (ord.indexOf(a) + 99) % 99 - (ord.indexOf(b) + 99) % 99);
-  $("lv").innerHTML = ["", ...LV].map(l => `<button data-l="${h(l)}">${h(l || "Tất cả")}</button>`).join("");
-  $("lv").querySelectorAll("button").forEach(b => b.onclick = ev => { const l = b.dataset.l; if (!l) return setLv(null); const s = new Set(ev.ctrlKey && S.lv ? S.lv : []); s.has(l) ? s.delete(l) : s.add(l); setLv(s.size ? s : null); });
+  $("lv").title = "Giữ Ctrl để chọn nhiều tầng"; $("lv").innerHTML = ["", ...LV].map(l => `<button data-l="${h(l)}">${h(l || "Tất cả")}</button>`).join("");
+  $("lv").querySelectorAll("button").forEach(b => b.onclick = ev => { const l = b.dataset.l; if (!ev.ctrlKey) tat(); if (!l) return setLv(null); const s = new Set(ev.ctrlKey && S.lv ? S.lv : []); s.has(l) ? s.delete(l) : s.add(l); setLv(s.size ? s : null); });
   $("mode").querySelectorAll("button").forEach(b => b.onclick = () => setMode(b.dataset.m));
-  $("bX").onclick = () => { const o = $("bX").getAttribute("aria-pressed") !== "true"; $("bX").setAttribute("aria-pressed", o); V.boom(o); }; $("bV").onclick = () => { xem(null); V.home(); };
+  $("bX").onclick = () => { const o = $("bX").getAttribute("aria-pressed") !== "true"; $("bX").setAttribute("aria-pressed", o); V.boom(o); }; $("bV").onclick = $("cN").onclick = () => { tat(); xem(null); V.home(); };
   $("bG").onclick = () => { const o = $("bG").getAttribute("aria-pressed") !== "true"; $("bG").setAttribute("aria-pressed", o); V.ghost(o); legend(); };
   $("bC").onclick = () => { const o = $("bC").getAttribute("aria-pressed") !== "true"; $("bC").setAttribute("aria-pressed", o); V.chiTiet(o); if (o) baoCu(); };
   $("bH").onclick = () => { S.hsv = !S.hsv; $("bH").setAttribute("aria-pressed", S.hsv); legend(); paint3d(); };
-  const aim = on => { S.aim = on; $("bL").setAttribute("aria-pressed", on); document.body.classList.toggle("aim", on); }; $("bL").onclick = () => { if (S.mode !== "tt") setMode("tt"); aim(!S.aim); if (S.aim) toast("Chạm vào chỗ có lỗi trên mô hình. Bấm Esc để thôi.", 5000); };
-  $("tH").onclick = () => { S.tab = "H"; paintLeft(); };
-  $("tA").onclick = () => { S.tab = "A"; paintLeft(); }; $("tT").onclick = () => { S.tab = "T"; $("flt").innerHTML = ""; paintLeft(); };
-  let drag = false, timer = null; const cur = $("cur"), at = e => { const r = cur.getBoundingClientRect(); setDay(S.d0 + (e.clientX - r.left - gx.a) / gx.w * (S.d1 - S.d0)); };
-  const stop = () => { clearInterval(timer); timer = null; $("play").textContent = "▶"; $("play").setAttribute("aria-label", "Chạy theo thời gian"); };
-  cur.onpointerdown = e => { if (!gx) return; stop(); drag = true; cur.setPointerCapture(e.pointerId); at(e); }; cur.onpointermove = e => drag && at(e); cur.onpointerup = cur.onpointercancel = () => { if (!drag) return; drag = false; if (S.sel) paintRight(); };
-  cur.onkeydown = e => { const k = { ArrowLeft: -1, ArrowRight: 1, PageDown: -7, PageUp: 7 }[e.key]; if (k) { e.preventDefault(); stop(); setDay(S.d + k); } };
-  $("play").onclick = () => { if (timer) return stop(); if (!S.curve) return; if (S.d >= S.d1) setDay(S.d0); $("play").textContent = "❚❚"; $("play").setAttribute("aria-label", "Dừng"); timer = setInterval(() => { if (S.d >= S.d1) return stop(); setDay(S.d + 1); }, 90); };
+  const aim = on => { S.aim = on; $("bL").setAttribute("aria-pressed", on); document.body.classList.toggle("aim", on); }; $("bL").onclick = () => { tat(); if (S.mode !== "tt") setMode("tt"); aim(!S.aim); if (S.aim) toast("Chạm vào chỗ có lỗi trên mô hình. Bấm Esc để thôi.", 5000); };
+  for (const [b, k] of [["tA", "A"], ["tT", "T"], ["tH", "H"]]) $(b).onclick = () => side(k);
+  let drag = false, timer = null;
+  const nutChay = b => { $("play").innerHTML = `<svg class="i"><use href="#i-${b ? "nghi" : "chay"}"/></svg>`; $("play").title = b ? "Tạm dừng" : "Chạy theo thời gian"; $("play").setAttribute("aria-label", $("play").title); };
+  function stop() { if (!timer) return; clearInterval(timer); timer = null; nutChay(false); }
+  $("rg").oninput = () => { stop(); drag = true; setDay(+$("rg").value); }; $("rg").onchange = () => { drag = false; if (S.sel) paintRight(); };
+  $("dP").onchange = () => { const d = E.toDay($("dP").value); if (d && S.curve) { stop(); setDay(d); } };
+  $("play").onclick = () => { if (timer) return stop(); if (!S.curve) return; if (S.d >= S.d1) setDay(S.d0); chay(); };
+  function chay() { clearInterval(timer); nutChay(true); timer = setInterval(() => { if (S.d >= S.d1) return stop(); setDay(S.d + 1); }, 90 / +$("sp").value); } $("sp").onchange = () => { if (timer) chay(); };
   $("now").onclick = () => { stop(); if (S.curve) setDay(S.now); };
   const cv = $("cv"), tip = $("tip"); let dn = null; cv.addEventListener("pointerdown", e => { dn = [e.clientX, e.clientY]; tip.style.display = "none"; });
   cv.addEventListener("pointerup", e => { if (!dn || e.button || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5) { dn = null; return; } dn = null; const p = S.curve && V.pick(e); if (p && p.pin && !S.aim) { const r = HS.db.recs.find(x => x.id === p.pin); S.rt = "hs"; selEl(p.e.id); if (r) HS.form(r); return; } if (S.aim) { if (!p || !p.pt) return; aim(false); S.rt = "hs"; selEl(p.e.id); HS.X.newLoi(p.e, p.pt, S.code); return; } if (S.xi != null) return; p ? selEl(p.e.id, p.pt) : clear(); });
   let mv = 0; cv.addEventListener("pointermove", e => { if (e.buttons || mv || !S.curve) return; mv = requestAnimationFrame(() => { mv = 0; const p = V.pick(e); V.hot(p ? p.e.id : null); cv.style.cursor = p ? "pointer" : ""; if (!p) { tip.style.display = "none"; return; } const s = elState(p.e, S.d, p.m), r = cv.getBoundingClientRect(); const pr = p.pin && HS.db.recs.find(x => x.id === p.pin); tip.textContent = pr ? `Lỗi${pr.no ? " " + pr.no : ""}: ${pr.title}` : `${p.e.name}: ${E.pct(s.p)}`; tip.style.display = "block"; tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 220) + "px"; tip.style.top = e.clientY - r.top + 14 + "px"; }); });
   cv.addEventListener("pointerleave", () => { tip.style.display = "none"; V.hot(null); });
-  addEventListener("keydown", e => { if (e.key === "Escape" && !$("dlg").open) S.aim ? aim(false) : S.xi != null ? (xem(null), paintRight()) : clear(); }); new ResizeObserver(() => { if (S.curve && !drag) requestAnimationFrame(paintCurve); }).observe(cur);
+  addEventListener("keydown", e => { if (e.key === "Escape" && !$("dlg").open) tat() ? 0 : document.body.classList.contains("rong") ? $("cF").click() : S.aim ? aim(false) : S.xi != null ? (xem(null), paintRight()) : clear(); });
 
   $("bSrc").onclick = async () => {
     const c = await PC.cfg(), D = $("dlg"); D.innerHTML = `<h2>Nguồn dữ liệu</h2>
@@ -191,5 +211,5 @@ Yêu cầu: (1) chỉ ra xung đột hoặc sai trình tự mà danh sách trên
   };
   PC.onTd(async () => { try { await load(true); toast("File tiến độ vừa đổi, đã cập nhật mô hình"); } catch (e) { toast("Chưa đọc được file tiến độ vừa đổi, vẫn giữ số liệu cũ", 6000); } });
 
-  setMode("tt"); setLv(null); V.home(); await load(); window.TD3D = { S, V, HS, setDay, selTask, selEl, selHm, load };
+  setPage("td"); setMode("tt"); setLv(null); V.home(); await load(); window.TD3D = { S, V, HS, G, setPage, setDay, selTask, selEl, selHm, load };
 })().catch(e => { const t = document.getElementById("toast"); t.textContent = "Lỗi: " + e.message; t.classList.add("on"); console.error(e); });
