@@ -47,6 +47,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -69,6 +70,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ket-qua-thu, path: test-out }
+      - uses: softprops/action-gh-release@v2
+        if: always()
+        with:
+          tag_name: tien-do-3d-app-thu
+          name: App Tiến độ 3D, kết quả thử trên máy giả lập
+          body: "Ảnh chụp và nhật ký thử tự động bằng số liệu giả."
+          files: test-out/*
+          prerelease: true
+          make_latest: false
   phat-hanh:
     needs: emulator
     runs-on: ubuntu-latest
