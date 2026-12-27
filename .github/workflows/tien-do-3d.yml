@@ -60,3 +60,13 @@ jobs:
           body: "TienDo3D-CaiDat.exe: cài vào máy. TienDo3D-ChayNgay.exe: chạy luôn, không cần cài. Phần mềm cần thêm file mô hình .model.json và file mặt bằng .site.json của công trình (không kèm ở đây). App điện thoại nằm ở bản phát hành tien-do-3d-app-latest."
           files: exe/*.exe
           make_latest: false
+      - uses: actions/download-artifact@v4
+        with: { name: anh-thu, path: anh }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tien-do-3d-thu
+          name: Tiến độ 3D, ảnh chạy thử trên Windows
+          body: "Ảnh chụp thử tự động bằng số liệu giả."
+          files: anh/**
+          prerelease: true
+          make_latest: false
