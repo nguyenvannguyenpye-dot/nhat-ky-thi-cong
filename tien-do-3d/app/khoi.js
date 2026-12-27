@@ -60,9 +60,9 @@
     function luoi(g, z, d1, s1, d2, s2, c) { const X = g.o.map(p => p[0]), Y = g.o.map(p => p[1]), m = .04; for (const y of range(Math.min(...Y) + m, Math.max(...Y) - m, s1)) for (const [a, b] of quet(g, 0, y)) if (b - a > .3) rod([[a + m, y, z], [b - m, y, z]], d1 / 1000, c); for (const x of range(Math.min(...X) + m, Math.max(...X) - m, s2)) for (const [a, b] of quet(g, 1, x)) if (b - a > .3) rod([[x, a + m, z + d1 / 1000], [x, b - m, z + d1 / 1000]], d2 / 1000, c); }
 
     // cốp pha vách: ván, sườn đứng, gông đôi, ty, chống xiên phía ngoài
-    function vanVach(g, s) {
+    function vanVach(g, s, xa) {
       for (let t = 0; t < s.l; t += 1.22) doc(s, t, Math.min(s.l, t + 1.216), VAN / 2, VAN, g.z0, g.z1, C.van); if (s.l < .35) return; for (const t of range(.08, s.l - .08, .35)) dung(s, t, VAN + .025, .05, g.z0, g.z1, C.hop); for (const z of range(g.z0 + .25, g.z1 - .25, .6)) { for (const d of [-.035, .035]) doc(s, .02, s.l - .02, VAN + .075, .05, z + d - .025, z + d + .025, C.gong); min(() => { for (const t of range(.3, s.l - .3, .7)) { rod([at(s, t, -.08, z), at(s, t, .2, z)], .016, C.ty); box(...at(s, t, .13, z - .045).map((v, i) => i < 2 ? v - .045 : v), ...at(s, t, .13, z + .045).map((v, i) => i < 2 ? v + .045 : v), C.ty); } }); }
-      if (!s.lo && s.l > 1.5) for (const t of range(.6, s.l - .6, 1.5)) rod([at(s, t, .13, g.z0 + (g.z1 - g.z0) * .7), at(s, t, .13 + (g.z1 - g.z0) * .5, g.z0 + .05)], .05, C.ong);
+      if (!s.lo && s.l > 1.5) for (const t of range(.6, s.l - .6, 1.5)) rod([at(s, t, .13, g.z0 + (g.z1 - g.z0) * .7), at(s, t, .13 + Math.min((g.z1 - g.z0) * .5, xa || 9), g.z0 + .05)], .05, C.ong);
     }
     // thép vách sát mặt s: d1a s1 đứng, d2a s2 ngang
     function thepVach(g, s, d1, s1, d2, s2) { for (const t of range(.05, s.l - .05, s1)) rod([at(s, t, -.04, g.z0), at(s, t, -.04, g.z1)], d1 / 1000, C.thep); for (const z of range(g.z0 + .08, g.z1 - .05, s2)) rod([at(s, .03, -.055, z), at(s, s.l - .03, -.055, z)], d2 / 1000, C.dai); }
@@ -181,7 +181,7 @@
       lop("dao", "lap", {}, () => moi(b => ho(b.r, b.z0 - .1, k.gl)));
       lop("lot", null, {}, () => moi(b => { const r = noR(b.r, .1); box(r[0], r[1], b.z0 - .1, r[2], r[3], b.z0, C.lot); }));
       lop("thep", null, { st: 1, an: "btv" }, () => moi((b, g) => { luoi(gR(b.r), b.z0 + .05, d, a, d, a, C.thep); luoi(gR(b.r), b.z1 - .05, d, a, d, a, C.moi); for (const s of canh(g, .1)) thepVach(Object.assign({}, g, { z0: b.z0 + .05 }), s, d, a, d, a); }));
-      lop("vk", "thao", {}, () => moi((b, g) => { for (const s of canh(gR(b.r))) thanh(s, b.z0, b.z1, b.z0 - .1, true); for (const s of canh(g, .1)) vanVach(g, s); }));
+      lop("vk", "thao", {}, () => moi((b, g) => { for (const s of canh(gR(b.r))) thanh(s, b.z0, b.z1, b.z0 - .1, true); for (const s of canh(g, .1)) vanVach(g, s, .5); }));
       lop("lap", null, { xem: 1 }, () => moi(b => { const s = .6 + Math.max(0, k.gl - b.z0 + .1) * .5; rect(noR(b.r, s), k.gl + .002, C.lap); }));
     }
     // ---------------- vách ----------------
@@ -191,7 +191,7 @@
       const VL = k.l || [[14, .15, 12, .15], [14, .15, 12, .15]], th = (g, s) => { const m = at(s, s.l / 2, 0, 0); return VL[g.z1 - g.z0 >= 1.5 && Math.min(m[0] - bb[0], m[1] - bb[1], bb[2] - m[0], bb[3] - m[1]) < .45 ? 0 : 1]; };
       lop("thep", null, { st: 1, an: "bt" }, () => { moi((g, s) => thepVach(g, s, ...th(g, s))); for (const c of k.c || []) { for (const [x, y, , d] of thanhCot(c)) rod([[c.x + x, c.y + y, c.z0 + .03], [c.x + x, c.y + y, c.z1 - .03]], d / 1000, C.thep); for (const z of range(c.z0 + .05, c.z1 - .05, .15)) { dai1(c.x, c.y, c.hx - .027, c.hy - .027, z, .008); dai2(c, z, .008); } } });
       if (k.cho) lop("thep", "bt2", { st: 1, den: k.den }, () => moi((g, s) => { const [d1, s1] = th(g, s); for (const t of range(.05, s.l - .05, s1)) rod([at(s, t, -.04, g.z1), at(s, t, -.04, g.z1 + k.cho)], d1 / 1000, C.cho); }));
-      lop("vk", "thao", {}, () => moi(vanVach));
+      lop("vk", "thao", {}, () => moi((g, s) => vanVach(g, s)));
     }
     // ---------------- cầu thang ----------------
     if (k.t === "thang") {
