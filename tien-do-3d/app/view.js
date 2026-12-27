@@ -114,7 +114,7 @@
     function draw() { if (!dirty) { dirty = true; requestAnimationFrame(render); } }
     ctl.addEventListener("change", draw); new ResizeObserver(draw).observe(cv);
     // ---------- xem từng bước: cắt một ô quanh điểm pt của khối, vẽ đủ chi tiết với màu vật liệu ----------
-    const BAN = { mong: 4.6, cot: 2.4, san: 4.4, nen: 4.2, day: 5, vach: 2.6, thang: 4.2, tuong: 2.6, thep: 6 };
+    const BAN = { mong: 4.6, cot: 2.4, san: 4.4, nen: 4.2, day: 5, vach: 2.6, be: 3, thang: 4.2, tuong: 2.6, thep: 6 };
     function diem(e, pt) { const k = e.kc; if (k.t === "day" && !pt) { const O = e.geo.filter(g => g.o).flatMap(g => g.o), x0 = Math.min(...O.map(p => p[0])), y0 = Math.min(...O.map(p => p[1])); return [x0 + 3.4, y0 + 3.4]; } if (/^(vach|tuong|thep)$/.test(k.t) && !pt) { const g = e.geo[Math.floor(e.geo.length / 3)]; return (g.o || g.p || [g.a])[0].slice(0, 2); } const L = k.t === "mong" ? k.m.map(i => [(i.o[0] + i.o[2]) / 2, (i.o[1] + i.o[3]) / 2]) : k.t === "cot" ? k.c.map(c => [c.x, c.y]) : k.o && k.o.length ? k.o.map(o => [(o[0] + o[2]) / 2, (o[1] + o[3]) / 2]) : (e.geo.map(g => g.o ? g.o.reduce((a, p) => [a[0] + p[0] / g.o.length, a[1] + p[1] / g.o.length], [0, 0]) : (g.p || [g.a])[0])), c = pt || L[Math.floor(L.length / 2)]; if (pt && !/^(mong|cot)$/.test(k.t)) return pt; return L.reduce((a, b) => Math.hypot(b[0] - c[0], b[1] - c[1]) < Math.hypot(a[0] - c[0], a[1] - c[1]) ? b : a); }
     const doXem = () => { xemG.traverse(o => { if (o.geometry && o.geometry !== boxG && o.geometry !== rodG) o.geometry.dispose(); if (o.material) o.material.dispose(); }); xemG.clear(); };
     function xemBuoc(id, i, pt) {

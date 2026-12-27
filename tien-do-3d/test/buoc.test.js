@@ -23,3 +23,16 @@ test("sàn có thép riêng từng ô, thép gia cường, gờ biên, mái xiê
   A.ok(V.I.some(i => i.t === 0 && Math.abs(i.p[0] + .1) < 1e-9 && Math.abs(i.p[2] - (2.93 - .009)) < 1e-9));                                                        // ván đáy gờ biên
 });
 test("cột có cao độ đỉnh riêng", () => { const e = { geo: [{ k: "ex", o: [[0, 0], [.3, 0], [.3, .3], [0, .3]], z0: 0, z1: 2 }], buoc: [{ k: "thep" }, { k: "vk" }, { k: "bt" }], kc: { t: "cot", z0: 0, z1: 3, zs: 3.5, cho: 1, c: [{ x: .15, y: .15, hx: .15, hy: .15, r: [2, 0, 16, 16], z1: 2, zs: 2.5 }] } }; for (const l of K.make(e)) for (const i of l.I) A.ok(Math.max(i.a ? Math.max(i.a[2], i.b[2]) : i.p[2]) <= 2.5); });
+test("bể ngầm nhỏ, vách có trụ, đáy bể có dầm: đủ lớp, thép nằm trong khối", () => {
+  const o = [[0, 0], [2, 0], [2, 2], [0, 2]], h = [[[.25, .25], [1.75, .25], [1.75, 1.75], [.25, 1.75]]], ok = (e, z0, z1) => { const L = K.make(e); for (const l of L) for (const i of l.I) A.ok([...(i.p || i.a), ...(i.d || i.b), i.q].every(Number.isFinite)); const T = L.filter(l => l.k === "thep").flatMap(l => l.I); A.ok(T.length); for (const i of T) for (const p of [i.a, i.b]) A.ok(p[0] > 0 && p[0] < 2 && p[1] > 0 && p[1] < 2 && p[2] >= z0 && p[2] <= z1, p.join()); return L; };
+  const L = ok({ geo: [{ k: "ex", o, z0: -2, z1: -1.7 }, { k: "ex", o, h, z0: -1.7, z1: -.1 }, { k: "ex", o, z0: -.1, z1: 0 }], buoc: ["dao", "lot", "thep", "vk", "bt", "btv", "thao", "nap", "lap"].map(k => ({ k })), kc: { t: "be", gl: -.8, l: [12, .15], b: [{ r: [0, 0, 2, 2], z0: -2, z1: -1.7 }] } }, -2, -.1);
+  A.deepEqual(L.map(l => l.k), ["dao", "lot", "thep", "vk", "lap"]); A.equal(L[2].an, "btv"); A.equal(L[3].to, "thao");
+  const V = b => ok({ geo: [{ k: "ex", o, h, z0: 0, z1: 2 }], buoc: [{ k: "thep" }, { k: "bt" }], kc: Object.assign({ t: "vach" }, b) }, 0, 2)[0].I.length; A.ok(V({ c: [{ x: .4, y: 1, hx: .15, hy: .4, r: [7, 1, 16, 16], z0: 0, z1: 2 }] }) > V({}) + 16);
+  const D = ok({ geo: [{ k: "ex", o, z0: -1, z1: -.5 }, { k: "ex", o: [[0, 0], [2, 0], [2, .6], [0, .6]], z0: -1.5, z1: -1 }], buoc: [{ k: "thep" }, { k: "bt" }], kc: { t: "day", gl: 0, l: [12, .15], dam: [{ a: 0, r: [0, 0, 2, .6], z: -.5, h: 1, g: [], t: [7, 20, 7, 18], tc: [] }] } }, -1.5, -.5); A.equal(D[0].I.filter(i => i.w === .018).length, 7);
+});
+test("dầm sàn trên bể: giáo chỉ nằm trong ngăn rỗng, không xuyên vách", () => {
+  const e = JSON.parse(JSON.stringify(san)), R = [[.3, .3, 2.3, 4.7], [2.6, .3, 5.7, 4.7]]; e.kc.trong = R; e.kc.o = R; delete e.kc.ot; delete e.kc.om;
+  const L = K.make(e), n = p => R.findIndex(r => p[0] >= r[0] && p[0] <= r[2] && p[1] >= r[1] && p[1] <= r[3]); let c = 0;
+  for (const l of L.filter(l => ["giao", "da", "thao"].includes(l.k))) for (const i of l.I) if (i.t === 2 || (i.t && l.k !== "thao")) { c++; A.ok(n(i.a) >= 0 && n(i.a) === n(i.b), l.k + " " + i.a + " | " + i.b); }
+  A.ok(c > 20);
+});
