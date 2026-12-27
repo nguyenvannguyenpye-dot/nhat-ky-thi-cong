@@ -88,8 +88,9 @@
       L.innerHTML = o || '<p class="empty">Không tìm thấy công tác nào.</p>'; L.querySelectorAll(".it").forEach(b => b.onclick = () => selTask(b.dataset.c, true));
     }
   }
-  function selTask(c, focus) { const id = elOf.get(c); if (id !== S.sel) { xem(null); if (focus) S.pt3 = null; } S.code = c; S.sel = id || "?"; V.select(id || null); if (id && focus) { if (S.lv && !S.lv.has(model.elements.find(e => e.id === id).level)) setLv(null); V.focus(id); } paintRight(); if (S.tab === "T") $("list").querySelectorAll(".it").forEach(b => b.classList.toggle("on", b.dataset.c === c)); }
-  function selEl(id, pt) { if (pt) S.pt3 = pt; const e = model.elements.find(x => x.id === id), L = [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean), t = L.find(t => E.status(t, act(t, S.d), S.d).k === "late") || L.find(t => act(t, S.d) < .9995) || L[L.length - 1]; if (t) selTask(t.code); }
+  function selTask(c, focus, idKhoi) { const id = idKhoi || elOf.get(c);   // một mã có thể thuộc nhiều khối: chạm khối nào thì mở đúng khối đó
+    if (id !== S.sel) { xem(null); if (focus) S.pt3 = null; } S.code = c; S.sel = id || "?"; V.select(id || null); if (id && focus) { if (S.lv && !S.lv.has(model.elements.find(e => e.id === id).level)) setLv(null); V.focus(id); } paintRight(); if (S.tab === "T") $("list").querySelectorAll(".it").forEach(b => b.classList.toggle("on", b.dataset.c === c)); }
+  function selEl(id, pt) { if (pt) S.pt3 = pt; const e = model.elements.find(x => x.id === id), L = [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean), t = L.find(t => E.status(t, act(t, S.d), S.d).k === "late") || L.find(t => act(t, S.d) < .9995) || L[L.length - 1]; if (t) selTask(t.code, false, id); }
   function selHm() { xem(null); S.code = S.sel = "@"; V.select(null); paintRight(); if (S.tab === "H") paintLeft(); }
   function selDb() { xem(null); S.code = S.sel = "@db"; V.select(null); paintRight(); }
   function clear() { xem(null); S.sel = S.code = null; S.al = -1; V.select(null); $("right").hidden = true; paintLeft(); }

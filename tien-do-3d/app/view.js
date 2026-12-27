@@ -2,7 +2,7 @@
 (function () {
   const T = window.T3, V3 = T.Vector3, PAL = { done: 0x4fa372, doing: 0x3d8bd9, risk: 0xe8a823, late: 0xd84a3a, todo: 0x8fa0b1, plan: 0x8295a9 };
   function View(cv, model, opt) {
-    opt = opt || {}; const nhe = !!opt.nhe;   // nhe: điện thoại, chỉ vẽ cốt thép khi xem từng bước
+    opt = opt || {}; const nhe = !!opt.nhe;   // nhe: điện thoại, bớt chi tiết cho nhẹ máy
     const R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: false }), scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .5, 900), root = new T.Group(), xemG = new T.Group();
     R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.localClippingEnabled = true; scene.background = new T.Color(0xe9eef3); scene.add(root, xemG);
     scene.add(new T.HemisphereLight(0xffffff, 0x9aa8b5, 2.1)); const sun = new T.DirectionalLight(0xffffff, 2); sun.position.set(-40, 90, 60); scene.add(sun);
@@ -72,7 +72,7 @@
     const lower = (q, v) => { if (v <= 0) return 0; if (v >= 1) return q.length; let a = 0, b = q.length; while (a < b) { const m = (a + b) >> 1; q[m] < v ? a = m + 1 : b = m; } return a; };
     function chi(x, m, q, mau) {   // vẽ các lớp của khối x theo tiến độ từng bước q
       const L = lops(x.e); let any = false; L.forEach((l, n) => {
-        const key = m + n, on = q && !l.xem && !(nhe && l.st) && q[l.k] > 0 && !(l.to && q[l.to] >= 1) && !(l.an && q[l.an] >= 1) && !(l.den && bq[m].f(l.den) >= .9995); let D = x.ct[key]; if (!on) { if (D) for (const o of D) o.g.visible = false; return; }
+        const key = m + n, on = q && !l.xem && q[l.k] > 0 && !(l.to && q[l.to] >= 1) && !(l.an && q[l.an] >= 1) && !(l.den && bq[m].f(l.den) >= .9995); let D = x.ct[key]; if (!on) { if (D) for (const o of D) o.g.visible = false; return; }
         any = true; if (!D) { D = x.ct[key] = dungLop(x, l); for (const o of D) x.G.add(o.g); }
         for (const o of D) { const a = l.to ? lower(o.q, q[l.to]) : 0, b = Math.max(a, lower(o.q, q[l.k])); o.g.visible = b > a; if (l.tt) o.g.material.color.setHex(mau).lerp(TRANG, .55); if (a === o.a && b === o.b) continue; o.a = a; o.b = b; if (o.f) o.g.geometry.setDrawRange(a * 6, (b - a) * 6); else { o.g.instanceMatrix.array.set(o.A.subarray(a * 16, b * 16)); o.g.instanceMatrix.needsUpdate = true; o.g.count = b - a; } }
       }); return any;

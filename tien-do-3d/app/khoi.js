@@ -46,10 +46,14 @@
       const s0 = .04, { x, y, hx, hy } = c; for (const s of canh(gR([x - hx, y - hy, x + hx, y + hy]))) { doc(s, 0, s.l + VAN, VAN / 2, VAN, z0, z1, C.van); for (const t of [.1, .5, .9]) dung(s, s.l * t, VAN + s0 / 2, s0, z0 + .02, z1, C.hop); }
       for (const z of G) for (const s of canh(gR([x - hx, y - hy, x + hx, y + hy]))) { const zz = z + (Math.abs(s.u[1]) > .5 ? .1 : 0); for (const d of [-.035, .035]) doc(s, -.2, s.l + .2, VAN + s0 + .025, .05, zz + d - .025, zz + d + .025, C.gong); min(() => { for (const t of [-.13, s.l + .13]) rod([at(s, t, .17, zz), at(s, t, -.1, zz)], .016, C.ty); }); }
     }
-    // cốt thép dầm: hộp r, phương a, thép t = [số thanh trên, d, số thanh dưới, d], gối g
+    // cốt thép dầm: hộp r, phương a, thép suốt t = [số thanh trên, d, số thanh dưới, d], thanh gia cường tc = [đầu, cuối, 1 trên / 0 dưới, số thanh, d], gối g
+    // dầm có cao độ riêng thì ghi z (mặt trên) và h (chiều cao)
     function thepDam(D, z0, z1) {
+      if (D.z != null) { z1 = D.z; z0 = D.z - D.h; }
       const r = D.r, a = D.a, u0 = r[a], u1 = r[a + 2], c = (r[1 - a] + r[3 - a]) / 2, e0 = (r[3 - a] - r[1 - a]) / 2 - .035, P = (u, v, z) => a ? [c + v, u, z] : [u, c + v, z], A = z0 + .035, B = z1 - .035, [n1, d1, n2, d2] = D.t, d = a ? .02 : 0;
       for (const [n, z, dd] of [[n1, B - .012 - d, d1], [n2, A + .012 + d, d2]]) for (let i = 0; i < n; i++) { const v = -e0 + .015 + (2 * e0 - .03) * i / Math.max(1, n - 1); for (let u = u0 + .03; u < u1 - .03; u += 6) { const v2 = Math.min(u1 - .03, u + 6); rod([P(u, v, z), P(v2, v, z)], dd / 1000, C.thep); } }
+      // thanh gia cường: còn chỗ trong lớp ngoài thì đặt xen giữa, hết chỗ thì xuống lớp hai
+      for (const [p, q, tren, n, dd] of D.tc || []) { const ng = tren ? n1 : n2, d0 = tren ? d1 : d2, lop2 = (2 * e0) / (ng + n) < .05 || n > ng - 1, z = tren ? B - .012 - d - (lop2 ? d0 / 1000 + .025 : 0) : A + .012 + d + (lop2 ? d0 / 1000 + .025 : 0); for (let i = 0; i < n; i++) { const v = lop2 ? -e0 + .015 + (2 * e0 - .03) * (n > 1 ? i / (n - 1) : .5) : -e0 + .015 + (2 * e0 - .03) * (i + .5 + Math.floor((ng - 1 - n) / 2)) / (ng - 1); rod([P(Math.max(u0 + .03, p), v, z), P(Math.min(u1 - .03, q), v, z)], dd / 1000, C.moi); } }
       const goi = D.g && D.g.length ? D.g : [u0, u1]; let u = u0 + .06; while (u < u1 - .04) { const x = Math.min(...goi.map(q => Math.abs(q - u))); if (x > .22) ring([P(u, -e0, A), P(u, e0, A), P(u, e0, B), P(u, -e0, B)], .008, C.dai); u += x < 1.6 ? .1 : .15; }
     }
     // lưới thép trong khối nằm g, cao độ z
@@ -76,35 +80,46 @@
 
     // ---------------- cột ----------------
     if (k.t === "cot") {
-      const N = k.c.length, moi = f => k.c.forEach((c, j) => { key = (j + .5) / N; f(c); key = null; }), H = k.z1 - k.z0;
+      const N = k.c.length, moi = f => k.c.forEach((c, j) => { key = (j + .5) / N; f(c); key = null; }), Z1 = c => c.z1 != null ? c.z1 : k.z1, ZS = c => c.zs != null ? c.zs : k.zs;
       lop("dinhvi", "bt", { xem: 1 }, () => moi(c => { for (const s of canh(gR([c.x - c.hx, c.y - c.hy, c.x + c.hx, c.y + c.hy]))) rod([at(s, -.25, 0, k.z0 + .005), at(s, s.l + .25, 0, k.z0 + .005)], .008, 0xc0392b); }));
-      const nha = (c, a, b) => { const t = c.tr, tren = t && k.cho; for (const [x, y, m, d] of thanhCot(c)) { const z0 = k.z0 + (m ? .75 : .01), P = [], sx = Math.sign(x), sy = Math.sign(y); if (a) P.push([c.x + x - sx * .02, c.y + y, z0], [c.x + x - sx * .02, c.y + y, tren ? k.z1 : k.zs - .05]); if (b && tren) { const X = Math.max(t.x - t.hx + .04, Math.min(t.x + t.hx - .04, c.x + x)), Y = Math.max(t.y - t.hy + .04, Math.min(t.y + t.hy - .04, c.y + y)); P.push([c.x + x - sx * .02, c.y + y, k.z1], [X, Y, k.zs - .05], [X, Y, k.zs + (m ? 1.5 : .75)]); } if (P.length) rod(P, d / 1000, a ? C.moi : C.cho); } };
-      lop("thep", null, { st: 1, an: "bt" }, () => moi(c => { nha(c, true, false); const zg = k.z0 + Math.min(1.5, H / 2); for (const z of [...range(k.z0 + .05, zg, .1), ...range(zg + .15, k.z1 - .03, .15)]) dai1(c.x, c.y, c.hx - .027, c.hy - .027, z, .006); if (c.r[0] > 3) for (const z of range(k.z0 + .12, k.z1 - .1, .3)) dai2(c, z, .006); }));
+      const nha = (c, a, b) => { const t = c.tr, tren = t && k.cho; for (const [x, y, m, d] of thanhCot(c)) { const z0 = k.z0 + (m ? .75 : .01), P = [], sx = Math.sign(x), sy = Math.sign(y); if (a) P.push([c.x + x - sx * .02, c.y + y, z0], [c.x + x - sx * .02, c.y + y, tren ? Z1(c) : ZS(c) - .05]); if (b && tren) { const X = Math.max(t.x - t.hx + .04, Math.min(t.x + t.hx - .04, c.x + x)), Y = Math.max(t.y - t.hy + .04, Math.min(t.y + t.hy - .04, c.y + y)); P.push([c.x + x - sx * .02, c.y + y, k.z1], [X, Y, k.zs - .05], [X, Y, k.zs + (m ? 1.5 : .75)]); } if (P.length) rod(P, d / 1000, a ? C.moi : C.cho); } };
+      lop("thep", null, { st: 1, an: "bt" }, () => moi(c => { nha(c, true, false); const zg = k.z0 + Math.min(1.5, (Z1(c) - k.z0) / 2); for (const z of [...range(k.z0 + .05, zg, .1), ...range(zg + .15, Z1(c) - .03, .15)]) dai1(c.x, c.y, c.hx - .027, c.hy - .027, z, .006); if (c.r[0] > 3) for (const z of range(k.z0 + .12, Z1(c) - .1, .3)) dai2(c, z, .006); }));
       lop("thep", null, { st: 1, den: k.den }, () => moi(c => nha(c, false, true)));
-      const G = [.12, .5, .95, 1.45, 2, 2.6, 3.2, 3.8].filter(z => z < H - .2).map(z => k.z0 + z);
-      lop("vk", "thao", {}, () => moi(c => { hopCot(c, k.z0, k.z1, G); for (const s of canh(gR([c.x - c.hx, c.y - c.hy, c.x + c.hx, c.y + c.hy]))) for (const [z, r] of [[.72 * H, .5 * H], [.37 * H, .34 * H]]) { const a = at(s, s.l / 2, .13, k.z0 + z), q = at(s, s.l / 2, r, k.z0 + .06), m = a.map((v, i) => v + (q[i] - v) * .45); rod([a, m], .05, C.ong); rod([m, q], .062, C.ong); min(() => box(q[0] - .08, q[1] - .08, k.z0, q[0] + .08, q[1] + .08, k.z0 + .015, C.gong)); } }));
+      const G = H => [.12, .5, .95, 1.45, 2, 2.6, 3.2, 3.8].filter(z => z < H - .2).map(z => k.z0 + z);
+      lop("vk", "thao", {}, () => moi(c => { const H = Z1(c) - k.z0; hopCot(c, k.z0, Z1(c), G(H)); for (const s of canh(gR([c.x - c.hx, c.y - c.hy, c.x + c.hx, c.y + c.hy]))) for (const [z, r] of [[.72 * H, .5 * H], [.37 * H, .34 * H]]) { const a = at(s, s.l / 2, .13, k.z0 + z), q = at(s, s.l / 2, r, k.z0 + .06), m = a.map((v, i) => v + (q[i] - v) * .45); rod([a, m], .05, C.ong); rod([m, q], .062, C.ong); min(() => box(q[0] - .08, q[1] - .08, k.z0, q[0] + .08, q[1] + .08, k.z0 + .015, C.gong)); } }));
     }
 
     // ---------------- dầm sàn: chung phần thép ----------------
-    const san = e.geo.filter(g => g.k === "ex" && g.z1 > k.z - .01), dam = e.geo.filter(g => g.k === "ex" && g.z1 <= k.z - .01), zs = k.z - k.s;
+    // khối phụ (gờ biên, sàn hạ, mái xiên) đánh dấu x, mô tả riêng trong k.phu, k.xien
+    const san = e.geo.filter(g => g.k === "ex" && !g.x && g.z1 > k.z - .01), dam = e.geo.filter(g => g.k === "ex" && !g.x && g.z1 <= k.z - .01), zs = k.z - k.s;
+    const phu = k.phu || [], oPhu = (x, y) => phu.filter(p => x > p.r[0] && x < p.r[2] && y > p.r[1] && y < p.r[3]);
+    // các cạnh ngoài của khối phụ: f(cạnh, khối)
+    const bienPhu = f => { for (const p of phu) for (const s of canh(gR(p.r), .15)) { const m = at(s, s.l / 2, .03, 0); if (!oPhu(m[0], m[1]).length && ![...san, ...dam].some(g => trong(m, g.o, g.h))) f(s, p); } };
+    // điểm trên bản xiên q = [thấp, thấp, cao, cao]: u dọc cạnh, v từ thấp lên cao
+    const xien = k.xien || [], diem = (q, u, v, h) => [0, 1, 2].map(i => (q[0][i] * (1 - u) + q[1][i] * u) * (1 - v) + (q[3][i] * (1 - u) + q[2][i] * u) * v + (i === 2 ? h || 0 : 0));
+    const zXien = (x, y) => { for (const q of xien) if (trong([x, y], q)) { const d = [q[1][0] - q[0][0], q[1][1] - q[0][1]], l = Math.hypot(...d), n = p => Math.abs((p[0] - q[0][0]) * d[1] - (p[1] - q[0][1]) * d[0]) / l; return q[0][2] + (q[2][2] - q[0][2]) * n([x, y]) / n(q[2]); } return null; };
     function thepO() {   // lưới dưới từng ô, thép mũ quanh ô
-      const z = zs + .02, zt = k.z - .02; for (const o of k.o) { luoi(gR(noR(o, .1)), z, 10, .15, 10, .2, C.thep); const m = Math.min(.95, (o[2] - o[0]) / 2, (o[3] - o[1]) / 2); if (m > .35) for (const s of canh(gR(o))) for (const t of range(.1, s.l - .1, .15)) rod([at(s, t, .12, zt), at(s, t, -m, zt), at(s, t, -m, z + .02)], .01, C.moi); }
+      // ot: thép dưới từng ô [d, bước theo x, d, bước theo y]; om: thép mũ bốn cạnh dưới, phải, trên, trái [d, bước, đoạn vươn], không có thì bỏ qua
+      const z = zs + .02, zt = k.z - .02; k.o.forEach((o, i) => { const t4 = k.ot && k.ot[i] || [10, .15, 10, .2], M = k.om && k.om[i]; luoi(gR(noR(o, .1)), z, t4[0], t4[1], t4[2], t4[3], C.thep);
+        canh(gR(o)).forEach((s, j) => { const u = M ? M[j] : [10, .15, null], nua = (Math.abs(s.u[0]) > .5 ? o[3] - o[1] : o[2] - o[0]) - .03; if (!u) return; const m = Math.min(u[2] || .95, u[2] ? nua : nua / 2); if (m > .15 && s.l > .25) for (const t of range(.1, s.l - .1, u[1])) rod([at(s, t, .12, zt), at(s, t, -m, zt), at(s, t, -m, z + .02)], u[0] / 1000, C.moi); }); });
+      for (const p of phu) { const r = p.r, day = p.z1 - p.z0 > .1; luoi(gR(noR(r, day ? .1 : 0)), p.z0 + .025, 8, .15, 8, .2, C.thep); }
+      for (const q of xien) { const l = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), w = Math.abs(q[2][2] - q[0][2]) * 1.5; for (const u of range(.01, .99, .15 / l)) rod([diem(q, u, .02, -.11), diem(q, u, .98, -.11)], .01, C.thep); for (const v of range(.05, .95, .2 / w)) rod([diem(q, .01, v, -.1), diem(q, .99, v, -.1)], .006, C.dai); }
     }
     if (k.t === "nen") {  // sàn tầng 1 đổ trên nền đất, đà kiềng xây gạch thế
       lop("lap", null, { xem: 1 }, () => { for (const o of k.o) rect(o, k.zd + .25, C.lap); });
       lop("lot", null, {}, () => { for (const D of k.dam) { const r = noR(D.r, .1); box(r[0], r[1], k.zd - .1, r[2], r[3], k.zd, C.lot); } });
       lop("gach", null, { an: "bt" }, () => { for (const g of dam) for (const s of canh(g, .2)) for (let t = 0; t < s.l; t += 1.5) doc(s, t, Math.min(s.l, t + 1.48), .05, .1, k.zd, s.lo ? zs : zs - .02, C.gach); });
       lop("thep", null, { st: 1, an: "bt" }, () => { for (const D of k.dam) thepDam(D, k.zd, k.z); });
-      lop("van", "thao", {}, () => { for (const g of san) for (const s of canh(g, .4)) thanh(s, zs - .1, k.z, k.zd + .15, true); });
+      lop("van", "thao", {}, () => { for (const g of san) for (const s of canh(g, .4)) { const m = at(s, s.l / 2, .03, 0); if (!oPhu(m[0], m[1]).length) thanh(s, zs - .1, k.z, k.zd + .15, true); } bienPhu((s, p) => thanh(s, p.z0 - .05, p.z1, k.zd + .15, true)); });
       lop("thepsan", null, { st: 1, an: "bt" }, thepO);
     }
     if (k.t === "san") {
-      const day = k.zd - VAN, vs = zs - VAN, Z0 = k.zf + .17, zS = vs - .15, zD = day - .15, tr = (x, y) => san.some(g => trong([x, y], g.o, g.h)) && (!k.trong || k.trong.some(r => x > r[0] + .1 && x < r[2] - .1 && y > r[1] + .1 && y < r[3] - .1)), duoiDam = (x, y) => k.dam.find(D => x > D.r[0] - .08 && x < D.r[2] + .08 && y > D.r[1] - .08 && y < D.r[3] + .08);
-      const tang = []; for (let t = .3; Z0 + t < zD - .25; t += 1) tang.push(t); const cot = new Map(), id = (i, j) => i * 1000 + j; k.gx.forEach((x, i) => k.gy.forEach((y, j) => { if (tr(x, y)) cot.set(id(i, j), duoiDam(x, y)); }));
+      const day = k.zd - VAN, vs = zs - VAN, Z0 = k.zf + .17, zS = vs - .15, zD = day - .15, tr = (x, y) => (san.some(g => trong([x, y], g.o, g.h)) || zXien(x, y) != null || k.dam.some(D => D.z != null && x > D.r[0] && x < D.r[2] && y > D.r[1] && y < D.r[3]) || oPhu(x, y).some(p => p.z1 < k.z - .01)) && (!k.trong || k.trong.some(r => x > r[0] + .1 && x < r[2] - .1 && y > r[1] + .1 && y < r[3] - .1)), duoiDam = (x, y) => k.dam.find(D => x > D.r[0] - .08 && x < D.r[2] + .08 && y > D.r[1] - .08 && y < D.r[3] + .08);
+      const tang = []; for (let t = .3; Z0 + t < zD - .25; t += 1) tang.push(t); const cot = new Map(), id = (i, j) => i * 1000 + j; k.gx.forEach((x, i) => k.gy.forEach((y, j) => { if (tr(x, y)) { const D = duoiDam(x, y), zx = D ? null : zXien(x, y); cot.set(id(i, j), D && D.z != null ? D.z - D.h - VAN - .15 : D ? zD : zx != null ? zx - .3 : zS); } }));
       const kichChan = (x, y, z) => min(() => { box(x - .12, y - .12, k.zf, x + .12, y + .12, k.zf + .03, C.go); box(x - .075, y - .075, k.zf + .03, x + .075, y + .075, k.zf + .038, C.kich); rod([[x, y, k.zf + .03], [x, y, z + .03]], .036, C.kich); });
       const kichU = (x, y, z0, z) => { rod([[x, y, z0 - .03], [x, y, z]], .036, C.kich); min(() => { box(x - .065, y - .065, z - .008, x + .065, y + .065, z, C.kich); for (const s of [-1, 1]) box(x + s * .035 - .004, y - .05, z, x + s * .035 + .004, y + .05, z + .07, C.kich); }); };
       const tai = (x, y, z) => min(() => { for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) box(x + a * .038 - .018, y + b * .038 - .018, z - .03, x + a * .038 + .018, y + b * .038 + .018, z + .03, C.nem); });
-      const dinhCay = D => (D ? zD : zS) - .22;
+      const dinhCay = z => z - .22;
       lop("giao", "thao", {}, () => {
         k.gx.forEach((x, i) => k.gy.forEach((y, j) => { if (!cot.has(id(i, j))) return; const zt = dinhCay(cot.get(id(i, j))); kichChan(x, y, Z0); rod([[x, y, Z0], [x, y, zt]], .049, C.nem); for (const t of tang) tai(x, y, Z0 + t);
           for (const [a, b, u, v] of [[i + 1, j, k.gx[i + 1], y], [i, j + 1, x, k.gy[j + 1]]]) if (cot.has(id(a, b)) && Math.hypot(u - x, v - y) < 1.6) for (const t of tang) rod([[x, y, Z0 + t], [u, v, Z0 + t]], .042, C.giang);
@@ -113,17 +128,20 @@
         }));
       });
       lop("da", "thao", {}, () => {
-        for (const D of k.dam) { const r = D.r, a = D.a, c = (r[1 - a] + r[3 - a]) / 2, w = (r[3 - a] - r[1 - a]) / 2, P = (u, v) => a ? [c + v, u] : [u, c + v];
+        for (const D of k.dam) { const zD = (D.z != null ? D.z - D.h : k.zd) - VAN - .15, r = D.r, a = D.a, c = (r[1 - a] + r[3 - a]) / 2, w = (r[3 - a] - r[1 - a]) / 2, P = (u, v) => a ? [c + v, u] : [u, c + v];
           // chống đà giữa đứng trên giằng, kích U đỡ đà dọc đáy dầm
           for (const u of a ? k.gy : k.gx) if (u > r[a] - .05 && u < r[a + 2] + .05) { const [x, y] = P(u, 0); if (!tr(x, y)) continue; const z0 = tang.length > 1 ? Z0 + tang[tang.length - 2] + .02 : k.zf + .05; rod([[x, y, z0], [x, y, zD - .2]], .049, C.da); min(() => { for (const s of [-1, 1]) { const q = P(u, s * .3); rod([[q[0], q[1], z0], [x, y, z0 + .4]], .03, C.da); } }); kichU(x, y, zD - .2, zD); }
           const q0 = P(r[a], 0), q1 = P(r[a + 2], 0); beam([...q0, zD + .05], [...q1, zD + .05], .05, .1, C.hop); for (const u of range(r[a] + .06, r[a + 2] - .06, .3)) beam([...P(u, -w - .3), zD + .125], [...P(u, w + .3), zD + .125], .05, .05, C.hop); }
-        for (const [n, D] of cot) { const x = k.gx[Math.floor(n / 1000)], y = k.gy[n % 1000]; kichU(x, y, dinhCay(D), D ? zD : zS); }
+        for (const [n, D] of cot) { const x = k.gx[Math.floor(n / 1000)], y = k.gy[n % 1000]; kichU(x, y, dinhCay(D), D); }
         for (const o of k.o) { for (const x of k.gx) if (x > o[0] + .05 && x < o[2] - .05) beam([x, o[1] + .1, zS + .05], [x, o[3] - .1, zS + .05], .05, .1, C.hop); for (const y of range(o[1] + .15, o[3] - .15, .3)) beam([o[0] + .09, y, zS + .125], [o[2] - .09, y, zS + .125], .05, .05, C.hop); }
       });
       lop("van", "thao", {}, () => {
-        for (const D of k.dam) { const r = D.r, a = D.a; for (let u = r[a]; u < r[a + 2]; u += 2.44) { const v = Math.min(r[a + 2], u + 2.44); a ? box(r[0], u, day, r[2], v, k.zd, C.van) : box(u, r[1], day, v, r[3], k.zd, C.van); } }
-        for (const g of dam) for (const s of canh(g, .1)) { const m = at(s, s.l / 2, .15, 0), bien = !tr(m[0], m[1]), top = bien ? k.z : zs; doc(s, 0, s.l, VAN / 2, VAN, day, top, C.van); if (s.l > .6) { doc(s, 0, s.l, VAN + .075, .05, day + .01, day + .06, C.go); for (const t of range(.1, s.l - .1, .5)) { dung(s, t, VAN + .025, .04, day, Math.min(top, vs) - (bien ? 0 : .05), C.go); min(() => beam(at(s, t, .09, day + .25), at(s, t, .33, day + .03), .04, .04, C.go)); } } }
+        for (const D of k.dam) { const r = D.r, a = D.a, zd = D.z != null ? D.z - D.h : k.zd, day = zd - VAN; if (D.z != null) for (const s of canh(gR(r), .5)) doc(s, 0, s.l, VAN / 2, VAN, day, D.z, C.van); for (let u = r[a]; u < r[a + 2]; u += 2.44) { const v = Math.min(r[a + 2], u + 2.44); a ? box(r[0], u, day, r[2], v, zd, C.van) : box(u, r[1], day, v, r[3], zd, C.van); } }
+        for (const g of dam) for (const s of canh(g, .1)) { const m = at(s, s.l / 2, .15, 0), P = oPhu(m[0], m[1]), go = P.filter(p => p.z1 > k.z - .01)[0], ha = P.filter(p => p.z1 < k.z - .01)[0], bien = !tr(m[0], m[1]) || !!ha, top = go ? go.z0 - VAN : bien ? k.z : zs, day = ha ? ha.z1 : k.zd - VAN; doc(s, 0, s.l, VAN / 2, VAN, day, top, C.van); if (s.l > .6 && !ha) { doc(s, 0, s.l, VAN + .075, .05, day + .01, day + .06, C.go); for (const t of range(.1, s.l - .1, .5)) { dung(s, t, VAN + .025, .04, day, Math.min(top, vs) - (bien ? 0 : .05), C.go); min(() => beam(at(s, t, .09, day + .25), at(s, t, .33, day + .03), .04, .04, C.go)); } } }
         for (const g of san) for (const s of canh(g, .3)) { const m = at(s, s.l / 2, -.1, 0); if (!duoiDam(m[0], m[1])) doc(s, 0, s.l, VAN / 2, VAN, vs, k.z, C.van); }
+        // gờ biên, sàn hạ: ván đáy, ván mép, thanh đỡ dưới gờ
+        for (const p of phu) box(p.r[0], p.r[1], p.z0 - VAN, p.r[2], p.r[3], p.z0, C.van); bienPhu((s, p) => { doc(s, 0, s.l, VAN / 2, VAN, p.z0 - VAN, p.z1, C.van); if (p.z1 > k.z - .01) for (const t of range(.15, s.l - .15, .6)) dung(s, t, -.04, .05, day - .05, p.z0 - VAN, C.go); });
+        for (const q of xien) { const n = 4; for (let i = 0; i < n; i++) face([diem(q, i / n, 0, -.142), diem(q, (i + 1) / n, 0, -.142), diem(q, (i + 1) / n, 1, -.142), diem(q, i / n, 1, -.142)], C.van); for (const v of [.15, .5, .85]) beam(diem(q, .02, v, -.2), diem(q, .98, v, -.2), .05, .1, C.hop); }
         for (const o of k.o) { const nx = Math.max(1, Math.round((o[2] - o[0]) / 1.22)), ny = Math.max(1, Math.round((o[3] - o[1]) / 1.22)), w = (o[2] - o[0]) / nx, h = (o[3] - o[1]) / ny; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) box(o[0] + i * w + .002, o[1] + j * h + .002, vs, o[0] + (i + 1) * w - .002, o[1] + (j + 1) * h - .002, zs, C.van); }
       });
       lop("thep", null, { st: 1, an: "bt" }, () => { for (const D of k.dam) thepDam(D, k.zd, k.z - .015); thepO(); });
@@ -144,14 +162,16 @@
       lop("lot", null, { an: "bt" }, () => { for (const g of duoi) lot(g, g.z0); });
       lop("gach", null, { an: "bt" }, () => { for (const g of duoi) for (const s of canh(g, .2)) for (let t = 0; t < s.l; t += 1.5) doc(s, t, Math.min(s.l, t + 1.48), .05, .1, g.z0, zb, C.gach); for (const g of ban) for (const s of canh(g, .2)) doc(s, 0, s.l, .05, .1, zb, z1, C.gach); });
       lop("lot2", null, { an: "bt" }, () => { for (const g of ban) lot(g, zb); });
-      lop("thep", null, { st: 1, an: "bt" }, () => { for (const g of duoi) if (g.h && g.h.length || duoi.length > 1) luoi(g, g.z0 + .05, 16, .15, 16, .15, C.thep); for (const g of ban) { luoi(g, zb + .05, 14, .15, 14, .15, C.thep); luoi(g, z1 - .07, 14, .15, 14, .15, C.moi); } });
+      lop("thep", null, { st: 1, an: "bt" }, () => { for (const g of duoi) if (g.h && g.h.length || duoi.length > 1) luoi(g, g.z0 + .05, 16, .15, 16, .15, C.thep); const [d, s] = k.l || [14, .15]; for (const g of ban) { luoi(g, zb + .05, d, s, d, s, C.thep); luoi(g, z1 - .07, d, s, d, s, C.moi); } });
       lop("lap", null, { xem: 1 }, () => { for (const s of canh(gR(R))) face([[...at(s, -.6, .15, 0).slice(0, 2), k.gl], [...at(s, s.l + .6, .15, 0).slice(0, 2), k.gl], [...at(s, s.l + 1.4, 1.4, 0).slice(0, 2), k.gl], [...at(s, -1.4, 1.4, 0).slice(0, 2), k.gl]], C.lap); });
     }
     // ---------------- vách ----------------
     if (k.t === "vach") {
       const S = e.geo.flatMap(g => canh(g, .05).map(s => [g, s])), N = S.length, moi = f => S.forEach(([g, s], j) => { key = (j + .5) / N; f(g, s); key = null; });
-      lop("thep", null, { st: 1, an: "bt" }, () => moi((g, s) => { for (const t of range(.05, s.l - .05, .15)) rod([at(s, t, -.04, g.z0), at(s, t, -.04, g.z1)], .014, C.thep); for (const z of range(g.z0 + .08, g.z1 - .05, .15)) rod([at(s, .03, -.055, z), at(s, s.l - .03, -.055, z)], .012, C.dai); }));
-      if (k.cho) lop("thep", "bt2", { st: 1, den: k.den }, () => moi((g, s) => { for (const t of range(.05, s.l - .05, .15)) rod([at(s, t, -.04, g.z1), at(s, t, -.04, g.z1 + k.cho)], .014, C.cho); }));
+      // k.l: thép [đứng d, bước, ngang d, bước] của vách bao ngoài và vách ngăn trong. Vách thấp dưới 1,5 m tính như vách ngăn
+      const VL = k.l || [[14, .15, 12, .15], [14, .15, 12, .15]], th = (g, s) => { const m = at(s, s.l / 2, 0, 0); return VL[g.z1 - g.z0 >= 1.5 && Math.min(m[0] - bb[0], m[1] - bb[1], bb[2] - m[0], bb[3] - m[1]) < .45 ? 0 : 1]; };
+      lop("thep", null, { st: 1, an: "bt" }, () => moi((g, s) => { const [d1, s1, d2, s2] = th(g, s); for (const t of range(.05, s.l - .05, s1)) rod([at(s, t, -.04, g.z0), at(s, t, -.04, g.z1)], d1 / 1000, C.thep); for (const z of range(g.z0 + .08, g.z1 - .05, s2)) rod([at(s, .03, -.055, z), at(s, s.l - .03, -.055, z)], d2 / 1000, C.dai); }));
+      if (k.cho) lop("thep", "bt2", { st: 1, den: k.den }, () => moi((g, s) => { const [d1, s1] = th(g, s); for (const t of range(.05, s.l - .05, s1)) rod([at(s, t, -.04, g.z1), at(s, t, -.04, g.z1 + k.cho)], d1 / 1000, C.cho); }));
       lop("vk", "thao", {}, () => moi((g, s) => { for (let t = 0; t < s.l; t += 1.22) doc(s, t, Math.min(s.l, t + 1.216), VAN / 2, VAN, g.z0, g.z1, C.van); if (s.l < .35) return; for (const t of range(.08, s.l - .08, .35)) dung(s, t, VAN + .025, .05, g.z0, g.z1, C.hop); for (const z of range(g.z0 + .25, g.z1 - .25, .6)) { for (const d of [-.035, .035]) doc(s, .02, s.l - .02, VAN + .075, .05, z + d - .025, z + d + .025, C.gong); min(() => { for (const t of range(.3, s.l - .3, .7)) { rod([at(s, t, -.08, z), at(s, t, .2, z)], .016, C.ty); box(...at(s, t, .13, z - .045).map((v, i) => i < 2 ? v - .045 : v), ...at(s, t, .13, z + .045).map((v, i) => i < 2 ? v + .045 : v), C.ty); } }); }
         if (!s.lo && s.l > 1.5) for (const t of range(.6, s.l - .6, 1.5)) rod([at(s, t, .13, g.z0 + (g.z1 - g.z0) * .7), at(s, t, .13 + (g.z1 - g.z0) * .5, g.z0 + .05)], .05, C.ong); }));
     }
@@ -160,7 +180,7 @@
       const G = e.geo.map(g => [Math.min(...g.o.map(p => p[0])), Math.min(...g.o.map(p => p[1])), Math.max(...g.o.map(p => p[0])), Math.max(...g.o.map(p => p[1])), g.z0, g.z1]), N = G.length, moi = f => G.forEach((g, j) => { key = (j + .5) / N; f(g, j); key = null; });
       lop("van", "thao", {}, () => moi((g, j) => { const san = g[2] - g[0] > .9 && g[3] - g[1] > .9; box(g[0], g[1], g[4] - VAN, g[2], g[3], g[4], C.van); for (const s of canh(gR(g))) if (san ? !G.some((q, i) => i !== j && Math.abs(q[4] - g[4]) < .5 && trong(at(s, s.l / 2, .1, 0), gR(q).o)) : s.l > .5) doc(s, 0, s.l, san ? VAN / 2 : -VAN / 2, VAN, san ? g[4] : g[5] - .17, g[5], C.van);
         const x = (g[0] + g[2]) / 2, y = (g[1] + g[3]) / 2, ngang = g[2] - g[0] > g[3] - g[1]; if (!san && j % 3) return; for (const s of [-1, 1]) for (const v of san ? [-1, 1] : [0]) { const px = ngang ? x + s * (g[2] - g[0]) * .35 : x + v * (g[2] - g[0]) * .35, py = ngang ? y + v * (g[3] - g[1]) * .35 : y + s * (g[3] - g[1]) * .35; if (g[4] - k.zf > .3) { rod([[px, py, k.zf], [px, py, g[4] - .12]], .049, C.nem); } } if (g[4] - k.zf > .3) ngang ? beam([g[0], y, g[4] - .07], [g[2], y, g[4] - .07], .05, .1, C.hop) : beam([x, g[1], g[4] - .07], [x, g[3], g[4] - .07], .05, .1, C.hop); }));
-      lop("thep", null, { st: 1, an: "bt" }, () => moi((g, j) => { const n = G[j + 1], san = g[2] - g[0] > .9 && g[3] - g[1] > .9; if (san) { luoi(gR(g), g[4] + .03, 12, .15, 12, .15, C.thep); return; } const x = (g[0] + g[2]) / 2, y = (g[1] + g[3]) / 2, ngang = g[2] - g[0] > g[3] - g[1]; rod(ngang ? [[g[0] + .03, y, g[4] + .045], [g[2] - .03, y, g[4] + .045]] : [[x, g[1] + .03, g[4] + .045], [x, g[3] - .03, g[4] + .045]], .01, C.dai); if (!n || n[4] < g[4]) return; const w = ngang ? g[2] - g[0] : g[3] - g[1]; for (const t of range(-w / 2 + .05, w / 2 - .05, .15)) { const nx = (n[0] + n[2]) / 2, ny = (n[1] + n[3]) / 2; if (Math.hypot(nx - x, ny - y) > .6) return; rod(ngang ? [[x + t, y, g[4] + .03], [x + t, ny, n[4] + .03]] : [[x, y + t, g[4] + .03], [nx, y + t, n[4] + .03]], .012, C.thep); } }));
+      lop("thep", null, { st: 1, an: "bt" }, () => moi((g, j) => { const n = G[j + 1], san = g[2] - g[0] > .9 && g[3] - g[1] > .9; const [d1, s1, d2] = k.th || [12, .15, 10]; if (san) { luoi(gR(g), g[4] + .03, d1, s1, d1, s1, C.thep); return; } const x = (g[0] + g[2]) / 2, y = (g[1] + g[3]) / 2, ngang = g[2] - g[0] > g[3] - g[1]; rod(ngang ? [[g[0] + .03, y, g[4] + .045], [g[2] - .03, y, g[4] + .045]] : [[x, g[1] + .03, g[4] + .045], [x, g[3] - .03, g[4] + .045]], d2 / 1000, C.dai); if (!n || n[4] < g[4]) return; const w = ngang ? g[2] - g[0] : g[3] - g[1]; for (const t of range(-w / 2 + .05, w / 2 - .05, s1)) { const nx = (n[0] + n[2]) / 2, ny = (n[1] + n[3]) / 2; if (Math.hypot(nx - x, ny - y) > .6) return; rod(ngang ? [[x + t, y, g[4] + .03], [x + t, ny, n[4] + .03]] : [[x, y + t, g[4] + .03], [nx, y + t, n[4] + .03]], d1 / 1000, C.thep); } }));
     }
     // ---------------- tường: mạch vữa khi xem từng bước, lớp trát ----------------
     if (k.t === "tuong") {

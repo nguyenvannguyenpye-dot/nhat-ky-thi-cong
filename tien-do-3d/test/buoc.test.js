@@ -12,3 +12,14 @@ test("hình chi tiết: số đo hợp lệ, đủ lớp, thép nằm trong bê 
 });
 test("mô hình không có thông số cấu kiện thì không vẽ chi tiết", () => A.deepEqual(K.make({ geo: [], buoc: [] }), []));
 test("cạnh và đường quét của khối có lỗ", () => { const g = { o: [[0, 0], [4, 0], [4, 4], [0, 4]], h: [[[1, 1], [3, 1], [3, 3], [1, 3]]] }; for (const s of K.canh(g)) { const x = (s.a[0] + s.b[0]) / 2 + s.n[0] * .1, y = (s.a[1] + s.b[1]) / 2 + s.n[1] * .1; A.ok(!K.trong([x, y], g.o, g.h)); } A.deepEqual(K.quet(g, 0, 2), [[0, 1], [3, 4]]); });
+test("sàn có thép riêng từng ô, thép gia cường, gờ biên, mái xiên, dầm hạ cao độ", () => {
+  const box = (x0, y0, x1, y1, z0, z1, x) => ({ k: "ex", o: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1, ...(x ? { x } : {}) }), e = { geo: [box(0, 0, 5, 4, 2.88, 3), box(0, 0, 5, .3, 2.5, 2.88), box(-.2, 0, 0, 4, 2.93, 3, 1)], buoc: ["giao", "da", "van", "thep", "bt", "thao", "thaoch"].map(k => ({ k })),
+    kc: { t: "san", z: 3, s: .12, zd: 2.5, zf: 0, gx: [1, 2], gy: [1, 2], o: [[0, .3, 5, 4]], ot: [[8, .2, 12, .1, 0]], om: [[[12, .1, .8], null, null, null]], phu: [{ r: [-.2, 0, 0, 4], z0: 2.93, z1: 3 }], xien: [[[0, 6, 2.1], [5, 6, 2.1], [5, 5, 3], [0, 5, 3]]],
+      dam: [{ a: 0, r: [0, 0, 5, .3], g: [], t: [2, 16, 2, 16], tc: [[1, 2, 1, 2, 20]] }, { a: 0, r: [0, 6, 5, 6.25], g: [], t: [2, 14, 2, 14], tc: [], z: 2.1, h: .5 }] } };
+  const L = K.make(e), T = L.find(l => l.k === "thep").I, V = L.find(l => l.k === "van"); for (const l of L) for (const i of l.I) A.ok([...(i.p || i.a), ...(i.d || i.b)].every(Number.isFinite));
+  const tc = T.filter(i => Math.abs(i.w - .02) < 1e-9); A.equal(tc.length, 2); A.ok(tc.every(i => i.a[0] === 1 && i.b[0] === 2 && i.a[2] > 2.8));            // 2Þ20 đúng đoạn 1 đến 2 m, lớp trên
+  A.ok(T.some(i => i.w === .008 && i.a[1] === i.b[1] && i.b[0] - i.a[0] > 4)); A.ok(!T.some(i => i.w === .01 && i.a[0] !== i.b[0] && i.a[1] < 4 && i.a[2] > 2.95)); // Þ8 theo x, cạnh không có mũ thì không vẽ
+  A.ok(T.some(i => i.a[1] > 6 && i.a[2] < 2.1 && i.a[2] > 1.6)); A.ok(V.F.length >= 4);                                                                               // dầm hạ theo cao độ riêng, ván mái xiên
+  A.ok(V.I.some(i => i.t === 0 && Math.abs(i.p[0] + .1) < 1e-9 && Math.abs(i.p[2] - (2.93 - .009)) < 1e-9));                                                        // ván đáy gờ biên
+});
+test("cột có cao độ đỉnh riêng", () => { const e = { geo: [{ k: "ex", o: [[0, 0], [.3, 0], [.3, .3], [0, .3]], z0: 0, z1: 2 }], buoc: [{ k: "thep" }, { k: "vk" }, { k: "bt" }], kc: { t: "cot", z0: 0, z1: 3, zs: 3.5, cho: 1, c: [{ x: .15, y: .15, hx: .15, hy: .15, r: [2, 0, 16, 16], z1: 2, zs: 2.5 }] } }; for (const l of K.make(e)) for (const i of l.I) A.ok(Math.max(i.a ? Math.max(i.a[2], i.b[2]) : i.p[2]) <= 2.5); });
