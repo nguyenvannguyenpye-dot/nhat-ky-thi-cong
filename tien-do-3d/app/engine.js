@@ -63,7 +63,24 @@
       if (v == null || v === "" || isNaN(v)) v = /hoàn thành/i.test(nfc(R[c.st])) ? 1 : 0;
       const dur = Math.max(1, e - s + 1); tasks.push({ id: m[0], code: m[0], name: nm, hm: m[1], group: gr, label: nm, start: s, end: Math.max(s, e), dur, w: c.tg < 0 ? 0 : Number(String(R[c.tg] == null ? "" : R[c.tg]).replace(",", ".")) || 0, p: clamp(v), pre: [] });
     }
-    if (!tasks.length) throw new Error("Bảng giám sát không có công tác nào"); return setW(tasks, tasks);
+    tasks.push(...khongMa(rows, c, new Set(tasks.map(t => t.hm)))); if (!tasks.length) throw new Error("Bảng giám sát không có công tác nào"); return setW(tasks, tasks);
+  }
+  // Hạng mục để trống cột Mã WBS (HM13...): dòng thuộc hạng mục có tiêu đề BX-HMxx ngay phía trên. Dòng gạch đầu dòng là việc con: công tác chính không ghi % thì lấy trung bình các việc con.
+  // Mã đặt theo tên công tác để không đổi khi file chèn thêm dòng.
+  function khongMa(rows, c, da) {
+    const out = [], so = v => { const x = typeof v === "string" ? parseFloat(v.replace(",", ".")) / (/%/.test(v) ? 100 : 1) : v; return typeof x === "number" && !isNaN(x) ? (x > 1.0001 ? x / 100 : x) : null; }, xong = R => /hoàn thành/i.test(nfc(R[c.st])), dau = R => /^[-–•+]/.test(nfc(R[c.name]));
+    let hm = null, D = []; const dong = () => { if (hm && !da.has(hm)) nhom(hm, D); hm = null; D = []; };
+    for (let i = 1; i < rows.length; i++) { const R = rows[i] || [], ma = nfc(R[c.code]), nm = nfc(R[c.name]), m = ma.match(/^BX-(HM\d+[A-Z]?)(-\d+)?$/i); if (ma) { dong(); if (m) hm = m[1].toUpperCase(); continue; } if (!nm) continue; if (/^gói thầu/i.test(nm)) { dong(); continue; } if (hm) D.push(R); }
+    dong(); return out;
+    function nhom(hm, D) {
+      const L = [], V = []; let khu = "", gr = "", n = new Map(); for (const R of D) if (dau(R)) { if (V.length) V[V.length - 1].con.push(R); } else V.push({ R, con: [], s: toDay(R[c.bd]), e: toDay(R[c.kt]), nm: nfc(R[c.name]) });
+      V.forEach((v, i) => {
+        const w = V[i + 1], tong = v.s != null && !v.con.length && so(v.R[c.tt]) == null && w && w.s === v.s && w.e != null && (w.e < v.e || (w.e === v.e && v.nm === v.nm.toUpperCase())); if (/^khối |^HM ?\d+[A-Z]?\s*:?$/i.test(v.nm)) { khu = v.nm; gr = ""; return; } if (v.s == null || v.e == null || tong || /^thi công phần /i.test(v.nm)) { if (/^thi công /i.test(v.nm) && !(v.s == null && v.con.length + (so(v.R[c.tt]) == null ? 0 : 1))) gr = v.nm; return; }
+        const P = v.con.map(R => { const p = so(R[c.tt]); return p == null ? (xong(R) ? 1 : 0) : p; }), p = so(v.R[c.tt]), g = [khu, gr].filter(Boolean).join(" · ") || "Công tác chung"; let h = 7; for (const x of (g + "|" + v.nm).toLowerCase()) h = (h * 31 + x.codePointAt(0)) % 17576; const q = k => String.fromCharCode(65 + Math.floor(k / 676), 65 + Math.floor(k / 26) % 26, 65 + k % 26); while (n.has(h)) h = (h + 1) % 17576; n.set(h, 1);
+        const code = hm + "-" + q(h), e = Math.max(v.s, v.e); L.push({ id: code, code, name: v.nm, hm, group: g, label: v.nm, start: v.s, end: e, dur: Math.max(1, e - v.s + 1), w: c.tg < 0 ? 0 : so(v.R[c.tg]) == null ? 0 : parseFloat(String(v.R[c.tg]).replace(",", ".")) || 0, p: clamp(p != null ? p : P.length ? P.reduce((a, b) => a + b, 0) / P.length : xong(v.R) ? 1 : 0), pre: [], tam: 1, trong: p == null && !P.some((x, j) => so(v.con[j][c.tt]) != null) && !xong(v.R) ? 1 : 0 });
+      });
+      out.push(...L);
+    }
   }
   // Tỷ trọng từng công tác theo cột "Tổng thời gian" của bảng giám sát, như báo cáo tuần. Một hạng mục chỉ cần thiếu một mã thì cả hạng mục lấy số ngày theo lịch, không trộn hai cách.
   function setW(tasks, os) {

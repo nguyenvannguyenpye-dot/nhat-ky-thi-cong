@@ -16,6 +16,7 @@
   <symbol id="m-cot" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11" stroke-width="4"/></symbol>
   <symbol id="m-bang" viewBox="0 0 24 24"><path d="M3.500 5h17v14h-17zM3.500 9.500h17M9 9.500V19M12 13h5M12 16h3"/></symbol>
   <symbol id="m-duong" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-4 3 2 5-6"/></symbol>
+  <symbol id="m-hai" viewBox="0 0 24 24"><path d="M3.500 5h17v14h-17zM12 5v14"/></symbol>
   <symbol id="m-khoi" viewBox="0 0 24 24"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></symbol>
 </svg>
 <header id="top">
@@ -33,7 +34,8 @@
   <aside id="left"><div id="flt"></div><div id="list"></div></aside>
   <section id="mid">
     <div id="up">
-      <div id="view" class="map"><div id="world"><img id="pic" alt="" draggable="false"><svg id="ov"></svg></div><div id="chips"></div>
+      <div id="view" class="map"><canvas id="cv3" hidden></canvas><div id="world"><img id="pic" alt="" draggable="false"><svg id="ov"></svg></div><div id="chips"></div><div id="chips2" hidden></div><i id="vach" hidden></i><span class="kt" id="kt1" hidden></span><span class="kt" id="kt2" hidden></span>
+        <div id="kieu" class="seg" role="group" aria-label="Kiểu xem"><button data-v="tt"><svg class="i"><use href="#m-khoi"/></svg>Thực tế</button><button data-v="hai"><svg class="i"><use href="#m-hai"/></svg>Hai khung</button><button data-v="ht"><svg class="i"><use href="#m-toa"/></svg>Hoàn thành</button><button data-v="md"><svg class="i"><use href="#m-lop"/></svg>Bản vẽ</button></div>
         <div id="zoom" class="seg"><button id="zi" aria-label="Phóng to">+</button><button id="zo" aria-label="Thu nhỏ">−</button><button id="zf"><svg class="i"><use href="#m-khung"/></svg>Toàn cảnh</button></div>
         <span class="tag" id="tgL" hidden></span><div id="legend" class="leg"></div></div>
       <aside id="right" hidden></aside>
@@ -48,5 +50,5 @@
   </section>
 </main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
-<script src="three.bundle.js"></script><script src="xlsx.js"></script><script src="engine.js"></script><script src="gantt.js"></script><script src="site.js"></script>
+<script src="three.bundle.js"></script><script src="xlsx.js"></script><script src="engine.js"></script><script src="buoc.js"></script><script src="mat-bang-3d.js"></script><script src="gantt.js"></script><script src="site.js"></script>
 </body></html>

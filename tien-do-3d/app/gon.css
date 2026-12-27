@@ -45,3 +45,5 @@
 /* Trang Hồ sơ: hai thẻ như trang Báo cáo */
 body[data-page=hs].moi #work{background:var(--bg);gap:12px;padding:14px 18px;box-sizing:border-box}body[data-page=hs].moi #left,body[data-page=hs].moi #right{border:1px solid var(--line);border-radius:9px;box-shadow:0 1px 4px #0b203612;overflow:auto}body[data-page=hs].moi #right{padding:16px 22px}body[data-page=hs].moi #x{display:none}
 @media(max-width:1200px){.bcl{grid-template-columns:290px 1fr}.moi .bcl>aside{padding-left:12px;padding-right:12px;margin-left:12px}.ng{grid-template-columns:66px 1fr 16px;padding:0 4px;font-size:12.500px}.xu button{font-size:13px;gap:5px;white-space:nowrap}}
+
+.moi #pm{margin:auto 14px auto auto;padding:2px 9px;border-radius:5px;background:#fdf3dc;color:#6b4700;font-size:12px;font-weight:600;white-space:nowrap}

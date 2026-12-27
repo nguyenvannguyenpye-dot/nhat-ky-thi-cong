@@ -39,3 +39,11 @@ File riêng `MAU*.json` (không nằm trong kho) chứa các mẫu Word có ô d
 - File đọc được từ Drive có một bản trong `userData/ban-luu`, dùng khi Drive mất kết nối. Cứ 3 giây (Drive: khoảng 10 giây) phần mềm xem file có đổi không rồi tự nạp.
 - Tỷ trọng công tác theo cột "Tổng thời gian" của bảng giám sát, % kế hoạch tính từ thứ Hai đến thứ Bảy, giống báo cáo tuần.
 - `app/bao-cao.js`: báo cáo ngày, tuần, tháng, xuất PDF và Excel (ExcelJS) vào `<thư mục hồ sơ>/<mã>/xuat/Bao cao`. Chữ sửa tay lưu ở `userData/bao-cao-<mã>.json`.
+
+## Trình tự và mặt bằng 3D (0.9.1)
+
+- Hình 3D giữ đúng trình tự: giáo đạt 50% mới lắp ván khuôn dầm sàn, ván khuôn đạt 50% mới lắp thép và chỉ trên phần đã có ván khuôn, thép đủ mới đổ bê tông. % trong file không đổi; file ghi ngược thì có cảnh báo "Sai trình tự".
+- Cây chống, giáo không nằm trong bê tông, chân tựa trên sàn thật (`test/buoc.test.js`). Đây là hình minh họa, không thay bản vẽ biện pháp.
+- Bảng giám sát để trống cột Mã WBS thì đọc theo tiêu đề `BX-HMxx` phía trên. Dòng gạch đầu dòng là việc con. Hạng mục có nhiều ô % trống ở công tác đã qua hạn thì ghi "Chưa ghi đủ %" và không cộng vào số chung.
+- Mặt bằng tổng thể 3D: khung Thực tế hiện khối lượng tới đúng phần đã làm, khung Hoàn thành hiện công trình khi xong. Hạng mục chưa có mô hình là khối minh họa dựng từ đường bao; số tầng ghi ở `tang`, `tangs` trong file mặt bằng.
+- Đọc được lối tắt `.lnk` của Google Drive trên Windows.

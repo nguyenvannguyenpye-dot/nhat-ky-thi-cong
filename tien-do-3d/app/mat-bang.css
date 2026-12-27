@@ -38,3 +38,11 @@
 @media(max-width:1360px){.site #left{width:290px}.site #right{width:300px}.site .kpis button{min-width:0;padding:5px 10px;column-gap:8px}.site .kpis{gap:7px;padding-right:12px}.site #top{gap:12px;padding-right:148px;padding-left:14px}.site .kpis .i{width:22px;height:22px}#ngay{width:196px}}
 .cua{position:fixed;right:0;top:0;height:28px;display:flex;color:#fff;z-index:20}.cua i{width:46px;display:grid;place-items:center;font:normal 13px "Segoe UI Symbol","DejaVu Sans",sans-serif}
 .site .leg{flex-direction:row;gap:6px 18px;padding:7px 14px;max-width:calc(100% - 24px)}.b3{font:700 11px/16px inherit;font-style:normal;font-size:11px;background:#e1edfc;color:#0c55b0;border-radius:4px;padding:1px 5px;margin-left:7px}.bt .ga.l{width:var(--lw,690px)!important}
+
+/* khung 3D trên mặt bằng tổng thể */
+#cv3{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#cv3[hidden]{display:none}
+#kieu{position:absolute;left:12px;top:12px;z-index:5}#kieu button{display:inline-flex;align-items:center;gap:6px}
+#vach{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #9db0c4;pointer-events:none;z-index:3}
+.kt{position:absolute;z-index:4;top:58px;transform:translateX(-50%);padding:6px 14px;border-radius:6px;background:#0f2f57;color:#fff;font-weight:600;pointer-events:none;white-space:nowrap}#kt1{left:50%}#vach:not([hidden])~#kt1{left:25%}#kt2{left:75%;background:#1f7a4d}
+#chips2{position:absolute;inset:0;pointer-events:none;overflow:hidden}#chips2 .chip{--c:#1f7a4d}#kieu[hidden],#vach[hidden],.kt[hidden],#chips2[hidden]{display:none}
+.mg{margin:12px 16px 0;padding:8px 11px;border-radius:6px;background:#fdf3dc;color:#6b4700;font-size:13px}.b3d #vach:not([hidden])~#legend{max-width:calc(50% - 26px)}#vach{z-index:1}

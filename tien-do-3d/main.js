@@ -22,9 +22,11 @@ function driveRoots() {
 let roots = null; const drives = () => roots || (roots = driveRoots());
 // Thư mục Google Drive người dùng chọn thêm: gom mọi file Excel trong đó, nhớ 10 giây để không quét liên tục. null = Drive đang mất kết nối.
 let quet = { t: 0, L: null };
+// Lối tắt trong Google Drive hiện trên Windows là file .lnk: tìm tới file hoặc thư mục gốc
+const loiTat = p => { if (process.platform !== "win32" || !/\.lnk$/i.test(p)) return null; try { return shell.readShortcutLink(p).target || null; } catch (e) { return null; } };
 function drv() {
   if (!cfg.driveDir) return []; if (Date.now() - quet.t < 10000) return quet.L; let n = 0; const L = [];
-  const go = (d, rel, cap) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { if (++n > 4000) return; const p = path.join(d, x.name), r = rel ? rel + "/" + x.name : x.name; if (x.isDirectory()) { if (cap < 4 && !x.name.startsWith(".")) try { go(p, r, cap + 1); } catch (e) { /* thư mục con không đọc được */ } } else if (/\.xlsx$/i.test(x.name) && !/^[~.]/.test(x.name)) try { const st = fs.statSync(p); L.push({ f: p, rel: r, name: nfc(x.name), ms: st.mtimeMs, size: st.size }); } catch (e) { /* bỏ qua */ } } };
+  const go = (d, rel, cap) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { if (++n > 4000) return; const p = path.join(d, x.name), r = rel ? rel + "/" + x.name : x.name; if (x.isDirectory()) { if (cap < 4 && !x.name.startsWith(".")) try { go(p, r, cap + 1); } catch (e) { /* thư mục con không đọc được */ } } else if (/\.lnk$/i.test(x.name)) { const t = loiTat(p); if (t && isDir(t)) { if (cap < 4) try { go(t, r, cap + 1); } catch (e) { /* lối tắt hỏng */ } } else if (t && /\.xlsx$/i.test(t)) try { const st = fs.statSync(t); L.push({ f: t, rel: r, name: nfc(path.win32.basename(t)), ms: st.mtimeMs, size: st.size }); } catch (e) { /* lối tắt trỏ tới file không còn */ } } else if (/\.xlsx$/i.test(x.name) && !/^[~.]/.test(x.name)) try { const st = fs.statSync(p); L.push({ f: p, rel: r, name: nfc(x.name), ms: st.mtimeMs, size: st.size }); } catch (e) { /* bỏ qua */ } } };
   try { go(cfg.driveDir, "", 0); quet = { t: Date.now(), L }; } catch (e) { quet = { t: Date.now(), L: null }; } return quet.L;
 }
 const tuoi = f => { try { const st = fs.statSync(f); return st.isFile() ? { f, ms: st.mtimeMs } : null; } catch (e) { return null; } }, moiTruoc = L => L.filter(Boolean).sort((a, b) => b.ms - a.ms);
@@ -82,6 +84,8 @@ ipcMain.handle("model:get", () => {
   const dir = path.join(__dirname, "app", "data"), f = list(dir).filter(n => MODEL.test(n)).map(n => path.join(dir, n))[0], m = f ? readJson(f, null) : null;
   return { model: m, seed: (m && m.seed) || readJson(path.join(dir, "seed.json"), null), list: L, site: !!scan()[SITE] };
 });
+// phần hình của mô hình riêng để đặt lên mặt bằng tổng thể, bỏ thông số cấu kiện cho nhẹ
+ipcMain.handle("site:mau", (_, code) => { if (!models().some(x => x.code === code)) return null; const m = readJson(fileM(code), null); return m && { elements: (m.elements || []).map(e => ({ id: e.id, type: e.type, level: e.level, stages: e.stages, geo: e.geo, buoc: e.buoc })) }; });
 ipcMain.handle("site:get", () => ({ site: scan()[SITE] ? readJson(fileM(SITE), null) : null, models: models().map(x => x.code), rules: Object.fromEntries(models().map(x => [x.code, (readJson(fileM(x.code), {}) || {}).rules])) }));
 ipcMain.handle("nav", (e, code) => { if (code && code !== SITE && code !== MAU) { cfg.open = code; writeJson(user("cai-dat.json"), cfg); show("index.html"); } else show("site.html"); return true; });
 ipcMain.handle("model:pick", async () => {

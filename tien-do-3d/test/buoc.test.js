@@ -42,3 +42,15 @@ test("dầm sàn trên bể: giáo chỉ nằm trong ngăn rỗng, không xuyên
   for (const l of L.filter(l => ["giao", "da", "thao"].includes(l.k))) for (const i of l.I) if (i.t === 2 || (i.t && l.k !== "thao")) { c++; A.ok(n(i.a) >= 0 && n(i.a) === n(i.b), l.k + " " + i.a + " | " + i.b); }
   A.ok(c > 20);
 });
+test("giáo 50% mới ván khuôn, ván khuôn 50% mới thép, thép đủ mới đổ bê tông", () => {
+  const P = { g: 0, v: 0, t: 0, b: 0 }, e = { buoc: [{ k: "giao", c: "g", a: 0, b: 1 }, { k: "van", c: "v", a: 0, b: 1 }, { k: "thep", c: "t", a: 0, b: 1 }, { k: "bt", c: "b", a: 0, b: 1 }] }, s = o => B.make(c => Object.assign({}, P, o)[c], 0, 9).state(e, 5);
+  A.equal(s({ g: .4, v: .8 }).van, 0); let q = s({ g: .6, v: .9 }); A.ok(q.van > 0 && q.van <= .6); q = s({ g: 1, v: .3, t: .8 }); A.equal(q.thep, 0); q = s({ g: 1, v: .6, t: .9 }); A.ok(q.thep > 0 && q.thep <= .6); A.equal(s({ g: 1, v: 1, t: .9, b: .5 }).bt, 0);
+  q = s({ b: 1 }); A.deepEqual([q.giao, q.van, q.thep, q.bt], [1, 1, 1, 1]);   // đã đổ bê tông thì các bước trước coi như xong
+  A.equal(B.make(c => ({ g: 1, v: .3, t: .8, b: 0 })[c], 0, 9).vuot(e, 5).length, 1);
+});
+test("cây chống, ván khuôn không nằm trong bê tông, chân tựa trên sàn thật", () => {
+  const e = JSON.parse(JSON.stringify(san)), nen = [[[-9, -9], [20, -9], [20, 20], [-9, 20]], [], 0]; e.kc.can = [[[[2.6, 2], [3, 2], [3, 2.4], [2.6, 2.4]], 0, 3.6]]; e.kc.mat = [nen];
+  const V = [...e.geo.filter(g => g.k === "ex"), { o: e.kc.can[0][0], z0: 0, z1: 3.6 }], TAM = ["giao", "da", "van", "thao"]; let n = 0;
+  for (const l of K.make(e)) if (TAM.includes(l.k)) for (const i of l.I) { if (i.c === 0x333a40) continue; n++; const P = i.t === 0 ? [i.p] : [.05, .3, .5, .7, .95].map(f => [0, 1, 2].map(j => i.a[j] + (i.b[j] - i.a[j]) * f)); for (const p of P) A.ok(!V.some(g => p[2] > g.z0 + .02 && p[2] < g.z1 - .02 && K.trong(p, g.o, g.h)), l.k + " " + p.map(x => x.toFixed(2))); if (l.k === "giao" && i.t === 2) A.ok(Math.min(i.a[2], i.b[2]) > -.01); }
+  A.ok(n > 50);
+});
