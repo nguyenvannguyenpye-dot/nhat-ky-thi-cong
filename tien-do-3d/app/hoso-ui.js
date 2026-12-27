@@ -18,7 +18,7 @@ window.HoSoUI = function ({ S, model, HM, act, elName, toast, selTask, selHm, re
   const quit = () => { db = demo; demo = null; refresh(); };
   const bar = () => demo ? '<div class="demo">Đang xem ví dụ, không lưu vào hồ sơ thật. <button id="exQ">Thoát ví dụ</button></div>' : "";
   // dòng nhật ký: người dùng đã gắn tay thì theo người dùng, theo nội dung dòng nên dòng giống nhau ở ngày khác cũng tự theo
-  const nkKey = s => E.nfc(s).toLowerCase(), linkNk = () => { for (const x of S.diaries) for (const l of x.lines) l.codes = (l.hm === HM && db.nk[nkKey(l.text)]) || undefined; };
+  const nkKey = s => E.nfc(s).toLowerCase(), linkNk = () => { for (const x of S.diaries) for (const l of x.lines) l.codes = (l.hm === HM ? db.nk[nkKey(l.text)] : S.ganPhu && S.ganPhu(l)) || undefined; };
   function loose() { const m = new Map(); for (const x of S.diaries) for (const l of x.lines) if (l.hm === HM && !l.codes && !E.matchLine(l.text, S.tasks).length) { const k = nkKey(l.text), o = m.get(k) || { text: l.text, n: 0, d: 0 }; o.n++; o.d = Math.max(o.d, x.d); m.set(k, o); } return [...m.values()].sort((a, b) => b.d - a.d); }
   function compute() { A = H.check(db, model, S.tasks, t => t.p, S.now); for (const x of loose()) A.push({ lv: 1, kind: "nk", title: x.text, text: `Nhật ký ghi ${x.n} ngày, gần nhất ${E.vn(x.d)}. Phần mềm chưa biết thuộc công tác nào, bấm để gắn.`, nk: x.text }); }
 

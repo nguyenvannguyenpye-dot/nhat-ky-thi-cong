@@ -3,7 +3,7 @@
   const COL = { done: "#23a05a", doing: "#2f7fd0", risk: "#ec8a1c", late: "#cf3f30", todo: "#9aa7b4" }, LVC = { 3: COL.late, 2: COL.risk, 1: "#8295a9" };
   const KIND = { tre: "Chậm hạn", trinhtu: "Sai trình tự", matbang: "Chồng mặt bằng", nhatky: "Lệch nhật ký", nguyco: "Nguy cơ", kehoach: "Kế hoạch", nhanluc: "Nhân lực" };
   let toastT; const toast = (t, ms) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), ms || 3500); };
-  const S = { tasks: [], hist: [], diaries: [], now: E.today(), d: E.today(), mode: "tt", tab: "A", side: null, page: "td", quiet: false, rt: "td", kind: null, q: "", sel: null, code: null, src: null };
+  const S = { phu: [], nk: {}, tasks: [], hist: [], diaries: [], now: E.today(), d: E.today(), mode: "tt", tab: "A", side: null, page: "td", quiet: false, rt: "td", kind: null, q: "", sel: null, code: null, src: null };
   let model, V, HM, HS, G, TR, by = new Map(), elOf = new Map();
 
   const { model: M, seed, list: MODELS, site: SITE } = await PC.model(); model = M;
@@ -27,29 +27,39 @@
   const cu = model.elements.length > 0 && !model.elements.some(e => e.buoc);
   const baoCu = () => { if (cu) toast(`File mô hình ${model.code} đang dùng là bản cũ, chưa có cốp pha, cốt thép. Tải file ${model.code}.model.json mới rồi vào Nguồn dữ liệu, bấm Thêm hoặc đổi file.`, 12000); };
   async function load(quiet) {
-    let td = null, err = null, tasks = null, date = null, holidays = []; S.now = E.today();
-    try { td = await PC.td(); if (td) { const wb = Xlsx.load(td.data), ws = Xlsx.sheet(wb, /^Tiến độ/i); if (!ws) throw new Error('File không có sheet "Tiến độ"'); tasks = E.parseSchedule(ws.rows()).tasks; date = Math.min(E.toDay(td.date), S.now); const nn = Xlsx.sheet(wb, /^Ngày nghỉ/i); if (nn) holidays = nn.rows().map(r => E.toDay(r[0])).filter(Boolean); if (!tasks.some(t => t.hm === HM)) { tasks = null; td = await PC.os(); if (td) { tasks = E.parseOS(Xlsx.sheet(Xlsx.load(td.data), /^03/).rows()); date = Math.min(E.toDay(td.date), S.now); } if (!tasks || !tasks.some(t => t.hm === HM)) { if (seed) tasks = null; else throw new Error("File không có công tác " + HM); }; } } }
+    const truoc = S.tasks; let quaOs = false, td = null, err = null, tasks = null, date = null, holidays = []; S.now = E.today();
+    try { td = await PC.td(); if (td) { const wb = Xlsx.load(td.data), ws = Xlsx.sheet(wb, /^Tiến độ/i); if (!ws) throw new Error('File không có sheet "Tiến độ"'); tasks = E.parseSchedule(ws.rows()).tasks; date = Math.min(E.toDay(td.date), S.now); const nn = Xlsx.sheet(wb, /^Ngày nghỉ/i); if (nn) holidays = nn.rows().map(r => E.toDay(r[0])).filter(Boolean); if (!tasks.some(t => t.hm === HM)) { tasks = null; td = await PC.os(); if (td) { quaOs = true; tasks = E.parseOS(Xlsx.sheet(Xlsx.load(td.data), /^03/).rows()); date = Math.min(E.toDay(td.date), S.now); } if (!tasks || !tasks.some(t => t.hm === HM)) { if (seed) tasks = null; else throw new Error("File không có công tác " + HM); }; } } }
     catch (e) { if (quiet) throw e; err = "Chưa đọc được file tiến độ: " + e.message; tasks = null; }
     const seedDay = seed ? E.toDay(seed.date) : null;
-    if (seed && (!tasks || (!td.picked && date < seedDay))) { const m = new Map((tasks || []).map(t => [t.code, t])); if (!tasks || seed.tasks.length) { tasks = JSON.parse(JSON.stringify(seed.tasks)); date = seedDay; holidays = (seed.holidays || []).map(E.toDay); S.src = { seed: true, old: m.size ? td.name : null }; } } else S.src = { name: td && td.name };
+    if (seed && (!tasks || (!td.picked && date < seedDay))) { const m = new Map((tasks || []).map(t => [t.code, t])); if (!tasks || seed.tasks.length) { tasks = JSON.parse(JSON.stringify(seed.tasks)); date = seedDay; holidays = (seed.holidays || []).map(E.toDay); S.src = { seed: true, old: m.size ? td.name : null }; } } else S.src = { name: td && td.name, os: quaOs };
     if (!tasks) { $("list").innerHTML = '<p class="empty">' + h(err || "Chưa thấy file tiến độ. Bấm “Nguồn dữ liệu” để chọn.") + "</p>"; return; }
+    // tỷ trọng theo cột "Tổng thời gian" của bảng giám sát, giống báo cáo tuần
+    let os = null; try { const f = await PC.os(); if (f) { os = E.parseOS(Xlsx.sheet(Xlsx.load(f.data), /^03/).rows()); const d = Math.min(E.toDay(f.date), S.now); if (!quaOs && (S.src.seed ? d > date : td && f.ms > td.ms) && E.theoOs(tasks, os)) { date = Math.max(date, d); if (S.src.seed) S.src = { name: f.name }; else S.src.name += ", " + f.name; } } } catch (e) { /* không đọc được thì lấy tỷ trọng kèm mô hình */ } E.setW(tasks, os || (seed && seed.tasks));
     const own = (await PC.get("lich-su")) || [], snap = { d: date, pct: Object.fromEntries(tasks.map(t => [t.code, t.p])) };
     S.hist = mergeHist([...((seed && seed.history) || []).map(x => ({ d: E.toDay(x.date), pct: x.pct })), ...own, snap]);
     if (!S.src.seed) await PC.set("lich-su", mergeHist([...own, snap]));
-    S.tasks = E.addRules(tasks.filter(t => t.hm === HM), model.rules); by = new Map(S.tasks.map(t => [t.code, t])); S.date = date; S.holidays = holidays; S.err = err;
-    await loadNk(); await HS.load(); compute(); if (!quiet) S.d = S.now; paint(); if (err) toast(err, 7000); else if (!quiet) baoCu();
+    S.tasks = E.addRules(tasks.filter(t => t.hm === HM), model.rules); by = new Map(S.tasks.map(t => [t.code, t])); S.date = date; S.holidays = holidays; S.err = err; const nhom = new Map(); if (model.elements.length) for (const t of tasks) if (t.hm !== HM) (nhom.get(t.hm) || nhom.set(t.hm, []).get(t.hm)).push(t); S.phu = S.src.os ? [] : [...nhom].slice(0, 2).map(([hm, L]) => ({ hm, tasks: L }));
+    await loadNk(); await HS.load(); await TR.BC.nap(); compute(); if (!quiet) S.d = S.now; paint(); if (err) toast(err, 7000); else if (!quiet) baoCu(); return truoc.length ? E.doiPct(truoc, S.tasks) : null;
   }
   async function loadNk() {
     const cache = (await PC.get("nhat-ky")) || {}, L = await PC.nkList().catch(() => ({ files: [] })), out = {}, by2 = new Map();
     for (const x of (seed && seed.diaries) || []) by2.set(x.d, x);
-    for (const f of L.files.slice(0, 60)) { const k = f.name + "|" + f.mtime + "|2"; try { out[k] = cache[k] || E.parseDiary(Xlsx.load(await PC.nkRead(f.name))[0].rows()); out[k].file = f.name; if (!out[k].d) out[k].d = E.toDay(f.iso); by2.set(out[k].d, out[k]); } catch (e) { S.nkErr = f.name; } }
-    S.diaries = [...by2.values()].sort((a, b) => b.d - a.d); if (L.files.length) await PC.set("nhat-ky", out);
+    S.nk = { dir: L.dir, mat: L.mat, drive: L.driveMat, coDrive: L.coDrive, la: L.la || [], loi: [] };
+    // thư mục đã chọn đang mất (rút USB, đổi tên): giữ số đã đọc lần trước, không để báo cáo trống
+    const mat = L.mat || L.driveMat; if (mat) for (const x of Object.values(cache)) if (x.d) by2.set(x.d, Object.assign({}, x, { file: null }));
+    for (const f of L.files.slice(0, 400)) { const k = f.name + "|" + f.mtime + "|3"; try { const x = out[k] = cache[k] || E.parseDiary(Xlsx.load(await PC.nkRead(f.name))[0].rows()); x.file = f.name; x.mt = f.mtime; x.d = E.toDay(f.iso); by2.set(x.d, x); } catch (e) { S.nk.loi.push(f.name); } }
+    S.diaries = [...by2.values()].sort((a, b) => b.d - a.d); if (L.files.length) await PC.set("nhat-ky", mat ? Object.assign({}, cache, out) : out);
   }
+  // chỉ đọc lại nhật ký, giữ nguyên ngày và trang đang xem
+  S.napNk = async () => { if (!S.curve) return; const n = S.diaries.length; await loadNk(); compute(); paint(); return S.diaries.length - n; };
+  // kế hoạch ván khuôn dầm sàn bắt đầu khi cột bên dưới chưa đổ xong: không đủ chỗ dựng giáo
+  function chongNgay() { const da = new Set(); for (const e of model.elements) for (const b of e.buoc || []) { const k = b.doi + b.c, c = by.get(b.doi), s = by.get(b.c); if (!b.doi || b.k !== "giao" || da.has(k) || !c || !s) continue; da.add(k); if (s.start > c.end) continue; S.alerts.push({ lv: 1, kind: "kehoach", code: s.code, title: "Kế hoạch chồng ngày: " + s.label, text: `${s.code} bắt đầu ${E.vn(s.start)}, trong khi ${c.code} "${c.label}" đổ xong ${E.vn(c.end)}. Cột đổ sau 24 giờ mới tháo cốp pha rồi mới dựng giáo, nên sớm nhất là ${E.vn(c.end + 1)}.${s.p >= .9995 ? " Công tác này đã làm xong, chỉ cần sửa lại ngày trong file." : ""}`, codes: [c.code], n: 0 }); } }
   function compute() {
     HS.linkNk();
     S.F = E.forecast(S.tasks, S.now); S.fl = E.floats(S.tasks, S.now); S.fin = E.finishOf(S.tasks, S.F); S.planFin = Math.max(...S.tasks.map(t => t.end));
-    const r = E.detect({ tasks: S.tasks, now: S.now, F: S.F, fl: S.fl, diaries: S.diaries, space: model.space, holidays: S.holidays }); S.alerts = r.alerts; S.seen = r.seen; HS.compute();
-    S.pt = window.PhanTich.make({ tasks: S.tasks, now: S.now, hist: S.hist, diaries: S.diaries, db: HS.db }); S.d0 = Math.min(...S.tasks.map(t => t.start)) - 2; S.d1 = Math.max(S.fin, S.planFin) + 4; S.curve = []; S.B = { tt: Buoc.make(fB.tt, S.d0, S.d1), kh: Buoc.make(fB.kh, S.d0, S.d1) };
+    const r = E.detect({ tasks: S.tasks, now: S.now, F: S.F, fl: S.fl, diaries: S.diaries, space: model.space, holidays: S.holidays }); S.alerts = r.alerts; chongNgay(); S.seen = r.seen; HS.compute();
+    S.pt = window.PhanTich.make({ tasks: S.tasks, now: S.now, hist: S.hist, diaries: S.diaries, db: HS.db }); for (const x of S.phu) { x.F = E.forecast(x.tasks, S.now); x.pt = window.PhanTich.make({ tasks: x.tasks, now: S.now, hist: S.hist, diaries: S.diaries, db: null }); }
+    S.d0 = Math.min(...S.tasks.map(t => t.start)) - 2; S.d1 = Math.max(S.fin, S.planFin) + 4; S.curve = []; S.B = { tt: Buoc.make(fB.tt, S.d0, S.d1), kh: Buoc.make(fB.kh, S.d0, S.d1) };
     for (let d = S.d0; d <= S.d1; d++) S.curve.push([d, E.overall(S.tasks, t => E.planAt(t, d)), E.overall(S.tasks, t => act(t, d))]);
   }
   const act = (t, d) => E.actualAt(t, d, S.hist, S.now, S.F);
@@ -57,7 +67,7 @@
   const fB = { tt: (c, d) => by.has(c) ? act(by.get(c), d) : 0, kh: (c, d) => by.has(c) ? E.planAt(by.get(c), d) : 0 }, buocNay = m => { const q = new Map(), d = S.d; return { state: e => { if (!q.has(e.id)) q.set(e.id, S.B[m].state(e, d)); return q.get(e.id); }, f: c => fB[m](c, d) }; };
   function elState(e, d, mode) {
     const L = [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean), core = e.stages.map(c => by.get(c)).filter(Boolean), f = mode === "kh" ? E.planAt : act;
-    let a = 0, b = 0; for (const t of core) { a += t.dur * f(t, d); b += t.dur; } const p = b ? a / b : 0; if (mode === "kh") return { k: p >= .9995 ? "done" : p > 0 ? "doing" : "todo", p };
+    let a = 0, b = 0; for (const t of core) { a += t.w * f(t, d); b += t.w; } const p = b ? a / b : 0; if (mode === "kh") return { k: p >= .9995 ? "done" : p > 0 ? "doing" : "todo", p };
     if (S.hsv) return { k: p > 0 ? HS.color(e, L.map(t => ({ t, p: f(t, d) })), d) : "todo", p }; const ks = L.map(t => E.status(t, f(t, d), d).k), k = ks.includes("late") ? "late" : ks.includes("risk") ? "risk" : ks.every(x => x === "done") ? "done" : ks.includes("doing") || ks.includes("done") ? "doing" : "todo"; return { k, p };
   }
 
@@ -66,8 +76,8 @@
   const p1 = x => (x * 100).toFixed(1).replace(".", ",") + "%";
   function paintTop() {
     const tt = E.overall(S.tasks, t => t.p), kh = E.overall(S.tasks, t => E.planAt(t, S.now)), late = S.fin - S.planFin; $("kTT").textContent = p1(tt); $("kKH").textContent = p1(kh); $("kKX").textContent = E.vn(S.planFin);
-    $("bDB").onclick = selDb; $("kDB").innerHTML = E.vn(S.fin) + (late > 0 ? `<small>chậm ${late} ngày</small>` : ""); $("bDB").classList.toggle("kip", late <= 0); const old = S.now - S.date;
-    $("src").textContent = `Số liệu ngày ${E.vn(S.date)}` + (S.src.seed ? " (kèm sẵn trong phần mềm)" : ` · ${S.src.name}`) + (old > 1 ? ` · đã ${old} ngày chưa cập nhật` : "") + (S.diaries[0] ? ` · nhật ký tới ${E.vn(S.diaries[0].d, false)}` : "");
+    $("bDB").onclick = selDb; $("kDB").innerHTML = E.vn(S.fin) + (late > 0 ? `<small>+${late} ngày</small>` : ""); $("bDB").classList.toggle("kip", late <= 0); const old = S.now - S.date;
+    $("src").textContent = `Số liệu ngày ${E.vn(S.date)}` + (S.src.seed ? " (kèm sẵn trong phần mềm)" : "") + (old > 1 ? ` · đã ${old} ngày chưa cập nhật` : "") + (S.diaries[0] ? ` · nhật ký tới ${E.vn(S.diaries[0].d, false)}` : ""); $("src").title = S.src.name || "";
   }
   function paintDate() {
     const c = S.curve[S.d - S.d0];
@@ -136,7 +146,7 @@
     if (k === "hs") { $("flt").innerHTML = ""; paintLeft(); if (!by.has(S.code)) selHm(); else { S.rt = "hs"; S.quiet = false; paintRight(); } } else { $("flt").innerHTML = ""; paintLeft(); if (S.code) { if (k === "ct" && S.code[0] === "@") clear(); else paintRight(); } paintPage(); }
   }
   function side(k, mo) { S.side = S.side === k && !mo ? null : k; S.tab = S.side || S.tab; $("left").hidden = !S.side; $("flt").innerHTML = ""; paintLeft(); }
-  const DD = [["bLv", "lv"], ["bHT", "mHT"], ["ckL", "ckM"]];
+  const DD = [["bLv", "lv"], ["bHT", "mHT"], ["ckL", "ckM"], ["bCC", "mCC"]]; $("mCC").addEventListener("click", () => tat());
   function tat(giu) { let n = 0; for (const [b, m] of DD) if (m !== giu && !$(m).hidden) { $(m).hidden = true; $(b).setAttribute("aria-expanded", false); n++; } return n; }
   for (const [b, m] of DD) $(b).onclick = () => { tat(m); const o = $(m).hidden; if (o && m === "ckM") dsCk(); $(m).hidden = !o; $(b).setAttribute("aria-expanded", o); };
   document.addEventListener("pointerdown", e => { if (!e.target.closest(".dd,#ck")) tat(); });
@@ -178,15 +188,18 @@
   cv.addEventListener("pointerleave", () => { tip.style.display = "none"; V.hot(null); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("dlg").open) tat() ? 0 : document.body.classList.contains("rong") ? $("cF").click() : S.aim ? aim(false) : S.xi != null ? (xem(null), paintRight()) : clear(); });
 
+  const bao = (n, t) => S.err || toast(n == null ? t : n ? `${t}: ${n} công tác đổi %` : t + ": % trong file giống lần trước, không có công tác nào đổi", 6000);
   $("bSrc").onclick = async () => {
-    const c = await PC.cfg(), D = $("dlg"); D.innerHTML = `<h2>Nguồn dữ liệu</h2>
-      <div class="row"><div>File tiến độ<span>${h(c.tdFile || "Chưa thấy trên máy, đang dùng số liệu kèm sẵn")}</span></div><button data-p="tdFile">Chọn file</button></div>
-      <div class="row"><div>Thư mục nhật ký<span>${h(c.diaryDir || "Chưa thấy trên máy")}</span></div><button data-p="diaryDir">Chọn thư mục</button></div>
+    const nguon = (x, t) => x ? `${h(x.f)}. Lưu lúc ${E.luc(x.ms)}${x.luu ? ", bản lưu trong máy của file Drive" : x.drive ? ", lấy từ Drive" : ""}` : t; const c = await PC.cfg(), D = $("dlg"); D.innerHTML = `<h2>Nguồn dữ liệu</h2>
+      <div class="row"><div>File tiến độ<span>${nguon(c.td, "Chưa thấy trên máy, đang dùng số liệu kèm sẵn")}</span></div><button data-p="tdFile">Chọn file</button></div>
+      <div class="row"><div>Bảng giám sát chung (OS)<span>${nguon(c.os, "Chưa thấy trên máy")}. File nào lưu sau thì lấy % theo file đó</span></div><button data-p="osFile">Chọn file</button></div>
+      <div class="row"><div>Thư mục Google Drive<span>${c.driveDir ? h(c.driveDir) + (c.driveMat ? ". Đang mất kết nối, phần mềm dùng bản đã lưu trong máy" : ". Có file mới hơn thì tự lấy") : "Chưa chọn. Cần cài Google Drive cho máy tính, rồi chọn thư mục chứa file tiến độ, nhật ký"}</span></div><button data-p="driveDir">Chọn thư mục</button></div>
+      <div class="row"><div>Thư mục nhật ký<span>${c.diaryMat ? `Không thấy thư mục đã chọn: ${h(c.diaryMat)}` : h(c.diaryDir || "Chưa thấy trên máy")}${S.diaries[0] ? `. Mới nhất ${E.vn(S.diaries[0].d)}` : ""}</span></div><button data-p="diaryDir">Chọn thư mục</button></div>
       <div class="row"><div>Lịch sử % thực tế<span>${S.hist.map(x => E.vn(x.d, false)).slice(-8).join(", ") || "Chưa có"}. Mỗi lần file tiến độ đổi, phần mềm lưu thêm một mốc.</span></div></div>
       <div class="row"><div>Thư mục lưu hồ sơ<span>${h(c.hsDir)}</span></div><button id="dH">Mở</button><button data-p="hsDir">Đổi</button></div>
       <div class="row"><div>Mẫu biên bản Word<span>${h(HS.forms())}</span></div></div>
       <div class="row"><div>Mô hình 3D<span>${model.version ? "Bản " + h(model.version) + (cu ? " (cũ, chưa có các bước thi công)" : "") + ". " : ""}${h(model.source || "")}</span></div><button id="dM">Thêm hoặc đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button id="dR">Nạp lại</button><button class="pri" id="dC">Đóng</button></div>`;
-    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); await load(); toast("Đã nạp dữ liệu mới"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); await load(); toast("Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dH").onclick = () => PC.hsOpen(HM); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
+    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); bao(await load(), "Đã đọc xong"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); bao(await load(), "Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dH").onclick = () => PC.hsOpen(HM); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
   };
   $("bDT").onclick = () => S.curve && HS.X.phone();
   $("bAI").onclick = async () => {
@@ -209,7 +222,8 @@ ${S.diaries.slice(0, 7).map(x => E.vn(x.d) + " (" + (x.workers[HM] ?? "?") + " c
 Yêu cầu: (1) chỉ ra xung đột hoặc sai trình tự mà danh sách trên còn thiếu, (2) xếp 5 việc cần xử lý trước nhất và lý do, (3) đề xuất cách rút ngắn đường găng, (4) nhận xét các hướng xử lý phần mềm gợi ý, hướng nào nên bỏ, (5) nêu số liệu nào có vẻ sai cần kiểm tra lại. Chỉ dùng số liệu ở trên, chỗ nào suy đoán thì ghi rõ.`;
     await PC.ai(T); toast("Đã chép số liệu. Dán (Ctrl+V) vào khung chat Claude vừa mở.", 6000);
   };
-  PC.onTd(async () => { try { await load(true); toast("File tiến độ vừa đổi, đã cập nhật mô hình"); } catch (e) { toast("Chưa đọc được file tiến độ vừa đổi, vẫn giữ số liệu cũ", 6000); } });
+  PC.onNk(async () => { try { const n = await S.napNk(); if (n != null) toast(n > 0 ? `Vừa nhận ${n} nhật ký mới, đã cập nhật` : "Thư mục nhật ký vừa thay đổi, đã cập nhật"); } catch (e) { toast("Chưa đọc được nhật ký vừa đổi: " + e.message, 6000); } });
+  PC.onTd(async () => { try { bao(await load(true), "Đã nạp file vừa đổi"); } catch (e) { toast("Chưa đọc được file tiến độ vừa đổi, vẫn giữ số liệu cũ", 6000); } });
 
   setPage("td"); setMode("tt"); setLv(null); V.home(); await load(); window.TD3D = { S, V, HS, G, setPage, setDay, selTask, selEl, selHm, load };
 })().catch(e => { const t = document.getElementById("toast"); t.textContent = "Lỗi: " + e.message; t.classList.add("on"); console.error(e); });

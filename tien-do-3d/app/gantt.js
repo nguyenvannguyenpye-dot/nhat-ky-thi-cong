@@ -1,19 +1,19 @@
 // Bảng tiến độ kiểu MS Project: bảng công tác bên trái, thanh thời gian bên phải, cuộn chung hàng.
-window.Gantt = function ({ host, E, COL, onSel, onOpen, onDay }) {
+window.Gantt = function ({ host, E, COL, onSel, onOpen, onDay, onNhom, onMo }) {
   const h = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), RH = 24, Z = [1.5, 2.2, 3.2, 4.6, 7, 11, 17, 26], DAY = 864e5;
   const LT = { FS: "", SS: "SS", FF: "FF", SF: "SF" }, p1 = x => (x * 100).toFixed(1).replace(".", ",") + "%";
   // cột: mã, tên, độ rộng, canh số, chỉ hiện ở trang Công tác
   const COLS = [["n", "STT", 42, 1], ["code", "Mã", 86], ["ten", "Tên công tác", 290], ["dur", "Số ngày", 54, 1], ["bd", "Bắt đầu", 92, 1], ["kt", "Kết thúc", 92, 1], ["kh", "% KH", 58, 1], ["tt", "% thực tế", 62, 1], ["db", "Dự báo xong", 92, 1], ["tr", "Việc trước", 96], ["ts", "Tình trạng", 190, 0, 1], ["dt", "Dự trữ (ngày)", 66, 1, 1]];
   host.innerHTML = '<div class="ga l"><div class="ghd"></div><div class="gbd" tabindex="0" role="listbox" aria-label="Danh sách công tác"></div></div><div class="gs"></div><div class="ga r"><div class="ghd"></div><div class="gbd"></div></div>';
   const [lh, lb] = host.children[0].children, [rh, rb] = host.children[2].children, fold = new Set(); let D = null, R = [], V = [], ppd = 0, fit = true, wide = false, moi = true, sel = null, gang = false, q = "", st = "", no = new Map();
-  const X = d => (d - D.a) * ppd, cols = () => COLS.filter(c => wide || !c[4]);
+  const X = d => (d - D.a) * ppd, cols = () => COLS.filter(c => (wide || !c[4]) && !(D && D.dong && /^(code|dur|tr)$/.test(c[0]))).map(c => D && D.dong && c[0] === "ten" ? ["ten", c[1], 250] : c);
 
   function model() {
     const G = new Map(); R = []; no = new Map(); for (const t of D.tasks) (G.get(t.group) || G.set(t.group, []).get(t.group)).push(t);
     const sum = (id, n, ten, L) => ({ id, n, ten, L, s: Math.min(...L.map(t => t.start)), e: Math.max(...L.map(t => t.end)), ef: Math.max(...L.map(t => D.F.get(t.code).ef)) });
-    if (D.tasks.length) R.push(sum("*", 0, D.name, D.tasks)); for (const [g, L] of G) { R.push(sum("g:" + g, 1, g, L)); for (const t of L) R.push({ id: t.code, n: 2, t, g: "g:" + g, ten: t.name, s: t.start, e: t.end, ef: D.F.get(t.code).ef }); } if (moi) { moi = false; for (const r of R) if (r.n === 1 && r.L.every(t => t.p >= .9995) && R.some(o => o.n === 1 && o.L.some(t => t.p < .9995))) fold.add(r.id); } R.forEach((r, i) => { r.i = i + 1; no.set(r.id, i + 1); });
+    if (D.tasks.length) R.push(sum("*", 0, D.name, D.tasks)); for (const [g, L] of G) { R.push(sum("g:" + g, 1, g, L)); for (const t of L) R.push({ id: t.code, n: 2, t, g: "g:" + g, ten: t.name, s: t.start, e: t.end, ef: D.F.get(t.code).ef }); } if (moi && D.dong) { moi = false; for (const r of R) if (r.n === 1) fold.add(r.id); } if (moi) { moi = false; for (const r of R) if (r.n === 1 && r.L.every(t => t.p >= .9995) && R.some(o => o.n === 1 && o.L.some(t => t.p < .9995))) fold.add(r.id); } R.forEach((r, i) => { r.i = i + 1; no.set(r.id, i + 1); });
   }
-  const val = (r, d) => r.t ? [E.planAt(r.t, d), D.act(r.t, d)] : [E.overall(r.L, t => E.planAt(t, d)), E.overall(r.L, t => D.act(t, d))];
+  const val = (r, d) => r.id === "*" && D.tong && D.tong(d) ? D.tong(d) : r.t ? [E.planAt(r.t, d), D.act(r.t, d)] : [E.overall(r.L, t => E.planAt(t, d)), E.overall(r.L, t => D.act(t, d))];
   function visible() {
     const k = E.nfc(q).toLowerCase(), hit = r => (!k || (r.t.code + " " + r.t.label + " " + r.t.group).toLowerCase().includes(k)) && (!st || E.status(r.t, D.act(r.t, D.day), D.day).k === st);
     if (!k && !st) return R.filter(r => r.n === 0 || !fold.has("*") && (r.n === 1 || !fold.has(r.g))); const ok = new Set(R.filter(r => r.t && hit(r)).flatMap(r => [r.id, r.g])); return R.filter(r => ok.has(r.id));
@@ -41,7 +41,7 @@ window.Gantt = function ({ host, E, COL, onSel, onOpen, onDay }) {
     const W = Math.ceil((D.b - D.a + 1) * ppd) + 70, H = Math.max(V.length * RH, 1), at = d => new Date(d * DAY); let hd = "", bg = "";
     for (let d = D.a; d <= D.b; d++) {
       const t = at(d), x = X(d), w = t.getUTCDay();
-      if (t.getUTCDate() === 1 || d === D.a) { const nx = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1) / DAY, mw = (Math.min(nx, D.b + 1) - d) * ppd; hd += `<line x1="${x}" x2="${x}" y1="0" y2="44" stroke="#b6c4d3"/>` + (mw > 40 ? `<text x="${x + mw / 2}" y="15" text-anchor="middle" font-weight="600">T${t.getUTCMonth() + 1}/${String(t.getUTCFullYear()).slice(2)}</text>` : ""); bg += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#d3dde7"/>`; }
+      if (t.getUTCDate() === 1 || d === D.a) { const nx = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1) / DAY, mw = (Math.min(nx, D.b + 1) - d) * ppd; hd += `<line x1="${x}" x2="${x}" y1="0" y2="44" stroke="#b6c4d3"/>` + (mw > 18 ? `<text x="${x + mw / 2}" y="15" text-anchor="middle" font-weight="600">T${t.getUTCMonth() + 1}${mw > 40 ? "/" + String(t.getUTCFullYear()).slice(2) : ""}</text>` : "") + (mw <= 40 && (d === D.a || t.getUTCMonth() === 0) ? `<text x="${x + 4}" y="37">${t.getUTCFullYear()}</text>` : ""); bg += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#d3dde7"/>`; }
       if (ppd >= 15) { hd += `<text x="${x + ppd / 2}" y="37" text-anchor="middle"${w === 0 ? ' style="fill:#c0301f"' : ""}>${t.getUTCDate()}</text>`; if (w === 0 || D.hol.has(d)) bg += `<rect x="${x}" y="0" width="${ppd}" height="${H}" fill="#eef2f6"/>`; }
       else if (w === 1 && ppd >= 3) { hd += `<line x1="${x}" x2="${x}" y1="22" y2="44" stroke="#c9d5e1"/><text x="${x + 3}" y="37">${t.getUTCDate()}</text>`; if (ppd >= 6) bg += `<rect x="${X(d - 1)}" y="0" width="${ppd}" height="${H}" fill="#eef2f6"/>`; }
     }
@@ -58,7 +58,7 @@ window.Gantt = function ({ host, E, COL, onSel, onOpen, onDay }) {
     const g = rb.querySelectorAll("g[data-id]"); V.forEach((r, i) => { r.pt = g[i].querySelector(".pt"); r.pl = g[i].querySelector(".pl"); }); hr();
   }
   const hr = () => { const e = rb.querySelector(".hr"), i = V.findIndex(r => r.id === sel); if (!e) return; e.hidden = i < 0; e.style.top = i * RH + "px"; e.style.width = rb.scrollWidth + "px"; };
-  function draw() { if (!D || !host.clientWidth) return; const w = rb.clientWidth - 72; if (fit && w > 50) ppd = Math.max(1.5, w / (D.b - D.a + 1)); const s = [lb.scrollLeft, rb.scrollLeft, rb.scrollTop]; V = visible(); left(); right(); day(D.day); lb.scrollLeft = s[0]; rb.scrollLeft = s[1]; rb.scrollTop = lb.scrollTop = s[2]; rh.scrollLeft = rb.scrollLeft; lh.scrollLeft = lb.scrollLeft; }
+  function draw() { if (!D || !host.clientWidth) return; const w = rb.clientWidth - 72; if (fit && w > 50) ppd = Math.max(D.dong ? .6 : 1.5, w / (D.b - D.a + 1)); const s = [lb.scrollLeft, rb.scrollLeft, rb.scrollTop]; V = visible(); left(); right(); day(D.day); lb.scrollLeft = s[0]; rb.scrollLeft = s[1]; rb.scrollTop = lb.scrollTop = s[2]; rh.scrollLeft = rb.scrollLeft; lh.scrollLeft = lb.scrollLeft; }
   // đổi ngày đang xem: chỉ sửa số và độ dài thanh, không dựng lại bảng
   function day(d, theo) {
     if (!D) return; D.day = d; if (st && theo) { const n = visible(); if (n.length !== V.length || n.some((r, i) => r !== V[i])) return draw(); } if (!V.length || !V[0].v) return; for (const r of V) { const [a, b] = val(r, d); r.v.kh.textContent = r.n ? E.pct(a) : p1(a); r.v.tt.textContent = r.n ? E.pct(b) : p1(b); r.pt.setAttribute("width", Math.max(0, (r.e - r.s + 1) * ppd * b)); r.pl.textContent = r.n ? E.pct(b) : p1(b); if (r.t) { const s = E.status(r.t, b, d); r.v.tt.className = "so st-" + s.k; if (r.v.ts) { r.v.ts.textContent = s.text; r.v.ts.className = "st-" + s.k; } } }
@@ -74,8 +74,8 @@ window.Gantt = function ({ host, E, COL, onSel, onOpen, onDay }) {
   rb.onscroll = () => { lb.scrollTop = rb.scrollTop; rh.scrollLeft = rb.scrollLeft; }; lb.onscroll = () => { rb.scrollTop = lb.scrollTop; lh.scrollLeft = lb.scrollLeft; };
   lb.addEventListener("wheel", e => { if (!e.shiftKey && e.deltaY) { rb.scrollTop += e.deltaY; e.preventDefault(); } }, { passive: false }); rb.addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); } }, { passive: false });
   const idOf = e => { const x = e.target.closest("[data-id]"); return x && x.dataset.id; }, flip = id => { fold.has(id) ? fold.delete(id) : fold.add(id); draw(); };
-  const click = e => { const f = e.target.closest("[data-f]"); if (f) return flip(f.dataset.f); const id = idOf(e), r = R.find(q => q.id === id); if (r && r.t) onSel(r.id); };
-  const dbl = e => { const id = idOf(e), r = R.find(q => q.id === id); if (!r || e.target.closest("[data-f]")) return; r.t ? onOpen(r.id) : flip(id); }; lb.onclick = rb.onclick = click; lb.ondblclick = rb.ondblclick = dbl;
+  const click = e => { const f = e.target.closest("[data-f]"); if (f) return flip(f.dataset.f); const id = idOf(e), r = R.find(q => q.id === id); if (r && r.t) onSel(r.id); else if (r && r.n === 1 && onNhom) onNhom(r.ten); };
+  const dbl = e => { const id = idOf(e), r = R.find(q => q.id === id); if (!r || e.target.closest("[data-f]")) return; r.t ? onOpen(r.id) : r.n === 1 && onMo ? onMo(r.ten) : flip(id); }; lb.onclick = rb.onclick = click; lb.ondblclick = rb.ondblclick = dbl;
   lb.onkeydown = e => { const T = V.filter(r => r.t), i = T.findIndex(r => r.id === sel), n = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[e.key]; if (n) { e.preventDefault(); const r = T[Math.max(0, Math.min(T.length - 1, i + n))]; if (r) { onSel(r.id); select(r.id, true); } } else if (e.key === "Enter" && i >= 0) onOpen(sel); };
   const keo = (el, f) => { el.onpointerdown = e => { const g = f(e); if (!g) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.onpointermove = g; el.onpointerup = el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; if (fit) draw(); }; }; };
   keo(rh, e => { if (!D) return; const g = v => onDay(Math.floor((v.clientX - rh.getBoundingClientRect().left + rh.scrollLeft) / ppd) + D.a); g(e); return g; });

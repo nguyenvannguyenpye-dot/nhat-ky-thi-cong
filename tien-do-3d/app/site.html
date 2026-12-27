@@ -1,25 +1,52 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>Tiến độ 3D</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
-<link rel="stylesheet" href="app.css"></head><body class="site">
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="giao-dien.css"><link rel="stylesheet" href="mat-bang.css"></head><body class="site" data-page="td">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="m-toa" viewBox="0 0 32 32"><path d="M3 28h26M6 28V15l7-3v16M13 28V6l8-3v25M21 11l6 3v14M9 18v0M9 22v0M16.500 9.500h1M16.500 14h1M16.500 18.500h1M16.500 23h1M24 18v0M24 22v0"/></symbol>
+  <symbol id="m-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.300 2.800 2.800L16 9.500"/></symbol>
+  <symbol id="m-lich" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 9.500h17M8 3v4M16 3v4M8 13.500h.1M12 13.500h.1M16 13.500h.1M8 17h.1M12 17h.1"/></symbol>
+  <symbol id="m-cb" viewBox="0 0 24 24"><path d="M12 4 2.500 20h19zM12 10v5M12 17.300v.2"/></symbol>
+  <symbol id="m-dh" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.300l3.500 2"/></symbol>
+  <symbol id="m-dl" viewBox="0 0 24 24"><ellipse cx="12" cy="5.500" rx="8" ry="3"/><path d="M4 5.500v6.500c0 1.700 3.600 3 8 3s8-1.300 8-3V5.500M4 12v6.500c0 1.700 3.600 3 8 3s8-1.300 8-3V12"/></symbol>
+  <symbol id="m-tim" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
+  <symbol id="m-lop" viewBox="0 0 24 24"><path d="m12 3 9 4.800-9 4.800-9-4.800zM3 12.300l9 4.800 9-4.800M3 16.700l9 4.800 9-4.800"/></symbol>
+  <symbol id="m-xuong" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="m-khung" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6"/></symbol>
+  <symbol id="m-cot" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11" stroke-width="4"/></symbol>
+  <symbol id="m-bang" viewBox="0 0 24 24"><path d="M3.500 5h17v14h-17zM3.500 9.500h17M9 9.500V19M12 13h5M12 16h3"/></symbol>
+  <symbol id="m-duong" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-4 3 2 5-6"/></symbol>
+  <symbol id="m-khoi" viewBox="0 0 24 24"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></symbol>
+</svg>
 <header id="top">
+  <svg class="lg"><use href="#m-toa"/></svg>
   <div class="brand"><b id="prj">Mặt bằng tổng thể</b><span id="src"></span></div>
   <div class="kpis">
-    <div><span>Có tiến độ</span><b id="kN">–</b></div><div><span>Đúng kế hoạch</span><b id="kOk">–</b></div>
-    <div><span>Nguy cơ</span><b id="kRi">–</b></div><div><span>Chậm</span><b id="kLa">–</b></div>
+    <button class="k0" data-k=""><svg class="i"><use href="#m-ok"/></svg><span>Có tiến độ</span><b id="kN">–</b></button>
+    <button class="k1" data-k="ok"><svg class="i"><use href="#m-lich"/></svg><span>Đúng kế hoạch</span><b id="kOk">–</b></button>
+    <button class="k2" data-k="risk"><svg class="i"><use href="#m-cb"/></svg><span>Nguy cơ</span><b id="kRi">–</b></button>
+    <button class="k3" data-k="late"><svg class="i"><use href="#m-dh"/></svg><span>Chậm</span><b id="kLa">–</b></button>
   </div>
-  <div class="acts"><button id="bSrc">Nguồn dữ liệu</button></div>
+  <div class="acts"><button id="bSrc"><svg class="i"><use href="#m-dl"/></svg>Nguồn dữ liệu</button></div>
 </header>
 <main>
   <aside id="left"><div id="flt"></div><div id="list"></div></aside>
   <section id="mid">
-    <div id="view" class="map"><div id="world"><img id="pic" alt="" draggable="false"><svg id="ov"></svg></div><div id="chips"></div>
-      <div id="zoom" class="seg"><button id="zi" aria-label="Phóng to">+</button><button id="zo" aria-label="Thu nhỏ">−</button><button id="zf">Toàn cảnh</button></div>
-      <span class="tag" id="tgL"></span><div id="legend" class="leg"></div></div>
-    <div id="time"><button id="play" aria-label="Chạy theo thời gian">▶</button><div id="dl"><b id="dD"></b><span id="dS"></span></div><div id="cur"></div><button id="now">Hôm nay</button></div>
+    <div id="up">
+      <div id="view" class="map"><div id="world"><img id="pic" alt="" draggable="false"><svg id="ov"></svg></div><div id="chips"></div>
+        <div id="zoom" class="seg"><button id="zi" aria-label="Phóng to">+</button><button id="zo" aria-label="Thu nhỏ">−</button><button id="zf"><svg class="i"><use href="#m-khung"/></svg>Toàn cảnh</button></div>
+        <span class="tag" id="tgL" hidden></span><div id="legend" class="leg"></div></div>
+      <aside id="right" hidden></aside>
+    </div>
+    <section id="bot">
+      <div id="bh"><svg class="i"><use href="#m-cot"/></svg><b id="bT">Tiến độ tổng thể</b>
+        <div class="seg" id="bM"><button data-b="bd" aria-pressed="true"><svg class="i"><use href="#m-duong"/></svg>Biểu đồ</button><button data-b="bt" aria-pressed="false"><svg class="i"><use href="#m-bang"/></svg>Bảng tiến độ</button></div>
+        <div id="bL"></div></div>
+      <div id="bb"><div id="ngay"><button id="play" aria-label="Chạy theo thời gian"><svg viewBox="0 0 24 24"><path d="M8.500 6v12l10-6z"/></svg></button><div id="dl"><b id="dD"></b><span id="dS"></span></div><button id="now">Hôm nay</button><div id="so"></div></div>
+      <div id="cur"></div><div id="gantt" hidden></div></div>
+    </section>
   </section>
-  <aside id="right" hidden></aside>
 </main>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
-<script src="three.bundle.js"></script><script src="xlsx.js"></script><script src="engine.js"></script><script src="curve.js"></script><script src="site.js"></script>
+<script src="three.bundle.js"></script><script src="xlsx.js"></script><script src="engine.js"></script><script src="gantt.js"></script><script src="site.js"></script>
 </body></html>

@@ -32,3 +32,10 @@ File riêng `MAU*.json` (không nằm trong kho) chứa các mẫu Word có ô d
 - Khối lượng thiết kế và thực hiện nhập theo công tác (`vol` trong `ho-so.json`); nghiệm thu, thanh toán, phát sinh lấy từ hồ sơ đã ký (`kl`). Phần trăm chính thức vẫn theo file tiến độ, lệch từ 5% thì cảnh báo.
 - `loi-doc.js` đọc file sao lưu Defect list và file chuyển của Chụp lỗi nhanh; `app/loi.js` tìm cấu kiện theo tên tầng, trục.
 - `app/phan-tich.js` nêu nguyên nhân chậm và gợi ý bằng quy tắc cố định. Người dùng bấm Chốt mới thành quyết định.
+
+## Nguồn số liệu và báo cáo (0.9.0)
+
+- File tiến độ, bảng giám sát chung và nhật ký được tìm trên máy và trong thư mục Google Drive đã chọn (Drive cho máy tính). File lưu sau cùng được dùng; % của các mã trùng nhau lấy theo file lưu sau.
+- File đọc được từ Drive có một bản trong `userData/ban-luu`, dùng khi Drive mất kết nối. Cứ 3 giây (Drive: khoảng 10 giây) phần mềm xem file có đổi không rồi tự nạp.
+- Tỷ trọng công tác theo cột "Tổng thời gian" của bảng giám sát, % kế hoạch tính từ thứ Hai đến thứ Bảy, giống báo cáo tuần.
+- `app/bao-cao.js`: báo cáo ngày, tuần, tháng, xuất PDF và Excel (ExcelJS) vào `<thư mục hồ sơ>/<mã>/xuat/Bao cao`. Chữ sửa tay lưu ở `userData/bao-cao-<mã>.json`.

@@ -3,9 +3,9 @@ const { app, BrowserWindow, ipcMain, shell, dialog, clipboard } = require("elect
 const path = require("path"), fs = require("fs");
 
 const D_TD = "D:\\THE ANAM\\9. BÁO CÁO TUẦN\\Tiến độ thi công.xlsx", D_NK = "D:\\THE ANAM\\8. NHẬT KÝ THI CÔNG";
-const DIARY = /^Nhat-ky-thi-cong_(\d{2})-(\d{2})-(\d{4}).*\.xlsx$/i, TD = /^Tiến độ thi công.*\.xlsx$/i;
+const DIARY = /(?<!\d)(\d{1,2})[-._ ](\d{1,2})[-._ ](\d{4})(?!\d)/, TD = /^Tiến độ thi công.*\.xlsx$/i;
 const user = f => path.join(app.getPath("userData"), f);
-let cfg = { tdFile: "", diaryDir: "", osFile: "", hsDir: "", open: "" }, win = null;
+let cfg = { tdFile: "", diaryDir: "", osFile: "", driveDir: "", hsDir: "", open: "" }, win = null;
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "")); } catch (e) { return d; } };
 function writeJson(f, v) { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = f + ".tmp"; fs.writeFileSync(t, JSON.stringify(v)); fs.renameSync(t, f); }
 const isFile = f => { try { return !!f && fs.statSync(f).isFile(); } catch (e) { return false; } };
@@ -20,14 +20,35 @@ function driveRoots() {
   return out;
 }
 let roots = null; const drives = () => roots || (roots = driveRoots());
-function findTd() {
-  if (isFile(cfg.tdFile)) return cfg.tdFile;
-  const c = isFile(D_TD) ? [D_TD] : [];
-  for (const r of drives()) { const d = child(r, "TIẾN ĐỘ"); if (d) for (const n of list(d)) if (TD.test(nfc(n))) c.push(path.join(d, n)); }
-  const t = c.map(f => { try { return [fs.statSync(f).mtimeMs, f]; } catch (e) { return null; } }).filter(Boolean).sort((a, b) => b[0] - a[0]); return t.length ? t[0][1] : null;
+// Thư mục Google Drive người dùng chọn thêm: gom mọi file Excel trong đó, nhớ 10 giây để không quét liên tục. null = Drive đang mất kết nối.
+let quet = { t: 0, L: null };
+function drv() {
+  if (!cfg.driveDir) return []; if (Date.now() - quet.t < 10000) return quet.L; let n = 0; const L = [];
+  const go = (d, rel, cap) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { if (++n > 4000) return; const p = path.join(d, x.name), r = rel ? rel + "/" + x.name : x.name; if (x.isDirectory()) { if (cap < 4 && !x.name.startsWith(".")) try { go(p, r, cap + 1); } catch (e) { /* thư mục con không đọc được */ } } else if (/\.xlsx$/i.test(x.name) && !/^[~.]/.test(x.name)) try { const st = fs.statSync(p); L.push({ f: p, rel: r, name: nfc(x.name), ms: st.mtimeMs, size: st.size }); } catch (e) { /* bỏ qua */ } } };
+  try { go(cfg.driveDir, "", 0); quet = { t: Date.now(), L }; } catch (e) { quet = { t: Date.now(), L: null }; } return quet.L;
+}
+const tuoi = f => { try { const st = fs.statSync(f); return st.isFile() ? { f, ms: st.mtimeMs } : null; } catch (e) { return null; } }, moiTruoc = L => L.filter(Boolean).sort((a, b) => b.ms - a.ms);
+// file tiến độ (td) và bảng giám sát chung (os): các file tìm thấy trên máy và trên Drive, mới nhất đứng đầu
+function dsFile(k) {
+  const may = [], chon = cfg[k + "File"], key = k === "os" ? ((scan()[SITE] || {}).osName || "") && nfc(scan()[SITE].osName).toLowerCase() : "", dung = n => k === "td" ? TD.test(n) : !!key && /\.xlsx$/i.test(n) && n.toLowerCase().startsWith(key);
+  if (isFile(chon)) may.push(chon); else if (k === "td") { may.push(D_TD); for (const r of drives()) { const d = child(r, "TIẾN ĐỘ"); if (d) for (const n of list(d)) if (dung(nfc(n))) may.push(path.join(d, n)); } }
+  else for (const d of [app.getPath("downloads"), app.getPath("desktop"), path.dirname(D_TD), ...drives()]) for (const n of list(d)) if (dung(nfc(n))) may.push(path.join(d, n));
+  return moiTruoc([...may.map(tuoi), ...(drv() || []).filter(x => dung(x.name)).map(x => ({ f: x.f, ms: x.ms, drive: true }))]);
+}
+// Mỗi lần đọc được file trên Drive thì giữ một bản trong máy; Drive mất kết nối thì dùng bản đó nếu nó mới hơn file trên máy.
+const luuF = k => user(path.join("ban-luu", k + ".xlsx")), luuM = k => user(path.join("ban-luu", k + ".json"));
+function docFile(k) {
+  const c = dsFile(k), m = readJson(luuM(k), null), cu = m && cfg.driveDir && m.dir === cfg.driveDir && isFile(luuF(k)) ? { f: m.path, ms: m.ms, drive: true, luu: true } : null;
+  if (cu && drv() === null) { c.push(cu); c.sort((a, b) => b.ms - a.ms); }
+  for (const x of c) {
+    let data; try { data = buf(x.luu ? luuF(k) : x.f); } catch (e) { if (!x.drive || x.luu || !cu || cu.f !== x.f) continue; x.luu = true; x.ms = cu.ms; try { data = buf(luuF(k)); } catch (e2) { continue; } } // file chỉ nằm trên mây, đang không có mạng
+    if (x.drive && !x.luu && (!m || m.path !== x.f || m.ms !== x.ms)) try { fs.mkdirSync(user("ban-luu"), { recursive: true }); fs.writeFileSync(luuF(k), Buffer.from(data)); writeJson(luuM(k), { path: x.f, ms: x.ms, dir: cfg.driveDir }); } catch (e) { /* không giữ được bản lưu thì vẫn chạy */ }
+    return { path: x.f, name: path.basename(x.f), date: localIso(x.ms), ms: x.ms, drive: !!x.drive, luu: !!x.luu, picked: x.f === cfg[k + "File"], data };
+  }
+  return null;
 }
 function findNk() {
-  if (isDir(cfg.diaryDir)) return cfg.diaryDir; if (isDir(D_NK)) return D_NK;
+  if (cfg.diaryDir) return isDir(cfg.diaryDir) ? cfg.diaryDir : null; if (isDir(D_NK)) return D_NK; // thư mục đã chọn mà mất thì phải báo, không lặng lẽ đọc thư mục khác
   for (const r of drives()) { const d = child(r, "NHẬT KÝ THI CÔNG"); if (d && isDir(d)) return d; } return null;
 }
 const buf = f => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
@@ -61,42 +82,49 @@ ipcMain.handle("model:get", () => {
   const dir = path.join(__dirname, "app", "data"), f = list(dir).filter(n => MODEL.test(n)).map(n => path.join(dir, n))[0], m = f ? readJson(f, null) : null;
   return { model: m, seed: (m && m.seed) || readJson(path.join(dir, "seed.json"), null), list: L, site: !!scan()[SITE] };
 });
-ipcMain.handle("site:get", () => ({ site: scan()[SITE] ? readJson(fileM(SITE), null) : null, models: models().map(x => x.code) }));
+ipcMain.handle("site:get", () => ({ site: scan()[SITE] ? readJson(fileM(SITE), null) : null, models: models().map(x => x.code), rules: Object.fromEntries(models().map(x => [x.code, (readJson(fileM(x.code), {}) || {}).rules])) }));
 ipcMain.handle("nav", (e, code) => { if (code && code !== SITE && code !== MAU) { cfg.open = code; writeJson(user("cai-dat.json"), cfg); show("index.html"); } else show("site.html"); return true; });
 ipcMain.handle("model:pick", async () => {
   const r = await dialog.showOpenDialog(win, { properties: ["openFile"], defaultPath: app.getPath("downloads"), filters: [{ name: "Mô hình 3D hoặc mặt bằng", extensions: ["json"] }] }); if (r.canceled || !r.filePaths[0]) return null;
   const m = readJson(r.filePaths[0], null); if (!okAny(m)) return { err: `File "${path.basename(r.filePaths[0])}" không phải mô hình 3D của phần mềm` }; scan(); keep(m); return { ok: true, code: m.code };
 });
-// Bảng giám sát chung nhiều hạng mục: file người dùng chọn, hoặc file có tên ghi trong mặt bằng, bản mới nhất
-function findOs() {
-  if (isFile(cfg.osFile)) return cfg.osFile; const it = scan()[SITE], key = it && it.osName && nfc(it.osName).toLowerCase(); if (!key) return null; const c = [];
-  for (const d of [app.getPath("downloads"), app.getPath("desktop"), path.dirname(D_TD), ...drives()]) for (const n of list(d)) if (/\.xlsx$/i.test(n) && nfc(n).toLowerCase().startsWith(key)) { try { c.push([fs.statSync(path.join(d, n)).mtimeMs, path.join(d, n)]); } catch (e) { /* bỏ qua */ } }
-  c.sort((a, b) => b[0] - a[0]); return c.length ? c[0][1] : null;
+ipcMain.handle("os:read", () => { const r = docFile("os"); theoDoi(); return r; });
+ipcMain.handle("td:read", () => { const r = docFile("td"); theoDoi(); return r; });
+// Nhật ký: đọc cả thư mục con (chia theo tháng, năm), mỗi ngày lấy file mới nhất. Tên file có chữ nhật ký mà không ra ngày thì trả về để báo.
+function listNk(d) {
+  const best = new Map(), la = []; let n = 0;
+  const go = (dir, rel, cap) => { let E; try { E = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    for (const x of E) { if (++n > 6000) return; const p = path.join(dir, x.name), r = rel ? rel + "/" + x.name : x.name, t = nfc(x.name);
+      if (x.isDirectory()) { if (cap < 4 && !t.startsWith(".")) go(p, r, cap + 1); continue; }
+      if (!/^(nhat|nhật)[ _-]*(ky|ký).*\.xlsx$/i.test(t)) continue; const m = t.match(DIARY), iso = m && `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; if (!m || isNaN(Date.parse(iso)) || +m[1] > 31) { la.push(r); continue; }
+      let st; try { st = fs.statSync(p); } catch (e) { continue; } const o = best.get(iso); if (!o || st.mtimeMs > o.mtime) best.set(iso, { name: r, iso, mtime: st.mtimeMs, size: st.size }); } };
+  go(d, "", 0); return { files: [...best.values()].sort((a, b) => a.iso < b.iso ? 1 : -1), la };
 }
-ipcMain.handle("os:read", () => { const f = findOs(); if (!f) return null; const st = fs.statSync(f); watch(f, "os"); return { path: f, name: path.basename(f), date: localIso(st.mtimeMs), picked: f === cfg.osFile, data: buf(f) }; });
-ipcMain.handle("td:read", () => { const f = findTd(); if (!f) return null; const st = fs.statSync(f); watch(f, "td"); return { path: f, name: path.basename(f), date: localIso(st.mtimeMs), picked: f === cfg.tdFile, data: buf(f) }; });
-ipcMain.handle("nk:list", () => {
-  const d = findNk(); if (!d) return { dir: null, files: [] }; const best = new Map();
-  for (const n of list(d)) { const m = n.match(DIARY); if (!m) continue; let st; try { st = fs.statSync(path.join(d, n)); } catch (e) { continue; } const iso = `${m[3]}-${m[2]}-${m[1]}`, o = best.get(iso); if (!o || st.mtimeMs > o.mtime) best.set(iso, { name: n, iso, mtime: st.mtimeMs }); }
-  return { dir: d, files: [...best.values()].sort((a, b) => a.iso < b.iso ? 1 : -1) };
-});
-ipcMain.handle("nk:read", (e, name) => { const d = findNk(); return d ? buf(path.join(d, path.basename(name))) : null; });
+// gộp nhật ký trên máy với nhật ký trong thư mục Drive; tên file trên Drive có tiền tố "drive:"
+function gopNk() {
+  const d = findNk(), a = d ? listNk(d) : { files: [], la: [] }, b = cfg.driveDir && drv() !== null ? listNk(cfg.driveDir) : { files: [], la: [] }, m = new Map(a.files.map(f => [f.iso, f]));
+  for (const f of b.files) if (!m.has(f.iso) || f.mtime > m.get(f.iso).mtime) m.set(f.iso, { ...f, name: "drive:" + f.name }); return { files: [...m.values()].sort((x, y) => x.iso < y.iso ? 1 : -1), la: [...a.la, ...b.la] };
+}
+// Theo dõi file tiến độ, bảng giám sát và nhật ký, trên máy lẫn trên Drive. Chờ hai lần xem giống nhau để file chép xong hẳn rồi mới báo giao diện nạp lại.
+const dauNk = () => (findNk() || "mất") + "|" + (cfg.driveDir && drv() === null ? "mất Drive" : "") + "|" + gopNk().files.map(f => f.name + f.mtime + f.size).join("|"), dauTd = () => ["td", "os"].map(k => { const x = dsFile(k)[0]; return x ? x.f + x.ms : ""; }).join("|") + (cfg.driveDir && drv() === null ? "|mất Drive" : "");
+const TDOI = { "nk:changed": { dau: dauNk }, "td:changed": { dau: dauTd } }; let tdT = null;
+function theoDoi(k = "td:changed") {
+  TDOI[k].cu = TDOI[k].dau(); TDOI[k].cho = null; if (tdT) return;
+  tdT = setInterval(() => { if (!win || win.isDestroyed()) return;
+    for (const [k, x] of Object.entries(TDOI)) { if (x.cu == null) continue; const s = x.dau(); if (s === x.cu) { x.cho = null; continue; } if (s !== x.cho) { x.cho = s; continue; } x.cu = s; x.cho = null; win.webContents.send(k); } }, 3000);
+}
+ipcMain.handle("nk:list", () => { const d = findNk(); theoDoi("nk:changed"); return { dir: d, mat: !d && cfg.diaryDir || null, coDrive: !!cfg.driveDir, driveMat: cfg.driveDir && drv() === null ? cfg.driveDir : null, ...gopNk() }; });
+ipcMain.handle("nk:read", (e, name) => { const dr = name.startsWith("drive:"), d = dr ? cfg.driveDir : findNk(); return d ? buf(inside(d, dr ? name.slice(6) : name)) : null; });
 ipcMain.handle("store:get", (e, k) => readJson(user(path.basename(k) + ".json"), null));
 ipcMain.handle("store:set", (e, k, v) => { writeJson(user(path.basename(k) + ".json"), v); return true; });
-ipcMain.handle("cfg:get", () => ({ tdFile: findTd(), diaryDir: findNk(), osFile: findOs(), hsDir: hsRoot(), autoTd: !isFile(cfg.tdFile), autoNk: !isDir(cfg.diaryDir), version: app.getVersion() }));
+const tin = k => { const x = docFile(k); return x ? { f: x.path, ms: x.ms, drive: x.drive, luu: x.luu } : null; };
+ipcMain.handle("cfg:get", () => ({ td: tin("td"), os: tin("os"), driveDir: cfg.driveDir, driveMat: !!cfg.driveDir && drv() === null, diaryDir: findNk(), diaryMat: cfg.diaryDir && !isDir(cfg.diaryDir) ? cfg.diaryDir : "", hsDir: hsRoot(), version: app.getVersion() }));
 ipcMain.handle("cfg:pick", async (e, k) => {
-  const o = k === "diaryDir" || k === "hsDir" ? { properties: ["openDirectory"] } : { properties: ["openFile"], filters: [{ name: "Excel", extensions: ["xlsx"] }] };
-  const r = await dialog.showOpenDialog(win, o); if (r.canceled || !r.filePaths[0] || !(k in cfg)) return null; cfg[k] = r.filePaths[0]; writeJson(user("cai-dat.json"), cfg); return cfg[k];
+  const o = ["diaryDir", "hsDir", "driveDir"].includes(k) ? { properties: ["openDirectory"] } : { properties: ["openFile"], filters: [{ name: "Excel", extensions: ["xlsx"] }] };
+  const r = await dialog.showOpenDialog(win, o); if (r.canceled || !r.filePaths[0] || !(k in cfg)) return null; cfg[k] = r.filePaths[0]; quet.t = 0; writeJson(user("cai-dat.json"), cfg); return cfg[k];
 });
-ipcMain.handle("cfg:auto", () => { cfg.tdFile = ""; cfg.diaryDir = ""; cfg.osFile = ""; roots = null; writeJson(user("cai-dat.json"), cfg); return true; });
+ipcMain.handle("cfg:auto", () => { cfg.tdFile = ""; cfg.diaryDir = ""; cfg.osFile = ""; cfg.driveDir = ""; roots = null; quet.t = 0; writeJson(user("cai-dat.json"), cfg); return true; });
 ipcMain.handle("ai:open", async (e, text) => { await clipboard.writeText(String(text)); return shell.openExternal("https://claude.ai/new"); });
-
-// theo dõi file tiến độ và bảng giám sát chung: Excel lưu xong thì giao diện tự nạp lại
-const watched = {};
-function watch(f, k) {
-  if (watched[k] === f) return; if (watched[k]) fs.unwatchFile(watched[k]); watched[k] = f;
-  fs.watchFile(f, { interval: 4000 }, (a, b) => { if (a.mtimeMs && a.mtimeMs !== b.mtimeMs && win && !win.isDestroyed()) win.webContents.send("td:changed"); });
-}
 
 // ---------- hồ sơ: mỗi hạng mục một thư mục, gồm ho-so.json và bản sao các file đính kèm ----------
 const HM = /^HM\d+[A-Z]?$/, ATT = ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png", "heic", "webp", "dwg", "dxf", "txt", "zip", "msg", "eml"];
@@ -145,9 +173,17 @@ ipcMain.handle("hs:forms", (e, hm) => {
 });
 // Hồ sơ bị xóa không mất hẳn: file chuyển vào thư mục "da-xoa"
 ipcMain.handle("hs:trash", (e, hm, rels) => { const d = hsDir(hm), t = path.join(d, "da-xoa"); for (const r of rels) { const f = inside(d, r); if (isFile(f)) { fs.mkdirSync(t, { recursive: true }); fs.renameSync(f, free(path.join(t, path.basename(f)))); } } return true; });
+async function inPdf(html, ngang) {
+  const tmp = path.join(app.getPath("temp"), `td3d-${process.pid}-${Date.now()}.html`), w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } }), m = ngang ? .6 : .45;
+  try { fs.writeFileSync(tmp, html); await w.loadFile(tmp); return await w.webContents.printToPDF({ pageSize: "A4", landscape: ngang, printBackground: true, displayHeaderFooter: true, headerTemplate: "<span></span>", footerTemplate: '<div style="font-size:8px;width:100%;text-align:center">Trang <span class="pageNumber"></span>/<span class="totalPages"></span></div>', margins: { top: m, bottom: .6, left: m, right: m } }); } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
+}
+// Báo cáo ngày, tuần, tháng: PDF (nhận html) hoặc Excel (nhận nội dung file), lưu vào xuat/Bao cao
+ipcMain.handle("bc:luu", async (e, hm, name, data) => {
+  const d = path.join(hsDir(hm), "xuat", "Bao cao"), pdf = typeof data === "string", f = free(path.join(d, clean(name) + (pdf ? ".pdf" : ".xlsx"))); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(f, pdf ? await inPdf(data, false) : Buffer.from(data)); if (!process.env.TD3D_TEST) shell.openPath(f); return { dir: d, file: f, name: path.basename(f) };
+});
 ipcMain.handle("hs:export", async (e, hm, name, html, files, pdf) => {
-  const d = hsDir(hm), out = free(path.join(d, "xuat", clean(name))); fs.mkdirSync(out, { recursive: true }); const tmp = path.join(app.getPath("temp"), `td3d-${process.pid}-${Date.now()}.html`), w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } }), lost = [];
-  try { fs.writeFileSync(tmp, html); await w.loadFile(tmp); fs.writeFileSync(path.join(out, pdf ? clean(path.basename(String(pdf), ".pdf")) + ".pdf" : "00 Ly lich ho so.pdf"), await w.webContents.printToPDF({ pageSize: "A4", landscape: true, printBackground: true, displayHeaderFooter: true, headerTemplate: "<span></span>", footerTemplate: '<div style="font-size:8px;width:100%;text-align:center">Trang <span class="pageNumber"></span>/<span class="totalPages"></span></div>', margins: { top: .6, bottom: .6, left: .6, right: .6 } })); } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
+  const d = hsDir(hm), out = free(path.join(d, "xuat", clean(name))), lost = []; fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, pdf ? clean(path.basename(String(pdf), ".pdf")) + ".pdf" : "00 Ly lich ho so.pdf"), await inPdf(html, true));
   let n = 0; for (const x of files) { const f = inside(d, x.rel); if (!isFile(f)) { lost.push(path.basename(f)); continue; } const g = path.join(out, clean(x.dir)); fs.mkdirSync(g, { recursive: true }); fs.copyFileSync(f, free(path.join(g, path.basename(f)))); n++; }
   if (!process.env.TD3D_TEST) shell.openPath(out); return { dir: out, n, lost };
 });

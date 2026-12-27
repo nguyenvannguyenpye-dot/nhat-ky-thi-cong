@@ -49,7 +49,7 @@
 
   // ---------- bảng giám sát chung nhiều hạng mục (mỗi dòng một "Mã WBS" dạng HM10-05) ----------
   function parseOS(rows) {
-    const H = (rows[0] || []).map(nfc), ix = re => H.findIndex(x => re.test(x)), c = { code: ix(/^Mã WBS/i), name: ix(/^Hạng mục/i), bd: ix(/^Bắt đầu/i), kt: ix(/^Kết thúc/i), tt: ix(/^%\s*Thực tế/i), st: ix(/^Trạng thái/i) };
+    const H = (rows[0] || []).map(nfc), ix = re => H.findIndex(x => re.test(x)), c = { code: ix(/^Mã WBS/i), name: ix(/^Hạng mục/i), bd: ix(/^Bắt đầu/i), kt: ix(/^Kết thúc/i), tt: ix(/^%\s*Thực tế/i), st: ix(/^Trạng thái/i), tg: ix(/^Tổng thời gian/i) };
     if (c.code < 0 || c.name < 0 || c.bd < 0 || c.tt < 0) throw new Error("Không thấy bảng giám sát (cần các cột: Mã WBS, Hạng mục, Bắt đầu, Kết thúc, %Thực tế)");
     const tasks = []; let gr = "", hm0 = "";
     // dòng tổng của một nhóm: ngày bao trọn từ hai dòng liền sau trở lên và cùng ngày bắt đầu, không tính là công tác
@@ -61,10 +61,19 @@
       if (sums(i, m[1], s, e) && (R[c.tt] == null || R[c.tt] === "")) { gr = nm; continue; }
       let v = R[c.tt]; v = typeof v === "string" ? parseFloat(v.replace(",", ".")) / (/%/.test(v) ? 100 : 1) : v; if (v > 1.0001) v /= 100;
       if (v == null || v === "" || isNaN(v)) v = /hoàn thành/i.test(nfc(R[c.st])) ? 1 : 0;
-      const dur = Math.max(1, e - s + 1); tasks.push({ id: m[0], code: m[0], name: nm, hm: m[1], group: gr, label: nm, start: s, end: Math.max(s, e), dur, w: dur, p: clamp(v), pre: [] });
+      const dur = Math.max(1, e - s + 1); tasks.push({ id: m[0], code: m[0], name: nm, hm: m[1], group: gr, label: nm, start: s, end: Math.max(s, e), dur, w: c.tg < 0 ? 0 : Number(String(R[c.tg] == null ? "" : R[c.tg]).replace(",", ".")) || 0, p: clamp(v), pre: [] });
     }
-    if (!tasks.length) throw new Error("Bảng giám sát không có công tác nào"); return tasks;
+    if (!tasks.length) throw new Error("Bảng giám sát không có công tác nào"); return setW(tasks, tasks);
   }
+  // Tỷ trọng từng công tác theo cột "Tổng thời gian" của bảng giám sát, như báo cáo tuần. Một hạng mục chỉ cần thiếu một mã thì cả hạng mục lấy số ngày theo lịch, không trộn hai cách.
+  function setW(tasks, os) {
+    const W = new Map((os || []).filter(t => t.w > 0).map(t => [t.code, t.w])), bad = new Set(tasks.filter(t => !W.has(t.code)).map(t => t.hm));
+    for (const t of tasks) t.w = bad.has(t.hm) ? t.dur : W.get(t.code); return tasks;
+  }
+  // % thực tế lấy theo file nào lưu sau: bảng giám sát chung mới hơn file tiến độ thì chép % của các mã trùng nhau sang
+  function theoOs(tasks, os) { const m = new Map(os.map(t => [t.code, t.p])); let n = 0; for (const t of tasks) if (m.has(t.code)) { t.p = m.get(t.code); n++; } return n; }
+  const doiPct = (cu, moi) => { const m = new Map(cu.map(t => [t.code, t.p])); return moi.filter(t => m.has(t.code) && Math.abs(m.get(t.code) - t.p) > 0.0004).length; };
+  const luc = ms => { const d = new Date(ms), p = x => String(x).padStart(2, "0"); return `${p(d.getHours())}:${p(d.getMinutes())} ngày ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
   // xếp loại cả hạng mục theo mức kém kế hoạch: dưới 5% đạt, 5-15% nguy cơ, trên 15% chậm
   function rate(p, plan) { if (p >= 0.9995) return "done"; const g = plan - p; return g > 0.15 ? "late" : g >= 0.05 ? "risk" : p > 0 || plan > 0 ? "doing" : "todo"; }
 
@@ -79,7 +88,9 @@
   }
 
   // ---------- % theo ngày ----------
-  const planAt = (t, d) => clamp((d - t.start + 1) / t.dur);
+  // số ngày làm việc từ a đến b, tính cả hai đầu, nghỉ Chủ nhật (giống báo cáo tuần). Ngày 0 là thứ Năm nên Chủ nhật là 3, 10, 17...
+  const wd = (a, b) => b < a ? 0 : b - a + 1 - (Math.floor((b + 4) / 7) - Math.floor((a + 3) / 7));
+  const planAt = (t, d) => d < t.start ? 0 : d >= t.end ? 1 : clamp(wd(t.start, d) / (wd(t.start, t.end) || 1));
   // hist: [{d, pct:{mã:0..1}}] đã xếp theo ngày. Trước mốc đầu tiên chưa có số liệu nên tạm lấy theo kế hoạch.
   function actualAt(t, d, hist, now, fc) {
     if (d > now && fc) { const f = fc.get(t.code); if (t.p >= 1 || !f) return t.p; const s = Math.max(now + 1, f.es); return d < s ? t.p : clamp(t.p + (1 - t.p) * (d - s + 1) / Math.max(1, f.ef - s + 1)); }
@@ -87,7 +98,8 @@
     if (d >= H[H.length - 1].d) return H[H.length - 1].pct[t.code];
     if (d < H[0].d) { const v = H[0].pct[t.code]; if (!v) return 0; const s = Math.min(t.start, H[0].d), e = v >= 1 ? Math.min(t.end, H[0].d) : H[0].d; return d < s ? 0 : clamp(v * (d - s + 1) / (e - s + 1)); }
     let i = 0; while (H[i + 1].d <= d) i++;
-    const a = H[i], b = H[i + 1], x = a.pct[t.code], y = b.pct[t.code]; return x + (y - x) * (d - a.d) / (b.d - a.d);
+    // giữa hai lần ghi: chưa làm thì coi như bắt đầu theo kế hoạch, đã xong thì coi như xong theo kế hoạch nếu ngày đó nằm giữa hai lần ghi
+    const a = H[i], b = H[i + 1], x = a.pct[t.code], y = b.pct[t.code], s = x <= 0 ? Math.min(b.d - 1, Math.max(a.d, t.start - 1)) : a.d, e = y >= 0.9995 ? Math.max(s + 1, Math.min(b.d, t.end)) : b.d; return x + (y - x) * clamp((d - s) / (e - s));
   }
   // Quy tắc hạn xử lý: 0% quá ngày bắt đầu = Trễ hạn; đang làm quá ngày kết thúc = Quá hạn
   function status(t, p, d) {
@@ -182,14 +194,19 @@
   // người dùng đã gắn tay dòng này (l.codes) thì theo người dùng, không thì tự đối chiếu
   const codesOf = (l, tasks) => l.codes ? tasks.filter(t => l.codes.includes(t.code)).map(t => t.code) : matchLine(l.text, tasks);
   function parseDiary(rows) {
-    let d = null, sec = 0, hm = null; const out = { workers: {}, lines: [], weather: "" };
+    let d = null, sec = 0, hm = null, nhom = "", diem = {}; const out = { workers: {}, lines: [], weather: "", bch: null, tb: [], nt: [], at: {}, yk: [] };
     for (const R of rows) {
       const cells = (R || []).filter(v => v != null && v !== ""); if (!cells.length) continue;
       if (d == null) for (const v of cells) { const x = toDay(v); if (x) { d = x; break; } }
-      const first = nfc(cells[0]), m = first.match(/^(\d)\.\s/); if (m) { sec = +m[1]; continue; }
+      const first = nfc(cells[0]), m = first.match(/^(\d)\.\s/); if (m) { sec = +m[1]; hm = null; continue; }
       if (sec === 1 && !out.weather && cells[1] != null) out.weather = nfc(cells[1]);
       if (sec === 2) for (let i = 0; i + 1 < cells.length; i++) { const k = nfc(cells[i]).match(/(HM\d+|Tổng công nhân)/i), n = parseInt(cells[i + 1], 10); if (k && n >= 0) out.workers[k[1].toUpperCase().startsWith("HM") ? k[1].toUpperCase() : "all"] = n; }
+      if (sec === 2) for (let i = 0; i + 1 < cells.length; i++) { const k = nfc(cells[i]).replace(/^[•◦\-–\s]+/, "").replace(/\s*:$/, ""), n = parseInt(cells[i + 1], 10); if (typeof cells[i] !== "string" || !(n >= 0) || !/\p{L}/u.test(k)) continue; if (/^BCH/i.test(k)) out.bch = n; else if (!/HM\d+|công nhân/i.test(k)) out.tb.push([k, n]); }
       if (sec === 3) for (const v of cells) { const s = nfc(v); if (/^HM\d+$/i.test(s)) { hm = s.toUpperCase(); continue; } for (const l of String(v).split(/\n/)) { const q = nfc(l).replace(/^[•◦\-–\s]+/, ""); if (q) out.lines.push({ hm, text: q }); } }
+      // nghiệm thu: ô mã hạng mục, dòng có dấu chấm là nội dung, dòng khác là tên nhóm
+      if (sec === 4) for (const v of cells) { const s = nfc(v); if (/^HM\d+$/i.test(s)) { hm = s.toUpperCase(); continue; } for (const l of String(v).split(/\n/)) { const q = nfc(l); if (!q) continue; if (/^[•◦\-–]/.test(q)) out.nt.push([hm, q.replace(/^[•◦\-–\s]+/, ""), nhom]); else nhom = q.replace(/\s*:$/, ""); } }
+      if (sec === 5) (R || []).forEach((v, i) => { const s = nfc(v); if (/^(Tốt|Trung bình|Kém)$/i.test(s)) diem[i] = s; else if (/^[☒☑✓✔x]$/i.test(s) && diem[i]) { const k = first.match(/\((ATLĐ|VSMT)\)/i); if (k) out.at[k[1].toUpperCase()] = diem[i]; } });
+      if (sec === 6 && !/^Người báo cáo/i.test(first)) for (const v of cells) for (const l of String(v).split(/\n/)) { const q = nfc(l); if (q && !/^[a-z]\.\s/i.test(q) && !/^Trang \d/i.test(q)) out.yk.push(q.replace(/^[•◦\-–\s]+/, "")); }
     }
     out.d = d; return out;
   }
@@ -227,5 +244,5 @@
       const act = open.filter(t => t.hm === hm && (t.p > 0 || t.start <= now)); if (act.length && n / act.length < 5) add(2, "nhanluc", null, "Nhân lực mỏng ở " + hm, `Nhật ký ${vn(D[0].d)} có ${n} công nhân, trong khi ${act.length} công tác đã tới lúc phải làm, trung bình ${(n / act.length).toFixed(1).replace(".", ",")} người mỗi công tác.`, act.map(t => t.code), 0); }
     A.sort((x, y) => y.lv - x.lv || y.n - x.n); return { alerts: A, seen, diaries: D };
   }
-  return { toDay, iso, vn, today, nfc, pct, clamp, parseSchedule, parseOS, rate, addRules, planAt, actualAt, status, overall, topo, forecast, finishOf, floats, successors, impact, matchLine, codesOf, outOfOrder, parseDiary, detect };
+  return { toDay, iso, vn, today, nfc, pct, clamp, parseSchedule, parseOS, setW, theoOs, doiPct, luc, wd, rate, addRules, planAt, actualAt, status, overall, topo, forecast, finishOf, floats, successors, impact, matchLine, codesOf, outOfOrder, parseDiary, detect };
 });

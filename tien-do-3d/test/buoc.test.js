@@ -4,6 +4,12 @@ const f = (c, d) => Math.max(0, Math.min(1, (d - (c === "HM99-001" ? 0 : 20)) / 
 test("đổi % của mã sang % từng bước theo trình tự", () => { const b = B.make(f, -5, 100), q = b.state(cot, 5); A.equal(q.thep, 1); A.ok(Math.abs(q.vk - .25) < 1e-9); A.equal(q.bt, 0); A.equal(q.thao, 0); A.equal(B.dang(cot, q), 1); });
 test("tháo cốp pha tính theo ngày sau khi đổ xong", () => { const b = B.make(f, -5, 100), t = cot.buoc[3]; A.equal(b.xong("HM99-001"), 10); A.deepEqual(b.ngay(t), [13, 13]); A.equal(b.state(cot, 12).thao, 0); A.equal(b.state(cot, 13).thao, 1); });
 test("mã chưa xong thì chưa tháo, chưa có ngày", () => { const b = B.make(() => .5, 0, 50); A.equal(b.state(cot, 50).thao, 0); A.deepEqual(b.ngay(cot.buoc[3]), [null, null]); });
+test("giáo dầm sàn chờ cột đổ xong 24 giờ, tháo cốp pha rồi mới hiện", () => {
+  const p = (c, d) => c === "cot" ? (d >= 10 ? 1 : .5) : c === "do" ? (d >= 40 ? 1 : 0) : Math.max(0, Math.min(1, (d - 5) / 10)), g = { k: "giao", c: "vk", a: 0, b: .5, doi: "cot", qua: "do" }, tc = { k: "thao", sau: "cot", ngay: 0, dai: 1 }, e = { buoc: [g] }, c = { buoc: [tc] }, b = B.make(p, 0, 60);
+  A.equal(b.state(e, 10).giao, 0); A.equal(b.state(c, 10).thao, 0); A.equal(b.state(c, 11).thao, 1); A.equal(b.state(e, 11).giao, 1); A.deepEqual(b.ngay(g), [11, 11]);
+  A.equal(B.make((x, d) => x === "cot" ? .9 : p(x, d), 0, 30).state(e, 30).giao, 0); // cột chưa xong, sàn chưa đổ thì chưa có giáo
+  A.equal(B.make((x, d) => x === "cot" ? .9 : p(x, d), 0, 60).state(e, 30).giao, 1); // sàn đã đổ thì cột ghi thiếu % cũng không giấu giáo
+});
 test("bước đang làm và bước chưa đến có ngày đúng", () => { const b = B.make(f, -5, 100); A.deepEqual(b.ngay(san.buoc[0]), [21, 23]); A.deepEqual(b.ngay(san.buoc[4]), [30, 30]); });
 test("hình chi tiết: số đo hợp lệ, đủ lớp, thép nằm trong bê tông", () => {
   for (const e of m.elements) { const L = K.make(e); A.ok(L.length); for (const l of L) for (const i of l.I) { A.ok([...(i.p || i.a), ...(i.d || i.b), i.q].every(Number.isFinite)); A.ok(i.q >= 0 && i.q < 1); if (i.t === 0) A.ok(i.d.every(x => x > 0)); } }

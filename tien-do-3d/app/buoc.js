@@ -5,7 +5,9 @@
   // f(mã, ngày) -> 0..1. Trả về hàm tính theo khối, có nhớ kết quả.
   function make(f, d0, d1) {
     const mem = new Map(), xong = c => { if (!mem.has(c)) { let r = Infinity; if (f(c, d1) >= OK) { let lo = d0 - 1, hi = d1; while (hi - lo > 1) { const m = (lo + hi) >> 1; f(c, m) >= OK ? hi = m : lo = m; } r = hi; } mem.set(c, r); } return mem.get(c); };
-    const q1 = (s, d) => s.sau ? cl((d - xong(s.sau) - s.ngay) / (s.dai || 1)) : (p => p >= OK ? 1 : cl((p - (s.a || 0)) / (((s.b == null ? 1 : s.b) - (s.a || 0)) || 1)))(f(s.c, d));
+    // giáo, ván khuôn, thép dầm sàn (có s.doi) chỉ hiện khi cột bên dưới đã đổ xong 24 giờ và tháo cốp pha; s.qua là mã đổ sàn: sàn đổ xong trước cả ngày ghi cột xong thì số ghi của cột thiếu, không chờ
+    const cho = (s, d) => !!s.doi && d < xong(s.doi) + 1 && !(s.qua && (f(s.qua, d) > 0 || xong(s.qua) <= xong(s.doi)) && xong(s.qua) < Infinity);
+    const q1 = (s, d) => cho(s, d) ? 0 : s.sau ? cl((d - xong(s.sau) - s.ngay) / (s.dai || 1)) : (p => p >= OK ? 1 : cl((p - (s.a || 0)) / (((s.b == null ? 1 : s.b) - (s.a || 0)) || 1)))(f(s.c, d));
     const state = (e, d) => { const q = {}; for (const s of e.buoc || []) q[s.k] = q1(s, d); return q; };
     // ngày đầu tiên bước bắt đầu và ngày xong, null nếu ngoài khoảng xét
     function ngay(s) {
