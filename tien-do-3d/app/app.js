@@ -21,6 +21,9 @@
 
   // ---------- nạp dữ liệu ----------
   function mergeHist(list) { const m = new Map(); for (const x of list) if (x && x.d) m.set(x.d, { d: x.d, pct: Object.assign({}, (m.get(x.d) || {}).pct, x.pct) }); return [...m.values()].sort((a, b) => a.d - b.d); }
+  // Mô hình bản cũ không có số liệu từng bước: nói rõ thay vì lặng lẽ không vẽ cốp pha, cốt thép
+  const cu = model.elements.length > 0 && !model.elements.some(e => e.buoc);
+  const baoCu = () => { if (cu) toast(`File mô hình ${model.code} đang dùng là bản cũ, chưa có cốp pha, cốt thép. Tải file ${model.code}.model.json mới rồi vào Nguồn dữ liệu, bấm Thêm hoặc đổi file.`, 12000); };
   async function load(quiet) {
     let td = null, err = null, tasks = null, date = null, holidays = []; S.now = E.today();
     try { td = await PC.td(); if (td) { const wb = Xlsx.load(td.data), ws = Xlsx.sheet(wb, /^Tiến độ/i); if (!ws) throw new Error('File không có sheet "Tiến độ"'); tasks = E.parseSchedule(ws.rows()).tasks; date = Math.min(E.toDay(td.date), S.now); const nn = Xlsx.sheet(wb, /^Ngày nghỉ/i); if (nn) holidays = nn.rows().map(r => E.toDay(r[0])).filter(Boolean); if (!tasks.some(t => t.hm === HM)) { tasks = null; td = await PC.os(); if (td) { tasks = E.parseOS(Xlsx.sheet(Xlsx.load(td.data), /^03/).rows()); date = Math.min(E.toDay(td.date), S.now); } if (!tasks || !tasks.some(t => t.hm === HM)) { if (seed) tasks = null; else throw new Error("File không có công tác " + HM); }; } } }
@@ -32,7 +35,7 @@
     S.hist = mergeHist([...((seed && seed.history) || []).map(x => ({ d: E.toDay(x.date), pct: x.pct })), ...own, snap]);
     if (!S.src.seed) await PC.set("lich-su", mergeHist([...own, snap]));
     S.tasks = E.addRules(tasks.filter(t => t.hm === HM), model.rules); by = new Map(S.tasks.map(t => [t.code, t])); S.date = date; S.holidays = holidays; S.err = err;
-    await loadNk(); await HS.load(); compute(); if (!quiet) S.d = S.now; paint(); if (err) toast(err, 7000);
+    await loadNk(); await HS.load(); compute(); if (!quiet) S.d = S.now; paint(); if (err) toast(err, 7000); else if (!quiet) baoCu();
   }
   async function loadNk() {
     const cache = (await PC.get("nhat-ky")) || {}, L = await PC.nkList().catch(() => ({ files: [] })), out = {}, by2 = new Map();
@@ -138,7 +141,7 @@
   $("mode").querySelectorAll("button").forEach(b => b.onclick = () => setMode(b.dataset.m));
   $("bX").onclick = () => { const o = $("bX").getAttribute("aria-pressed") !== "true"; $("bX").setAttribute("aria-pressed", o); V.boom(o); }; $("bV").onclick = () => { xem(null); V.home(); };
   $("bG").onclick = () => { const o = $("bG").getAttribute("aria-pressed") !== "true"; $("bG").setAttribute("aria-pressed", o); V.ghost(o); legend(); };
-  $("bC").onclick = () => { const o = $("bC").getAttribute("aria-pressed") !== "true"; $("bC").setAttribute("aria-pressed", o); V.chiTiet(o); };
+  $("bC").onclick = () => { const o = $("bC").getAttribute("aria-pressed") !== "true"; $("bC").setAttribute("aria-pressed", o); V.chiTiet(o); if (o) baoCu(); };
   $("bH").onclick = () => { S.hsv = !S.hsv; $("bH").setAttribute("aria-pressed", S.hsv); legend(); paint3d(); };
   const aim = on => { S.aim = on; $("bL").setAttribute("aria-pressed", on); document.body.classList.toggle("aim", on); }; $("bL").onclick = () => { if (S.mode !== "tt") setMode("tt"); aim(!S.aim); if (S.aim) toast("Chạm vào chỗ có lỗi trên mô hình. Bấm Esc để thôi.", 5000); };
   $("tH").onclick = () => { S.tab = "H"; paintLeft(); };
@@ -162,7 +165,7 @@
       <div class="row"><div>Lịch sử % thực tế<span>${S.hist.map(x => E.vn(x.d, false)).slice(-8).join(", ") || "Chưa có"}. Mỗi lần file tiến độ đổi, phần mềm lưu thêm một mốc.</span></div></div>
       <div class="row"><div>Thư mục lưu hồ sơ<span>${h(c.hsDir)}</span></div><button id="dH">Mở</button><button data-p="hsDir">Đổi</button></div>
       <div class="row"><div>Mẫu biên bản Word<span>${h(HS.forms())}</span></div></div>
-      <div class="row"><div>Mô hình 3D<span>${h(model.source || "")}</span></div><button id="dM">Thêm hoặc đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button id="dR">Nạp lại</button><button class="pri" id="dC">Đóng</button></div>`;
+      <div class="row"><div>Mô hình 3D<span>${model.version ? "Bản " + h(model.version) + (cu ? " (cũ, chưa có các bước thi công)" : "") + ". " : ""}${h(model.source || "")}</span></div><button id="dM">Thêm hoặc đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button id="dR">Nạp lại</button><button class="pri" id="dC">Đóng</button></div>`;
     D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); await load(); toast("Đã nạp dữ liệu mới"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); await load(); toast("Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dH").onclick = () => PC.hsOpen(HM); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
   };
   $("bDT").onclick = () => S.curve && HS.X.phone();
