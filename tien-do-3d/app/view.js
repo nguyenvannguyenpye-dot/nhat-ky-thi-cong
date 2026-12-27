@@ -38,7 +38,13 @@
     const lg = new T.BufferGeometry(); lg.setAttribute("position", new T.Float32BufferAttribute(gl, 3)); scene.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0xa9b7c6 })));
 
     const box = new T.Box3().setFromObject(root), mid = box.getCenter(new V3()), size = box.getSize(new V3()).length();
-    function home() { const asp = cv.clientWidth / (two ? 2 : 1) / Math.max(1, cv.clientHeight), k = Math.max(1, 1.55 / asp); ctl.target.set(mid.x, 0, mid.z + size * .03); cam.position.set(mid.x - size * .42 * k, size * .5 * k, mid.z + size * .81 * k); ctl.update(); draw(); }
+    // khung dọc (điện thoại): lùi máy quay vừa đủ để hộp bao của nhà lấp gần hết bề ngang
+    function snug(asp) {
+      const dir = new V3(-.42, .62, .81).normalize(), P = []; for (const x of [box.min.x, box.max.x]) for (const y of [Math.max(box.min.y, -1), box.max.y]) for (const z of [box.min.z, box.max.z]) P.push(new V3(x, y, z));
+      const c = new V3(mid.x, (box.max.y + Math.max(box.min.y, -1)) / 2, mid.z); cam.aspect = asp; cam.updateProjectionMatrix(); let lo = 5, hi = 290; for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(); P.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) < .97 && Math.abs(q.y) < .8 && q.z < 1; }) ? hi = d : lo = d; }
+      ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, hi); ctl.update(); draw();
+    }
+    function home() { if (cv.clientWidth && cv.clientWidth < cv.clientHeight) return snug(cv.clientWidth / cv.clientHeight); const asp = cv.clientWidth / (two ? 2 : 1) / Math.max(1, cv.clientHeight), k = Math.max(1, 1.55 / asp); ctl.target.set(mid.x, 0, mid.z + size * .03); cam.position.set(mid.x - size * .42 * k, size * .5 * k, mid.z + size * .81 * k); ctl.update(); draw(); }
     const sty = { tt: new Map(), kh: new Map() };
     // trạng thái -> cách vẽ. st: {k, p}
     function apply(mode) {

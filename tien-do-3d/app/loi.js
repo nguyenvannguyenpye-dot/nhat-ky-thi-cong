@@ -17,5 +17,7 @@
     if (T === "mong" && L.length > 1) { if (!p) return null; const d = e => { let b = [Infinity, Infinity, -Infinity, -Infinity]; for (const g of e.geo) for (const q of g.o || g.p || [g.a, g.b]) b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])]; return Math.hypot(Math.max(b[0] - p[0], 0, p[0] - b[2]), Math.max(b[1] - p[1], 0, p[1] - b[3])); }; L.sort((a, b) => d(a) - d(b)); }
     const e = L[0], z = top(e); return { el: e.id, pt: p ? [p[0], p[1], T === "san" || T === "mong" ? z[1] : (z[0] + z[1]) / 2] : null };
   }
-  return { locate, axes };
+  // trục gần nhất, để người đọc biên bản tìm được chỗ
+  function near(p, G) { G = G || {}; const f = (A, v) => (A || []).length ? A.reduce((a, b) => Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a)[0] : null, far = G.x2 && G.x && p[0] > G.x[G.x.length - 1][1] + 3, a = f(far ? G.x2 : G.x, p[0]), b = f(far ? G.y2 : G.y, p[1]); return a && b ? `Gần trục ${b}/${a}, cao độ ${p[2] >= 0 ? "+" : "−"}${Math.abs(p[2]).toFixed(2).replace(".", ",")}` : ""; }
+  return { locate, axes, near };
 });

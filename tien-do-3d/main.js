@@ -108,11 +108,11 @@ const extOk = f => ATT.includes(path.extname(f).slice(1).toLowerCase());
 ipcMain.handle("hs:get", (e, hm) => {
   const d = hsDir(hm), f = path.join(d, "ho-so.json"); let v = null;
   if (fs.existsSync(f)) { try { v = JSON.parse(fs.readFileSync(f, "utf8")); if (!Array.isArray(v.recs)) throw 0; } catch (x) { throw new Error(`Không đọc được ${f}. Bản sao từng ngày nằm trong thư mục "sao-luu" cạnh đó.`); } } // không coi như trống, kẻo lần lưu sau ghi đè mất
-  return { dir: d, recs: (v && v.recs) || [], skip: (v && v.skip) || {}, vol: (v && v.vol) || {}, nk: (v && v.nk) || {} };
+  return { dir: d, recs: (v && v.recs) || [], skip: (v && v.skip) || {}, vol: (v && v.vol) || {}, nk: (v && v.nk) || {}, dt: (v && v.dt) || [] };
 });
 ipcMain.handle("hs:save", (e, hm, v) => {
   if (!v || !Array.isArray(v.recs)) throw new Error("Dữ liệu hồ sơ không hợp lệ"); const d = hsDir(hm), f = path.join(d, "ho-so.json"), b = path.join(d, "sao-luu", `ho-so_${localIso(Date.now())}.json`);
-  if (isFile(f) && !isFile(b)) { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(f, b); } writeJson(f, { v: 1, hm, recs: v.recs, skip: v.skip || {}, vol: v.vol || {}, nk: v.nk || {} }); return true;
+  if (isFile(f) && !isFile(b)) { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(f, b); } writeJson(f, { v: 1, hm, recs: v.recs, skip: v.skip || {}, vol: v.vol || {}, nk: v.nk || {}, dt: v.dt || [] }); return true;
 });
 ipcMain.handle("hs:attach", async (e, hm, folder) => {
   const r = await dialog.showOpenDialog(win, { title: "Chọn file hồ sơ", properties: ["openFile", "multiSelections"], filters: [{ name: "Hồ sơ", extensions: ATT }] }); if (r.canceled) return [];
@@ -127,6 +127,15 @@ ipcMain.handle("hs:img", (e, hm, rel) => { const f = inside(hsDir(hm), rel); ret
 ipcMain.handle("hs:loi", async (e, hm, have, folder) => {
   const r = await dialog.showOpenDialog(win, { title: "Chọn file lỗi", properties: ["openFile"], defaultPath: app.getPath("downloads"), filters: [{ name: "File từ Defect list hoặc Chụp lỗi nhanh", extensions: ["json"] }] }); if (r.canceled || !r.filePaths[0]) return null;
   const { readLoi } = require("./loi-doc.js"), d = path.join(hsDir(hm), clean(folder)); return readLoi(r.filePaths[0], hm, have || {}, (name, data) => { fs.mkdirSync(d, { recursive: true }); const g = free(path.join(d, clean(name) + ".jpg")); fs.writeFileSync(g, data); return { name: path.basename(g), rel: path.relative(hsDir(hm), g).split(path.sep).join("/") }; });
+});
+// Chuyển dữ liệu với điện thoại bằng file .json
+ipcMain.handle("hs:goi", async (e, hm, text) => {
+  if (!HM.test(hm) || typeof text !== "string") throw new Error("Dữ liệu không hợp lệ"); const r = await dialog.showSaveDialog(win, { title: "Lưu file gửi sang điện thoại", defaultPath: path.join(app.getPath("downloads"), `${hm} gui dien thoai ${localIso(Date.now())}.json`), filters: [{ name: "File chuyển dữ liệu", extensions: ["json"] }] }); if (r.canceled || !r.filePath) return null;
+  fs.writeFileSync(r.filePath, text); if (!process.env.TD3D_TEST) shell.showItemInFolder(r.filePath); return { name: path.basename(r.filePath) };
+});
+ipcMain.handle("hs:nhan", async () => {
+  const r = await dialog.showOpenDialog(win, { title: "Chọn file điện thoại gửi về", properties: ["openFile"], defaultPath: app.getPath("downloads"), filters: [{ name: "File chuyển dữ liệu", extensions: ["json"] }] }); if (r.canceled || !r.filePaths[0]) return null;
+  if (fs.statSync(r.filePaths[0]).size > 4e8) throw new Error("File quá lớn"); return fs.readFileSync(r.filePaths[0], "utf8");
 });
 // Mẫu biên bản của dự án: tách thành file Word trong thư mục "Mẫu biên bản" để người dùng sửa được; file đã có thì giữ nguyên
 ipcMain.handle("hs:forms", (e, hm) => {

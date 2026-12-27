@@ -1,0 +1,15 @@
+{
+  "name": "tien-do-3d-app",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": { "sync": "sh dong-goi.sh" },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/camera": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0"
+  }
+}

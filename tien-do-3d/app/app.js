@@ -150,6 +150,7 @@
       <div class="row"><div>Mô hình 3D<span>${h(model.source || "")}</span></div><button id="dM">Thêm hoặc đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button id="dR">Nạp lại</button><button class="pri" id="dC">Đóng</button></div>`;
     D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); await load(); toast("Đã nạp dữ liệu mới"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); await load(); toast("Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dH").onclick = () => PC.hsOpen(HM); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
   };
+  $("bDT").onclick = () => S.curve && HS.X.phone();
   $("bAI").onclick = async () => {
     if (!S.curve) return; const o = S.tasks.filter(t => t.p < .9995), f = t => `${t.code} | ${t.label} | KH ${E.vn(t.start)}-${E.vn(t.end)} | TT ${E.pct(t.p)} KH ${E.pct(E.planAt(t, S.now))} | dự báo xong ${E.vn(S.F.get(t.code).ef)} | dự trữ ${S.fl.get(t.code)} ngày | trước: ${t.pre.map(p => p.code + p.type + (p.lag ? "+" + p.lag : "")).join(", ") || "không"}`;
     const T = `Bạn là kỹ sư quản lý tiến độ xây dựng. Phân tích hạng mục ${model.name}, ngày ${E.vn(S.now)}.
