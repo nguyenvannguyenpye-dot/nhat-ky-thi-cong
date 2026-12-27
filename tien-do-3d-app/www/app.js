@@ -4,7 +4,7 @@
   const I = { // biểu tượng nét, cùng một kiểu
     mo: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>', ct: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>', cb: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', gh: '<path d="M5 4h11l3 3v13H5z"/><path d="M8.5 11h7M8.5 15h7"/>',
     gui: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/>', nhan: '<path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 14v5h14v-5"/>', home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/>', mat: '<path d="M4 4h4M4 4v4M20 4h-4M20 4v4M4 20h4M4 20v-4M20 20h-4M20 20v-4"/><path d="M9 9h6v6H9z"/>', tach: '<path d="M4 6l8-3 8 3-8 3zM4 12l8 3 8-3M4 18l8 3 8-3"/>',
-    x: '<path d="M6 6l12 12M18 6L6 18"/>', pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"/><path d="M12 7.500v5M9.500 10h5"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>', kl: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', anh: '<path d="M4 5h16v14H4z"/><path d="M4 16l5-5 4 4 3-3 4 4"/>', mic: '<path d="M12 4a2.500 2.500 0 012.500 2.500v5a2.500 2.500 0 01-5 0v-5A2.500 2.500 0 0112 4z"/><path d="M6 11.500a6 6 0 0012 0M12 17.500V21"/>'
+    gian: '<path d="M5 4v17M12 4v17M19 4v17M4 8h16M4 15h16M5 15l7-7M12 15l7-7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"/><path d="M12 7.500v5M9.500 10h5"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>', kl: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', anh: '<path d="M4 5h16v14H4z"/><path d="M4 16l5-5 4 4 3-3 4 4"/>', mic: '<path d="M12 4a2.500 2.500 0 012.500 2.500v5a2.500 2.500 0 01-5 0v-5A2.500 2.500 0 0112 4z"/><path d="M6 11.500a6 6 0 0012 0M12 17.500V21"/>'
   }, ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
   const TABS = [["Mo", "mo", "Mô hình"], ["Ct", "ct", "Công tác"], ["Cb", "cb", "Cảnh báo"], ["Gh", "gh", "Gửi về"]], KD = { nt: "Thiếu nghiệm thu", tn: "Thiếu thí nghiệm", xl: "Chờ xử lý", ky: "Chờ ký", tt: "Thanh toán", hc: "Hoàn công", loi: "Lỗi hiện trường", kl: "Khối lượng", tkd: "Đổi thiết kế" };
   let tT; const toast = (t, ms) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => e.classList.remove("on"), ms || 3200); };
@@ -19,11 +19,11 @@
   function compute() {
     const now = E.today(); replay(); by = new Map(G.tasks.map(t => [t.code, t])); elOf = new Map(); for (const e of G.model.elements) for (const c of [...e.stages, ...(e.finish || [])]) if (!elOf.has(c)) elOf.set(c, e.id);
     const F = E.forecast(G.tasks, now), fl = E.floats(G.tasks, now); S = Object.assign({ d: now, lv: null }, S, { now, hist: G.hist, F, fl, fin: E.finishOf(G.tasks, F), plan: Math.max(...G.tasks.map(t => t.end)) });
-    S.d0 = Math.min(...G.tasks.map(t => t.start)) - 2; S.d1 = Math.max(S.fin, S.plan) + 4; S.al = E.detect({ tasks: G.tasks, now, F, fl, diaries: G.diaries, space: G.model.space, holidays: G.holidays }).alerts; S.pt = window.PhanTich.make({ tasks: G.tasks, now, hist: G.hist, diaries: G.diaries, db }); S.hs = H.check(db, G.model, G.tasks, t => t.p, now);
+    S.d0 = Math.min(...G.tasks.map(t => t.start)) - 2; S.d1 = Math.max(S.fin, S.plan) + 4; S.B = { tt: window.Buoc.make(fB.tt, S.d0, S.d1), kh: window.Buoc.make(fB.kh, S.d0, S.d1) }; S.al = E.detect({ tasks: G.tasks, now, F, fl, diaries: G.diaries, space: G.model.space, holidays: G.holidays }).alerts; S.pt = window.PhanTich.make({ tasks: G.tasks, now, hist: G.hist, diaries: G.diaries, db }); S.hs = H.check(db, G.model, G.tasks, t => t.p, now);
   }
   async function useHm(hm) {
     G = await May.kv.get("goi:" + hm); if (!G) return; cfg.cur = hm; await saveCfg(); ops = (await May.kv.get("ops:" + hm)) || []; S = null; closeAll(); compute();
-    const old = $("cv"), cv = old.cloneNode(); old.replaceWith(cv); V = window.View3D(cv, G.model); bindView(cv); go("Mo"); V.home(); paint(); // phải hiện trang trước, khung rộng bằng 0 thì góc nhìn bị hỏng
+    const old = $("cv"), cv = old.cloneNode(); old.replaceWith(cv); V = window.View3D(cv, G.model, { nhe: true }); xi = null; V.chiTiet($("bC").getAttribute("aria-pressed") === "true"); bindView(cv); go("Mo"); V.home(); paint(); // phải hiện trang trước, khung rộng bằng 0 thì góc nhìn bị hỏng
   }
   async function putOps(next) { await May.kv.set("ops:" + G.hm, next); ops = next; compute(); paint(); }
   const addOp = o => putOps([...ops, Object.assign({ id: B.uid(), at: new Date().toISOString() }, o)]);
@@ -76,11 +76,25 @@
     return { k: ks.includes("late") ? "late" : ks.includes("risk") ? "risk" : ks.every(x => x === "done") ? "done" : ks.includes("doing") || ks.includes("done") ? "doing" : "todo", p };
   }
   const lois = () => db.recs.filter(r => r.type === "HT-LOI"), pinC = r => r.st === "cho" ? COL.risk : E.toDay(r.han) && S.now > E.toDay(r.han) ? "#8d1f14" : COL.late;
-  function paint3d() { for (const e of G.model.elements) V.set("tt", e.id, elState(e, S.d)); V.pins(lois().filter(r => H.open(r) && r.els.length && H.day(r) <= S.d).map(r => ({ id: r.id, el: r.els[0], pt: r.pt, c: pinC(r) }))); V.draw(); }
+  // các bước thi công: đổi % của mã công tác sang % của từng bước
+  const fB = { tt: (c, d) => by.has(c) ? act(by.get(c), d) : 0, kh: (c, d) => by.has(c) ? E.planAt(by.get(c), d) : 0 }, buocNay = m => { const q = new Map(), d = S.d; return { state: e => { if (!q.has(e.id)) q.set(e.id, S.B[m].state(e, d)); return q.get(e.id); }, f: c => fB[m](c, d) }; };
+  let xi = null; // bước đang xem trên mô hình: { id, i }
+  function xem(id, i) {
+    if (id == null) { if (!xi) return; const o = xi; xi = null; $("xb").hidden = true; document.body.classList.remove("xem"); V.xemBuoc(null); return o; }
+    const e = el(id), n = e.buoc.length; closeAll(); go("Mo"); $("cv").style.transform = ""; if (!V.xemBuoc(id, i, xi ? null : ptChon)) return; xi = { id, i }; $("xb").hidden = false; document.body.classList.add("xem");
+    $("xb").innerHTML = `<button data-x="${i - 1}" class="ic"${i ? "" : " disabled"} aria-label="Bước trước">‹</button><div><b>${i + 1}/${n}. ${h(e.buoc[i].n)}</b><span>Cốp pha, giáo chống là minh họa</span></div><button data-x="${i + 1}" class="ic"${i < n - 1 ? "" : " disabled"} aria-label="Bước sau">›</button><button id="xT" class="ic" aria-label="Thôi xem từng bước">${ic("x")}</button>`;
+    $("xb").querySelectorAll("[data-x]").forEach(b => b.onclick = () => xem(id, +b.dataset.x)); $("xT").onclick = thoiXem;
+  }
+  const thoiXem = () => { const o = xem(null); if (o) { sub0 = "bu"; openEl(o.id); } };
+  let ptChon = null, sub0 = "td";
+  function buBody(e) {
+    const q = S.B.tt.state(e, S.d); return `<h3>Trình tự thi công (${E.vn(S.d, false)})</h3>` + e.buoc.map((b, i) => { const p = q[b.k], [x, y] = S.B.tt.ngay(b), k = p >= .9995 ? "done" : p > 0 ? "doing" : "todo"; return `<button class="tk" data-b="${i}"><span class="n"><b>${i + 1}. ${h(b.n)}</b><i style="color:${COL[k]}">${k === "done" ? "Xong" : k === "doing" ? E.pct(p) : "Chưa"}</i></span><span class="mut">${x == null ? "Chưa có ngày" : x === y || y == null ? E.vn(x, false) : `${E.vn(x, false)} đến ${E.vn(y, false)}`}, ${b.sau ? `sau ${b.sau} ${b.ngay} ngày` : b.c}</span></button>`; }).join("") + '<div class="mut" style="margin-top:8px">Chạm vào một bước để xem trên mô hình. Nhiều bước chung một mã thì ngày được chia theo trình tự, là ước tính.</div>';
+  }
+  function paint3d() { const bq = { tt: buocNay("tt"), kh: buocNay("kh") }; V.buoc(bq); for (const e of G.model.elements) V.set("tt", e.id, Object.assign(elState(e, S.d), { b: !!e.buoc && Object.values(bq.tt.state(e)).some(x => x > 0) })); V.pins(lois().filter(r => H.open(r) && r.els.length && H.day(r) <= S.d).map(r => ({ id: r.id, el: r.els[0], pt: r.pt, c: pinC(r) }))); V.draw(); }
   function setDay(d) { S.d = Math.max(S.d0, Math.min(S.d1, d)); $("day").value = S.d; $("dD").textContent = E.vn(S.d); $("dS").textContent = S.d > S.now ? "Dự báo" : S.d === S.now ? "Hôm nay" : `Đạt ${p1(E.overall(G.tasks, t => act(t, S.d)))}`; paint3d(); }
   function bindView(cv) {
     let dn = null, many = false; const on = new Set(); cv.addEventListener("pointerdown", e => { on.add(e.pointerId); if (on.size > 1) many = true; else { many = false; dn = [e.clientX, e.clientY]; } });
-    const up = e => { on.delete(e.pointerId); if (many || !dn || e.type !== "pointerup" || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 9) return; const p = V.pick(e); if (p && p.pin) return openRec(p.pin, true); if (p) openEl(p.e.id); else closeAll(); };
+    const up = e => { on.delete(e.pointerId); if (many || !dn || e.type !== "pointerup" || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 9) return; const p = V.pick(e); if (p && p.pin) return openRec(p.pin, true); if (xi) return; ptChon = p ? p.pt : null; if (p) openEl(p.e.id); else closeAll(); };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   }
   function openEl(id, code) {
@@ -90,11 +104,11 @@
 
   // ---------- công tác ----------
   function taskSheet(code, id, root) {
-    const o = { root, el: id || elOf.get(code), code, sub: "td", html() {
+    const e0 = id && el(id), o = { root, el: id || elOf.get(code), code, sub: e0 && e0.buoc ? sub0 : "td", html() {
       const t = by.get(o.code), e = id && el(id), L = e ? tasksOf(e) : [t], open = lois().filter(r => H.open(r) && (e ? r.els.includes(e.id) || r.codes.some(c => L.some(x => x.code === c)) : r.codes.includes(t.code))).length;
-      return `<h2>${h(e ? e.name : t.label)}</h2><div class="mut">${e ? h(e.level) : h(t.code)}${open ? `, <b style="color:${COL.late}">${open} lỗi đang mở</b>` : ""}</div><div class="acts"><button class="btn" data-a="kl">${ic("kl")}Khối lượng</button><button class="btn" data-a="anh">${ic("cam")}Chụp ảnh</button></div><div class="seg">${[["td", "Tiến độ"], ["hs", "Hồ sơ"], ["kl", "Khối lượng"]].map(x => `<button data-s="${x[0]}" aria-pressed="${o.sub === x[0]}">${x[1]}</button>`).join("")}</div>` + (o.sub === "td" ? tdBody(t, L) : o.sub === "hs" ? hsBody(t, L, e) : klBody(t));
+      return `<h2>${h(e ? e.name : t.label)}</h2><div class="mut">${e ? h(e.level) : h(t.code)}${open ? `, <b style="color:${COL.late}">${open} lỗi đang mở</b>` : ""}</div><div class="acts"><button class="btn" data-a="kl">${ic("kl")}Khối lượng</button><button class="btn" data-a="anh">${ic("cam")}Chụp ảnh</button></div><div class="seg">${[["td", "Tiến độ"], ...(e && e.buoc ? [["bu", "Các bước"]] : []), ["hs", "Hồ sơ"], ["kl", "Khối lượng"]].map(x => `<button data-s="${x[0]}" aria-pressed="${o.sub === x[0]}">${x[1]}</button>`).join("")}</div>` + (o.sub === "td" ? tdBody(t, L) : o.sub === "bu" ? buBody(e) : o.sub === "hs" ? hsBody(t, L, e) : klBody(t));
     }, bind(R) {
-      const t = by.get(o.code), e = id && el(id); R.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { o.sub = b.dataset.s; again(); }); R.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { o.code = b.dataset.t; again(); }); R.querySelectorAll("[data-r]").forEach(b => b.onclick = () => openRec(b.dataset.r)); R.querySelectorAll("[data-go]").forEach(b => b.onclick = () => taskSheet(b.dataset.go)); const m = R.querySelector("[data-mo]"); if (m) m.onclick = () => showOn(t.code);
+      const t = by.get(o.code), e = id && el(id); R.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { o.sub = sub0 = b.dataset.s; again(); }); R.querySelectorAll("[data-b]").forEach(b => b.onclick = () => xem(id, +b.dataset.b)); R.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { o.code = b.dataset.t; again(); }); R.querySelectorAll("[data-r]").forEach(b => b.onclick = () => openRec(b.dataset.r)); R.querySelectorAll("[data-go]").forEach(b => b.onclick = () => taskSheet(b.dataset.go)); const m = R.querySelector("[data-mo]"); if (m) m.onclick = () => showOn(t.code);
       R.querySelectorAll("[data-a=kl]").forEach(b => b.onclick = () => klForm(t)); R.querySelector("[data-a=anh]").onclick = guard(async () => { const P = await May.photo(true); if (P.length) anhForm(t, e, P); });
     } }; if (!root && !id) o.size = "up"; sheet(o);
   }
@@ -167,14 +181,14 @@
     $("prj").textContent = G.name; const nk = G.diaries[0]; $("src").textContent = `Số liệu ${E.vn(G.date, false)}${nk ? `, nhật ký tới ${E.vn(nk.d, false)}` : ""}`; const n = left(); $("bGui").hidden = !ops.length; $("bGui").innerHTML = ic("gui") + (n ? `<i>${n}</i>` : "");
     const mo = lois().filter(H.open).length; $("bL").innerHTML = ic("pin") + (mo ? `${mo} lỗi đang mở` : "Lỗi hiện trường"); $("legend").innerHTML = [["done", "Xong"], ["doing", "Đang làm"], ["risk", "Nguy cơ chậm"], ["late", "Trễ hạn"]].map(x => `<span><i style="background:${COL[x[0]]}"></i>${x[1]}</span>`).join(""); paintMo(); if (tab !== "Mo") go(tab, true); else nav();
   }
-  function nav() { $("nav").hidden = !G; const n = { Gh: left() }; $("nav").innerHTML = TABS.map(t => `<button data-t="${t[0]}"${tab === t[0] ? ' aria-current="page"' : ""}>${ic(t[1])}${t[2]}${n[t[0]] ? `<i>${n[t[0]]}</i>` : ""}</button>`).join(""); $("nav").querySelectorAll("button").forEach(b => b.onclick = () => { closeAll(); go(b.dataset.t); }); }
+  function nav() {  $("nav").hidden = !G; const n = { Gh: left() }; $("nav").innerHTML = TABS.map(t => `<button data-t="${t[0]}"${tab === t[0] ? ' aria-current="page"' : ""}>${ic(t[1])}${t[2]}${n[t[0]] ? `<i>${n[t[0]]}</i>` : ""}</button>`).join(""); $("nav").querySelectorAll("button").forEach(b => b.onclick = () => { xem(null); closeAll(); go(b.dataset.t); }); }
   function go(t, stay) { tab = t; for (const x of ["Mo", "Ct", "Cb", "Gh", "Tr"]) $("t" + x).hidden = x !== t; if (t === "Mo") V.draw(); else if (t === "Ct") paintCt(); else if (t === "Cb") paintCb(); else if (t === "Gh") paintGh(); nav(); }
   function empty() { go0(); $("tTr").innerHTML = `<h2>Chưa có số liệu</h2><p>Trên máy tính, mở Tiến độ 3D, bấm Điện thoại rồi Xuất file. Gửi file đó sang điện thoại qua Zalo hoặc Drive, rồi mở ở đây.</p><button class="btn pri" id="eO">${ic("nhan")}Mở file từ máy tính</button>`; $("eO").onclick = async () => nhan(await May.open()); }
   const go0 = () => { for (const x of ["Mo", "Ct", "Cb", "Gh"]) $("t" + x).hidden = true; $("tTr").hidden = false; $("nav").hidden = true; };
 
   $("bV").innerHTML = ic("home"); $("bG").innerHTML = ic("mat"); $("bX").innerHTML = ic("tach"); const tog = (b, f) => $(b).onclick = () => { const o = $(b).getAttribute("aria-pressed") !== "true"; $(b).setAttribute("aria-pressed", o); f(o); };
-  $("bV").onclick = () => V.home(); tog("bG", o => { V.ghost(o); toast(o ? "Đang hiện mờ phần chưa làm" : "Chỉ hiện phần đã làm", 1600); }); tog("bX", o => V.boom(o)); $("bL").onclick = () => { closeAll(); cb = "loi"; go("Cb"); }; $("day").oninput = () => setDay(+$("day").value); $("now").onclick = () => setDay(S.now); $("bDB").onclick = openFc; $("bHm").onclick = () => G && openSrc(); $("bGui").onclick = () => { closeAll(); go("Gh"); }; $("q").oninput = paintCt; new ResizeObserver(fit).observe($("sh"));
-  May.onBack(() => { if (!$("big").hidden) { $("big").hidden = true; return true; } if (stack.length) { closeTop(); return true; } if (G && tab !== "Mo") { go("Mo"); return true; } return false; });
+  $("bC").innerHTML = ic("gian"); $("bV").onclick = () => V.home(); tog("bC", o => { if (V) V.chiTiet(o); toast(o ? "Hiện cốp pha, giáo chống, hố đào" : "Chỉ hiện khối bê tông, tường", 1600); }); tog("bG", o => { V.ghost(o); toast(o ? "Đang hiện mờ phần chưa làm" : "Chỉ hiện phần đã làm", 1600); }); tog("bX", o => V.boom(o)); $("bL").onclick = () => { closeAll(); cb = "loi"; go("Cb"); }; $("day").oninput = () => setDay(+$("day").value); $("now").onclick = () => setDay(S.now); $("bDB").onclick = openFc; $("bHm").onclick = () => G && openSrc(); $("bGui").onclick = () => { closeAll(); go("Gh"); }; $("q").oninput = paintCt; new ResizeObserver(fit).observe($("sh"));
+  May.onBack(() => { if (!$("big").hidden) { $("big").hidden = true; return true; } if (xi) { thoiXem(); return true; } if (stack.length) { closeTop(); return true; } if (G && tab !== "Mo") { go("Mo"); return true; } return false; });
   window.nkImport = guard(async () => nhan(await May.shared()));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && G && S && E.today() !== S.now) { S = null; compute(); paint(); } }); // mở lại vào ngày hôm sau
   const L = await names(); if (L.length) await useHm(L.includes(cfg.cur) ? cfg.cur : L[0]); else empty(); await window.nkImport(); window.APP = { get S() { return S; }, get db() { return db; }, get ops() { return ops; }, get G() { return G; }, get V() { return V; }, nhan, openEl, taskSheet, go };

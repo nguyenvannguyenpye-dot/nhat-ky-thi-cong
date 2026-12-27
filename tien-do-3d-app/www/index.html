@@ -6,8 +6,8 @@
 <main>
   <section id="tMo">
     <div id="kpi"><div><span>Thực tế</span><b id="kTT"></b></div><div><span>Kế hoạch</span><b id="kKH"></b></div><button id="bDB"><span>Dự báo <em id="kLT"></em></span><b id="kDB"></b></button></div>
-    <div id="view"><canvas id="cv"></canvas><div id="lv"></div>
-      <div id="tools"><button id="bV" class="ic" aria-label="Góc nhìn gốc"></button><button id="bG" class="ic" aria-label="Hiện mờ phần chưa làm" aria-pressed="false"></button><button id="bX" class="ic" aria-label="Tách tầng" aria-pressed="false"></button></div>
+    <div id="view"><canvas id="cv"></canvas><div id="lv"></div><div id="xb" hidden></div>
+      <div id="tools"><button id="bV" class="ic" aria-label="Góc nhìn gốc"></button><button id="bC" class="ic" aria-label="Chi tiết thi công" aria-pressed="true"></button><button id="bG" class="ic" aria-label="Hiện mờ phần chưa làm" aria-pressed="false"></button><button id="bX" class="ic" aria-label="Tách tầng" aria-pressed="false"></button></div>
       <div id="legend"></div><button id="bL"></button></div>
     <div id="time"><div id="dl"><b id="dD"></b><span id="dS"></span></div><input type="range" id="day" aria-label="Ngày đang xem"><button id="now">Hôm nay</button></div>
   </section>
@@ -19,5 +19,5 @@
 <nav id="nav"></nav>
 <div id="dim" hidden></div><div id="sh" hidden role="dialog" aria-modal="false"><button id="shH" aria-label="Kéo cao hoặc thu thấp"></button><button id="shX" class="ic" aria-label="Đóng"></button><div id="shB"></div></div>
 <div id="big" hidden></div><div id="toast" role="status"></div><input type="file" id="fJ" accept=".json,application/json,application/octet-stream" hidden><input type="file" id="fP" accept="image/*" multiple hidden>
-<script src="capacitor.js"></script><script src="lib/three.bundle.js"></script><script src="lib/engine.js"></script><script src="lib/view.js"></script><script src="lib/hoso.js"></script><script src="lib/phan-tich.js"></script><script src="lib/loi.js"></script><script src="lib/doc-loi.js"></script><script src="lib/dong-bo.js"></script><script src="may.js"></script><script src="app.js"></script>
+<script src="capacitor.js"></script><script src="lib/three.bundle.js"></script><script src="lib/engine.js"></script><script src="lib/khoi.js"></script><script src="lib/buoc.js"></script><script src="lib/view.js"></script><script src="lib/hoso.js"></script><script src="lib/phan-tich.js"></script><script src="lib/loi.js"></script><script src="lib/doc-loi.js"></script><script src="lib/dong-bo.js"></script><script src="may.js"></script><script src="app.js"></script>
 </body></html>

@@ -16,7 +16,7 @@
   document.title = "Tiến độ 3D – " + model.code;
   for (const e of model.elements) for (const c of [...e.stages, ...(e.finish || [])]) if (!elOf.has(c)) elOf.set(c, e.id);
   HM = model.hm || model.code; const flat = !model.elements.length; $("no3d").hidden = !flat; if (flat) document.body.classList.add("flat");
-  V = flat ? Object.fromEntries("draw render home set mode levels ghost boom select hot focus pick".split(" ").map(k => [k, () => null])) : window.View3D($("cv"), model);
+  V = flat ? Object.fromEntries("xemBuoc chiTiet buoc draw render home set mode levels ghost boom select hot focus pick".split(" ").map(k => [k, () => null])) : window.View3D($("cv"), model);
   HS = window.HoSoUI({ S, model, HM, act: (t, d) => act(t, d), elName: id => { const e = model.elements.find(x => x.id === id); return e ? e.name + (e.level && !e.name.toLowerCase().includes(e.level.toLowerCase()) ? ", " + e.level.toLowerCase() : "") : id; }, toast, selTask: (c, f, rt) => { S.rt = rt || "hs"; selTask(c, f); }, selHm, recalc: () => { compute(); paint(); }, refresh: () => { S.pt = window.PhanTich.make({ tasks: S.tasks, now: S.now, hist: S.hist, diaries: S.diaries, db: HS.db }); HS.compute(); paint3d(); paintLeft(); if (S.code) paintRight(); } });
 
   // ---------- nạp dữ liệu ----------
@@ -44,10 +44,12 @@
     HS.linkNk();
     S.F = E.forecast(S.tasks, S.now); S.fl = E.floats(S.tasks, S.now); S.fin = E.finishOf(S.tasks, S.F); S.planFin = Math.max(...S.tasks.map(t => t.end));
     const r = E.detect({ tasks: S.tasks, now: S.now, F: S.F, fl: S.fl, diaries: S.diaries, space: model.space, holidays: S.holidays }); S.alerts = r.alerts; S.seen = r.seen; HS.compute();
-    S.pt = window.PhanTich.make({ tasks: S.tasks, now: S.now, hist: S.hist, diaries: S.diaries, db: HS.db }); S.d0 = Math.min(...S.tasks.map(t => t.start)) - 2; S.d1 = Math.max(S.fin, S.planFin) + 4; S.curve = [];
+    S.pt = window.PhanTich.make({ tasks: S.tasks, now: S.now, hist: S.hist, diaries: S.diaries, db: HS.db }); S.d0 = Math.min(...S.tasks.map(t => t.start)) - 2; S.d1 = Math.max(S.fin, S.planFin) + 4; S.curve = []; S.B = { tt: Buoc.make(fB.tt, S.d0, S.d1), kh: Buoc.make(fB.kh, S.d0, S.d1) };
     for (let d = S.d0; d <= S.d1; d++) S.curve.push([d, E.overall(S.tasks, t => E.planAt(t, d)), E.overall(S.tasks, t => act(t, d))]);
   }
   const act = (t, d) => E.actualAt(t, d, S.hist, S.now, S.F);
+  // các bước thi công: đổi % của mã công tác sang % của từng bước
+  const fB = { tt: (c, d) => by.has(c) ? act(by.get(c), d) : 0, kh: (c, d) => by.has(c) ? E.planAt(by.get(c), d) : 0 }, buocNay = m => { const q = new Map(), d = S.d; return { state: e => { if (!q.has(e.id)) q.set(e.id, S.B[m].state(e, d)); return q.get(e.id); }, f: c => fB[m](c, d) }; };
   function elState(e, d, mode) {
     const L = [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean), core = e.stages.map(c => by.get(c)).filter(Boolean), f = mode === "kh" ? E.planAt : act;
     let a = 0, b = 0; for (const t of core) { a += t.dur * f(t, d); b += t.dur; } const p = b ? a / b : 0; if (mode === "kh") return { k: p >= .9995 ? "done" : p > 0 ? "doing" : "todo", p };
@@ -55,7 +57,7 @@
   }
 
   // ---------- vẽ ----------
-  function paint3d() { for (const e of model.elements) for (const m of ["tt", "kh"]) V.set(m, e.id, elState(e, S.d, m)); V.pins(HS.X.pins(S.d)); V.draw(); }
+  function paint3d() { const bq = { tt: buocNay("tt"), kh: buocNay("kh") }; V.buoc(bq); for (const e of model.elements) for (const m of ["tt", "kh"]) V.set(m, e.id, Object.assign(elState(e, S.d, m), { b: !!e.buoc && Object.values(bq[m].state(e)).some(x => x > 0) })); V.pins(HS.X.pins(S.d)); V.draw(); }
   const p1 = x => (x * 100).toFixed(1).replace(".", ",") + "%";
   function paintTop() {
     const tt = E.overall(S.tasks, t => t.p), kh = E.overall(S.tasks, t => E.planAt(t, S.now)), late = S.fin - S.planFin; $("kTT").textContent = p1(tt); $("kKH").textContent = p1(kh); $("kKX").textContent = E.vn(S.planFin);
@@ -86,19 +88,30 @@
       L.innerHTML = o || '<p class="empty">Không tìm thấy công tác nào.</p>'; L.querySelectorAll(".it").forEach(b => b.onclick = () => selTask(b.dataset.c, true));
     }
   }
-  function selTask(c, focus) { const id = elOf.get(c); S.code = c; S.sel = id || "?"; V.select(id || null); if (id && focus) { if (S.lv && !S.lv.has(model.elements.find(e => e.id === id).level)) setLv(null); V.focus(id); } paintRight(); if (S.tab === "T") $("list").querySelectorAll(".it").forEach(b => b.classList.toggle("on", b.dataset.c === c)); }
-  function selEl(id) { const e = model.elements.find(x => x.id === id), L = [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean), t = L.find(t => E.status(t, act(t, S.d), S.d).k === "late") || L.find(t => act(t, S.d) < .9995) || L[L.length - 1]; if (t) selTask(t.code); }
-  function selHm() { S.code = S.sel = "@"; V.select(null); paintRight(); if (S.tab === "H") paintLeft(); }
-  function selDb() { S.code = S.sel = "@db"; V.select(null); paintRight(); }
-  function clear() { S.sel = S.code = null; S.al = -1; V.select(null); $("right").hidden = true; paintLeft(); }
+  function selTask(c, focus) { const id = elOf.get(c); if (id !== S.sel) { xem(null); if (focus) S.pt3 = null; } S.code = c; S.sel = id || "?"; V.select(id || null); if (id && focus) { if (S.lv && !S.lv.has(model.elements.find(e => e.id === id).level)) setLv(null); V.focus(id); } paintRight(); if (S.tab === "T") $("list").querySelectorAll(".it").forEach(b => b.classList.toggle("on", b.dataset.c === c)); }
+  function selEl(id, pt) { if (pt) S.pt3 = pt; const e = model.elements.find(x => x.id === id), L = [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean), t = L.find(t => E.status(t, act(t, S.d), S.d).k === "late") || L.find(t => act(t, S.d) < .9995) || L[L.length - 1]; if (t) selTask(t.code); }
+  function selHm() { xem(null); S.code = S.sel = "@"; V.select(null); paintRight(); if (S.tab === "H") paintLeft(); }
+  function selDb() { xem(null); S.code = S.sel = "@db"; V.select(null); paintRight(); }
+  function clear() { xem(null); S.sel = S.code = null; S.al = -1; V.select(null); $("right").hidden = true; paintLeft(); }
+  // ---------- xem từng bước ----------
+  function xem(i, moi) {
+    const box = $("xb"); if (i == null) { if (!box.hidden) { box.hidden = true; document.body.classList.remove("xem"); V.xemBuoc(null); S.xi = null; } return; }
+    const e = model.elements.find(x => x.id === S.sel); if (!e || !e.buoc) return; const n = e.buoc.length; i = Math.max(0, Math.min(n - 1, i)); if (S.mode === "ss") setMode("tt"); if (!V.xemBuoc(e.id, i, moi ? S.pt3 : null)) return; S.xi = i; box.hidden = false; document.body.classList.add("xem");
+    box.innerHTML = `<button data-x="${i - 1}"${i ? "" : " disabled"} aria-label="Bước trước">‹</button><div><b>Bước ${i + 1}/${n}: ${h(e.buoc[i].n)}</b><span>Cốp pha, giáo, mái đào là minh họa, không dùng để thi công</span></div><button data-x="${i + 1}"${i < n - 1 ? "" : " disabled"} aria-label="Bước sau">›</button><button data-x="">Thoát</button>`;
+    box.querySelectorAll("button").forEach(b => b.onclick = () => { xem(b.dataset.x === "" ? null : +b.dataset.x); if (S.rt === "bu") paintRight(); });
+  }
+  function buocBody(e) {
+    const q = S.B.tt.state(e, S.d), dg = Buoc.dang(e, q); return `<h3>Trình tự thi công (${E.vn(S.d, false)})</h3>` + e.buoc.map((b, i) => { const p = q[b.k], [x, y] = S.B.tt.ngay(b), k = p >= .9995 ? "done" : p > 0 ? "doing" : "todo"; return `<button class="st${S.xi === i ? " on" : ""}" data-b="${i}" style="--c:${COL[k]}"><span class="n"><b>${i + 1}. ${h(b.n)}</b><i style="color:${COL[k]}">${k === "done" ? "Xong" : k === "doing" ? E.pct(p) : "Chưa"}</i></span><span class="mut">${x == null ? "Chưa có ngày" : x === y || y == null ? E.vn(x, false) : `${E.vn(x, false)} đến ${E.vn(y, false)}`} · ${b.sau ? `sau ${b.sau} ${b.ngay} ngày` : b.c}${i === dg && k === "doing" ? " · đang làm" : ""}</span></button>`; }).join("") + '<p class="mut">Bấm vào một bước để xem trên mô hình. Nhiều bước chung một mã thì ngày được chia theo trình tự, là ước tính.</p>';
+  }
   let nDelay = 7;
   function paintRight() {
     const R = $("right"), t = by.get(S.code), top = R.scrollTop; if (S.code === "@db") { R.hidden = false; R.innerHTML = '<button id="x" aria-label="Đóng">×</button>' + HS.X.why(); $("x").onclick = clear; HS.X.bind(R); R.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.rt = "td"; selTask(b.dataset.go, true); }); R.scrollTop = top; return; } if (S.code === "@") { R.hidden = false; R.innerHTML = '<button id="x" aria-label="Đóng">×</button>' + HS.hmBody(); $("x").onclick = clear; HS.bind(R); return; } if (!t) return; R.hidden = false; const e = model.elements.find(x => x.id === S.sel), L = e ? [...e.stages, ...(e.finish || [])].map(c => by.get(c)).filter(Boolean) : [t], s = E.status(t, act(t, S.d), S.d), f = S.F.get(t.code), fl = S.fl.get(t.code);
     const link = p => p.src === "rule" ? "quy tắc kỹ thuật" : ({ FS: "xong rồi mới làm", SS: "gối đầu từ lúc bắt đầu", FF: "cùng kết thúc", SF: "bắt đầu rồi mới kết thúc" }[p.type] || p.type) + (p.lag ? ` +${p.lag} ngày` : "");
     const mini = (x, p) => { const k = E.status(x, x.p, S.now); return `<button class="st" data-c="${x.code}"><span class="n"><b>${h(x.label)}</b><i style="color:${COL[k.k]}">${E.pct(x.p)}</i></span><span class="mut">${x.code} · ${link(p)}</span></button>`; };
     const pre = t.pre.map(p => [by.get(p.code), p]).filter(x => x[0]), suc = E.successors(S.tasks, t.code), als = S.alerts.filter(a => a.code === t.code), nk = S.diaries.filter(x => x.d <= S.d).flatMap(x => x.lines.filter(l => l.hm === t.hm && E.codesOf(l, [t]).length).map(l => [x.d, l.text, x.file])).slice(0, 6);
-    const head = `<button id="x" aria-label="Đóng">×</button><h2>${h(e ? e.name : t.label)}</h2><div class="mut">${e ? h(e.level) + (e.note ? ". " + h(e.note) : "") : flat ? t.code : "Công tác này không có khối trên mô hình"}</div><div class="tabs rt" role="tablist">${[["td", "Tiến độ"], ["hs", "Hồ sơ"], ["kl", "Khối lượng"], ["ls", "Lịch sử"]].map(x => `<button role="tab" data-t="${x[0]}" aria-selected="${S.rt === x[0]}">${x[1]}</button>`).join("")}</div>`;
+    const head = `<button id="x" aria-label="Đóng">×</button><h2>${h(e ? e.name : t.label)}</h2><div class="mut">${e ? h(e.level) + (e.note ? ". " + h(e.note) : "") : flat ? t.code : "Công tác này không có khối trên mô hình"}</div><div class="tabs rt" role="tablist">${[["td", "Tiến độ"], ...(e && e.buoc ? [["bu", "Các bước"]] : []), ["hs", "Hồ sơ"], ["kl", "Khối lượng"], ["ls", "Lịch sử"]].map(x => `<button role="tab" data-t="${x[0]}" aria-selected="${S.rt === x[0]}">${x[1]}</button>`).join("")}</div>`;
     const pick = e && L.length > 1 ? `<select id="pk" aria-label="Chọn công tác">${L.map(x => `<option value="${x.code}"${x === t ? " selected" : ""}>${h(x.name)}</option>`).join("")}</select>` : "", tabs = () => { R.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { S.rt = b.dataset.t; paintRight(); R.scrollTop = 0; }); $("x").onclick = clear; if ($("pk")) $("pk").onchange = ev => { S.code = ev.target.value; paintRight(); }; };
+    if (S.rt === "bu" && (!e || !e.buoc)) S.rt = "td"; if (S.rt === "bu") { R.innerHTML = head + buocBody(e); tabs(); R.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { xem(+b.dataset.b, S.xi == null); paintRight(); }); R.scrollTop = top; return; }
     if (S.rt !== "td") { R.innerHTML = head + pick + (S.rt === "hs" ? HS.body(t, e, L) : S.rt === "kl" ? HS.X.volBody(t) : HS.history(t, e, L)); tabs(); HS.bind(R, t, e, L); R.scrollTop = top; return; }
     R.innerHTML = head + `
       <h3>Các công tác của khối này (${E.vn(S.d, false)})</h3>${L.map(x => { const p = act(x, S.d), k = E.status(x, p, S.d); return `<button class="st${x.code === t.code ? " on" : ""}" data-c="${x.code}" style="--c:${COL[k.k]}"><span class="n"><b>${h(x.name)}</b><i>${E.pct(p)}</i></span><span class="pb" style="display:block"><i style="width:${p * 100}%"></i><u style="left:calc(${E.planAt(x, S.d) * 100}% - 1px)" title="Kế hoạch"></u></span><span class="mut">${k.text}</span></button>`; }).join("")}<div class="mut" style="margin-top:5px">Vạch đứng là mức kế hoạch.</div>
@@ -116,14 +129,15 @@
   // ---------- điều khiển ----------
   const press = (box, f) => box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", f(b)));
   function legend() { const K = S.hsv && S.mode !== "kh" ? [[COL.done, "Xong, đủ biên bản nghiệm thu"], [COL.doing, "Đang làm"], [COL.risk, "Có việc chờ xử lý"], [COL.late, "Xong, chưa nhập biên bản nghiệm thu"]] : S.mode === "kh" ? [["#8295a9", "Đã xong theo kế hoạch"], [COL.doing, "Đang làm theo kế hoạch"]] : [[COL.done, "Xong"], [COL.doing, "Đang làm đúng kế hoạch"], [COL.risk, "Nguy cơ chậm"], [COL.late, "Trễ hạn, quá hạn"], ...($("bG").getAttribute("aria-pressed") === "true" ? [["#c3ccd5", "Chưa làm"]] : [])]; const f = L => L.map(x => `<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join(""); $("legend").innerHTML = f(K); $("legR").innerHTML = f([["#8295a9", "Đã xong"], [COL.doing, "Đang làm"]]); $("legR").hidden = S.mode !== "ss"; $("legend").classList.toggle("half", S.mode === "ss"); }
-  function setMode(m) { const was = S.mode; S.mode = m; press($("mode"), b => b.dataset.m === m); V.mode(m); legend(); if (S.curve) paintDate(); if ((was === "ss") !== (m === "ss")) V.home(); }
-  function setLv(s) { S.lv = s; press($("lv"), b => s ? s.has(b.dataset.l) : !b.dataset.l); V.levels(s); }
+  function setMode(m) { const was = S.mode; if (m === "ss") xem(null); S.mode = m; press($("mode"), b => b.dataset.m === m); V.mode(m); legend(); if (S.curve) paintDate(); if ((was === "ss") !== (m === "ss")) V.home(); }
+  function setLv(s) { xem(null); S.lv = s; press($("lv"), b => s ? s.has(b.dataset.l) : !b.dataset.l); V.levels(s); }
   const LV = [...new Set(model.elements.map(e => e.level))], ord = ["Móng", ...model.levels.map(l => l[0])]; LV.sort((a, b) => (ord.indexOf(a) + 99) % 99 - (ord.indexOf(b) + 99) % 99);
   $("lv").innerHTML = ["", ...LV].map(l => `<button data-l="${h(l)}">${h(l || "Tất cả")}</button>`).join("");
   $("lv").querySelectorAll("button").forEach(b => b.onclick = ev => { const l = b.dataset.l; if (!l) return setLv(null); const s = new Set(ev.ctrlKey && S.lv ? S.lv : []); s.has(l) ? s.delete(l) : s.add(l); setLv(s.size ? s : null); });
   $("mode").querySelectorAll("button").forEach(b => b.onclick = () => setMode(b.dataset.m));
-  $("bX").onclick = () => { const o = $("bX").getAttribute("aria-pressed") !== "true"; $("bX").setAttribute("aria-pressed", o); V.boom(o); }; $("bV").onclick = () => V.home();
+  $("bX").onclick = () => { const o = $("bX").getAttribute("aria-pressed") !== "true"; $("bX").setAttribute("aria-pressed", o); V.boom(o); }; $("bV").onclick = () => { xem(null); V.home(); };
   $("bG").onclick = () => { const o = $("bG").getAttribute("aria-pressed") !== "true"; $("bG").setAttribute("aria-pressed", o); V.ghost(o); legend(); };
+  $("bC").onclick = () => { const o = $("bC").getAttribute("aria-pressed") !== "true"; $("bC").setAttribute("aria-pressed", o); V.chiTiet(o); };
   $("bH").onclick = () => { S.hsv = !S.hsv; $("bH").setAttribute("aria-pressed", S.hsv); legend(); paint3d(); };
   const aim = on => { S.aim = on; $("bL").setAttribute("aria-pressed", on); document.body.classList.toggle("aim", on); }; $("bL").onclick = () => { if (S.mode !== "tt") setMode("tt"); aim(!S.aim); if (S.aim) toast("Chạm vào chỗ có lỗi trên mô hình. Bấm Esc để thôi.", 5000); };
   $("tH").onclick = () => { S.tab = "H"; paintLeft(); };
@@ -135,10 +149,10 @@
   $("play").onclick = () => { if (timer) return stop(); if (!S.curve) return; if (S.d >= S.d1) setDay(S.d0); $("play").textContent = "❚❚"; $("play").setAttribute("aria-label", "Dừng"); timer = setInterval(() => { if (S.d >= S.d1) return stop(); setDay(S.d + 1); }, 90); };
   $("now").onclick = () => { stop(); if (S.curve) setDay(S.now); };
   const cv = $("cv"), tip = $("tip"); let dn = null; cv.addEventListener("pointerdown", e => { dn = [e.clientX, e.clientY]; tip.style.display = "none"; });
-  cv.addEventListener("pointerup", e => { if (!dn || e.button || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5) { dn = null; return; } dn = null; const p = S.curve && V.pick(e); if (p && p.pin && !S.aim) { const r = HS.db.recs.find(x => x.id === p.pin); S.rt = "hs"; selEl(p.e.id); if (r) HS.form(r); return; } if (S.aim) { if (!p || !p.pt) return; aim(false); S.rt = "hs"; selEl(p.e.id); HS.X.newLoi(p.e, p.pt, S.code); return; } p ? selEl(p.e.id) : clear(); });
+  cv.addEventListener("pointerup", e => { if (!dn || e.button || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5) { dn = null; return; } dn = null; const p = S.curve && V.pick(e); if (p && p.pin && !S.aim) { const r = HS.db.recs.find(x => x.id === p.pin); S.rt = "hs"; selEl(p.e.id); if (r) HS.form(r); return; } if (S.aim) { if (!p || !p.pt) return; aim(false); S.rt = "hs"; selEl(p.e.id); HS.X.newLoi(p.e, p.pt, S.code); return; } if (S.xi != null) return; p ? selEl(p.e.id, p.pt) : clear(); });
   let mv = 0; cv.addEventListener("pointermove", e => { if (e.buttons || mv || !S.curve) return; mv = requestAnimationFrame(() => { mv = 0; const p = V.pick(e); V.hot(p ? p.e.id : null); cv.style.cursor = p ? "pointer" : ""; if (!p) { tip.style.display = "none"; return; } const s = elState(p.e, S.d, p.m), r = cv.getBoundingClientRect(); const pr = p.pin && HS.db.recs.find(x => x.id === p.pin); tip.textContent = pr ? `Lỗi${pr.no ? " " + pr.no : ""}: ${pr.title}` : `${p.e.name}: ${E.pct(s.p)}`; tip.style.display = "block"; tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 220) + "px"; tip.style.top = e.clientY - r.top + 14 + "px"; }); });
   cv.addEventListener("pointerleave", () => { tip.style.display = "none"; V.hot(null); });
-  addEventListener("keydown", e => { if (e.key === "Escape" && !$("dlg").open) S.aim ? aim(false) : clear(); }); new ResizeObserver(() => { if (S.curve && !drag) requestAnimationFrame(paintCurve); }).observe(cur);
+  addEventListener("keydown", e => { if (e.key === "Escape" && !$("dlg").open) S.aim ? aim(false) : S.xi != null ? (xem(null), paintRight()) : clear(); }); new ResizeObserver(() => { if (S.curve && !drag) requestAnimationFrame(paintCurve); }).observe(cur);
 
   $("bSrc").onclick = async () => {
     const c = await PC.cfg(), D = $("dlg"); D.innerHTML = `<h2>Nguồn dữ liệu</h2>
