@@ -59,3 +59,6 @@ dialog.anhto{width:auto;max-width:94vw;padding:12px}.anhto img{display:block;max
 .moi #view{container-type:inline-size}#bar button{white-space:nowrap}#bar>*{flex:none}
 @container (max-width:1130px){.moi #sub button,.moi #bHT{font-size:0}.moi #sub button .i,.moi #bHT .i{display:block}.moi #mode .i{display:none}.moi #bar{gap:6px;left:60px;right:8px}.moi #mode button,.moi #mVL button,.moi #sub button,.moi #bHT{padding-left:9px;padding-right:9px}#bLv{min-width:0!important}#lvN:before{content:""!important}}
 @container (max-width:760px){.moi #mode button,.moi #mVL button{padding:6px 8px;font-size:12.500px}.moi #bar{gap:6px}#lvN:before{content:""}#bar .dd>button#bLv{min-width:0}}
+/* khung rất hẹp (màn hình nhỏ, mở cả hai ngăn): thanh nút xuống hai hàng, không cho khung 3D bị cuộn lệch */
+.moi #view{overflow:clip}
+@container (max-width:960px){.moi #bar{flex-wrap:wrap;row-gap:6px}.moi #sub{margin-left:0}.moi .tag,#xb{top:92px}}
