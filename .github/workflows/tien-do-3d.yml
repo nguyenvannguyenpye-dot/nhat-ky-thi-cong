@@ -17,8 +17,9 @@ jobs:
       - run: npm test
       - run: npm run build
         env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - run: cp ket-noi/TienDo3D-Claude.mcpb dist/
       - uses: actions/upload-artifact@v4
-        with: { name: exe, path: tien-do-3d/dist/*.exe, compression-level: 0, retention-days: 3 }
+        with: { name: exe, path: "tien-do-3d/dist/TienDo3D*", compression-level: 0, retention-days: 3 }
   thu:
     needs: dung
     runs-on: windows-latest
@@ -57,8 +58,8 @@ jobs:
         with:
           tag_name: tien-do-3d-latest
           name: Tiến độ 3D (Windows)
-          body: "TienDo3D-CaiDat.exe: cài vào máy. TienDo3D-ChayNgay.exe: chạy luôn, không cần cài. Phần mềm cần thêm file mô hình .model.json và file mặt bằng .site.json của công trình (không kèm ở đây). App điện thoại nằm ở bản phát hành tien-do-3d-app-latest."
-          files: exe/*.exe
+          body: "TienDo3D-CaiDat.exe: cài vào máy. TienDo3D-ChayNgay.exe: chạy luôn, không cần cài. TienDo3D-Claude.mcpb: bộ kết nối cài vào app Claude trên máy tính, để hỏi Claude về số liệu trong phần mềm (cần bản 0.9.5 trở lên, đang mở). Phần mềm cần thêm file mô hình .model.json và file mặt bằng .site.json của công trình (không kèm ở đây). App điện thoại nằm ở bản phát hành tien-do-3d-app-latest."
+          files: exe/*
           make_latest: false
       - uses: actions/download-artifact@v4
         with: { name: anh-thu, path: anh }

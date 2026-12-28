@@ -38,7 +38,7 @@
     const c = document.createElement("button"); c.className = "chip"; c.dataset.c = it.code; $("chips").appendChild(c); c.onclick = () => select(it.code); g.addEventListener("click", () => { if (!moved) select(it.code); }); G.set(it.code, { g, st, c });
   }
   // ---------- khung 3D ----------
-  let V = null; try { V = window.SiteView3D({ cv: $("cv3"), site, mau, COL, nhan }); } catch (e) { $("kieu").hidden = true; }   // máy không chạy được 3D thì vẫn xem bản vẽ
+  let V = null; if (!/[?&]ngam=1/.test(location.search)) try { V = window.SiteView3D({ cv: $("cv3"), site, mau, COL, nhan }); } catch (e) { $("kieu").hidden = true; }   // máy không chạy được 3D thì vẫn xem bản vẽ
   const la3 = () => V && S.v !== "md", G2 = new Map(); if (V) for (const it of site.items) { const c = document.createElement("button"); c.className = "chip"; c.textContent = it.short || it.code; c.title = it.name; c.onclick = () => select(it.code); $("chips2").appendChild(c); G2.set(it.code, c); }
   function nhan(N, xa) { // đặt nhãn theo vị trí khối; khối chồng nhau thì nhãn ở xa nhường chỗ
     if (!la3()) return; view.classList.toggle("far", xa > 430);
@@ -152,12 +152,15 @@
       <div class="row"><div>File tiến độ<span>${nguon(c.td, "Chưa thấy trên máy, đang dùng số liệu kèm sẵn")}</span></div><button data-p="tdFile">Chọn file</button></div>
       <div class="row"><div>Bảng giám sát chung các hạng mục<span>${nguon(c.os, "Chưa thấy trên máy, đang dùng số liệu kèm sẵn")}</span></div><button data-p="osFile">Chọn file</button></div>
       <div class="row"><div>Thư mục Google Drive<span>${c.driveDir ? h(c.driveDir) + (c.driveMat ? ". Đang mất kết nối, phần mềm dùng bản đã lưu trong máy" : ". Có file mới hơn thì tự lấy") : "Chưa chọn. Cần cài Google Drive cho máy tính, rồi chọn thư mục chứa file tiến độ, nhật ký"}</span></div><button data-p="driveDir">Chọn thư mục</button></div>
+      ${await KetNoi.dong()}
       <div class="row"><div>Mô hình 3D và mặt bằng<span>${h(site.source || "")}</span></div><button id="dM">Thêm hoặc đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button class="pri" id="dC">Đóng</button></div>`;
-    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); bao(await load(), "Đã đọc xong"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); toast("Đã tìm lại"); }; $("dC").onclick = () => D.close(); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
+    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); bao(await load(), "Đã đọc xong"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); toast("Đã tìm lại"); }; $("dC").onclick = () => D.close(); KetNoi.gan(D, toast); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
   };
   PC.onTd(async () => { try { bao(await load(true), "Đã nạp file vừa đổi"); } catch (e) { toast("Chưa đọc được file vừa đổi, vẫn giữ số liệu cũ", 6000); } });
   $("bM").onclick = e => { const b = e.target.closest("[data-b]"); if (b) { S.b = b.dataset.b; chan(); } };
   document.querySelectorAll(".kpis button").forEach(b => { b.setAttribute("aria-pressed", "false"); b.onclick = () => { S.k = S.k === b.dataset.k ? "" : b.dataset.k; document.querySelectorAll(".kpis button").forEach(q => q.setAttribute("aria-pressed", !!S.k && q.dataset.k === S.k)); S.gap.delete("*"); paintList(); }; });
   S.v = V ? (await PC.get("mb-kieu")) || "hai" : "md"; await load(); kieu(S.v, true); home(); let vw = view.clientWidth; new ResizeObserver(() => { if (!drag && S.b === "bd") { paintCurve(); setDay(S.d); } if (view.clientWidth !== vw) { z.x += (view.clientWidth - vw) / 2; vw = view.clientWidth; } place(); }).observe(view);
-  window.TD3D = { dat: (a, b, c, d) => box([a, b, c, d]), site: true, S, setDay, select, at };
+  window.TD3D = { dat: (a, b, c, d) => box([a, b, c, d]), site: true, S, setDay, select, at, hoi: window.TroLy.site({ S, site, at, models, act, thieu, chiMong, nguon: () => $("src").textContent }), dieuKhien(a) {
+    const d = window.TroLy.ngay(a.ngay, null); if (d != null && (d < S.d0 || d > S.d1)) throw new Error(`Ngày phải từ ${E.vn(S.d0)} đến ${E.vn(S.d1)}`); stop(); if (d != null) setDay(d); if (a.toan_canh) { clear(); home(); } return { man_hinh: "Mặt bằng tổng thể", ngay_dang_xem: E.vn(S.d) };
+  } };
 })().catch(e => { const t = document.getElementById("toast"); t.textContent = "Lỗi: " + e.message; t.classList.add("on"); console.error(e); });

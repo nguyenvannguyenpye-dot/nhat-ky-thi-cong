@@ -4,6 +4,7 @@
   const KIND = { tre: "Chậm hạn", trinhtu: "Sai trình tự", matbang: "Chồng mặt bằng", nhatky: "Lệch nhật ký", nguyco: "Nguy cơ", kehoach: "Kế hoạch", anh: "Ảnh và file", nhanluc: "Nhân lực" };
   let toastT; const toast = (t, ms) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), ms || 3500); };
   const S = { phu: [], nk: {}, tasks: [], hist: [], diaries: [], now: E.today(), d: E.today(), mode: "tt", tab: "A", side: null, page: "td", quiet: false, vl: true, rt: "td", kind: null, q: "", sel: null, code: null, src: null };
+  const NGAM = /[?&]ngam=1/.test(location.search);   // cửa sổ ngầm chỉ để trả lời Claude: không vẽ 3D, không ghi gì
   let model, V, HM, HS, G, TR, AN, by = new Map(), elOf = new Map();
 
   const { model: M, seed, list: MODELS, site: SITE } = await PC.model(); model = M;
@@ -17,7 +18,7 @@
   const ghepMa = () => { elOf = new Map(); for (const e of model.elements) for (const c of [...e.stages, ...(e.finish || [])]) if (!elOf.has(c)) elOf.set(c, e.id); }; ghepMa();
   HM = model.hm || model.code; const flat = !model.elements.length; $("no3d").hidden = !flat; if (flat) document.body.classList.add("flat");
   G = window.Gantt({ host: $("gantt"), E, COL, onSel: c => S.page === "ct" ? selTask(c, true) : selTask(c, true, null, $("right").hidden), onOpen: c => { selTask(c, true); }, onDay: d => { stop(); setDay(d); } });
-  V = flat ? Object.fromEntries("nhip vatLieu xemBuoc chiTiet buoc draw render home set mode levels ghost boom select hot focus pick zoom keo pins".split(" ").map(k => [k, () => null])) : window.View3D($("cv"), model, { troi: true, vatLieu: true });
+  V = flat || NGAM ? Object.fromEntries("nhip vatLieu xemBuoc chiTiet buoc draw render home set mode levels ghost boom select hot focus pick zoom keo pins".split(" ").map(k => [k, () => null])) : window.View3D($("cv"), model, { troi: true, vatLieu: true });
   HS = window.HoSoUI({ S, model, HM, act: (t, d) => act(t, d), elName: id => { const e = model.elements.find(x => x.id === id); return e ? e.name + (e.level && !e.name.toLowerCase().includes(e.level.toLowerCase()) ? ", " + e.level.toLowerCase() : "") : id; }, toast, selTask: (c, f, rt) => { S.rt = rt || "hs"; selTask(c, f); }, selHm, recalc: () => { compute(); paint(); }, refresh: () => { S.pt = window.PhanTich.make({ tasks: S.tasks, now: S.now, hist: S.hist, diaries: S.diaries, db: HS.db }); HS.compute(); paint3d(); paintLeft(); if (S.code) paintRight(); paintPage(); } });
   AN = window.AnhUI({ S, model, HM, HS, elName: id => { const e = model.elements.find(x => x.id === id); return e ? e.name : id; }, toast, chon: (c, el) => selTask(c, true, el), chonKhoi: id => { selEl(id); V.focus(id); }, xong: () => { theoAnh(); compute(); paint(); } });
   TR = window.Trang({ S, model, HM, COL, act: (t, d) => act(t, d), HS, toast, go: { task: c => { setPage("td"); selTask(c, true); }, db: () => { setPage("td"); selDb(); }, al: i => { setPage("td"); side("A", true); $("list").querySelector(`[data-i="${i}"]`).click(); }, ds: k => { setPage("td"); side(k, true); }, loc: k => { setDay(S.now); $("gQ").value = ""; $("gS").value = k; G.filter("", k); setPage("ct"); } } });
@@ -230,9 +231,10 @@
       <div class="row"><div>Thư mục nhật ký<span>${c.diaryMat ? `Không thấy thư mục đã chọn: ${h(c.diaryMat)}` : h(c.diaryDir || "Chưa thấy trên máy")}${S.diaries[0] ? `. Mới nhất ${E.vn(S.diaries[0].d)}` : ""}</span></div><button data-p="diaryDir">Chọn thư mục</button></div>
       <div class="row"><div>Lịch sử % thực tế<span>${S.hist.map(x => E.vn(x.d, false)).slice(-8).join(", ") || "Chưa có"}. Mỗi lần file tiến độ đổi, phần mềm lưu thêm một mốc.</span></div></div>
       <div class="row"><div>Thư mục lưu hồ sơ<span>${h(c.hsDir)}</span></div><button id="dH">Mở</button><button data-p="hsDir">Đổi</button></div>
+      ${await KetNoi.dong()}
       <div class="row"><div>Mẫu biên bản Word<span>${h(HS.forms())}</span></div></div>
       <div class="row"><div>Mô hình 3D<span>${model.version ? "Bản " + h(model.version) + (cu ? " (cũ, chưa có các bước thi công)" : "") + ". " : ""}${h(model.source || "")}</span></div><button id="dM">Thêm hoặc đổi file</button></div><div class="end"><button id="dA">Tự tìm lại</button><button id="dR">Nạp lại</button><button class="pri" id="dC">Đóng</button></div>`;
-    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); bao(await load(), "Đã đọc xong"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); bao(await load(), "Đã nạp lại"); }; $("dC").onclick = () => D.close(); $("dH").onclick = () => PC.hsOpen(HM); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
+    D.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { if (await PC.pick(b.dataset.p)) { D.close(); bao(await load(), "Đã đọc xong"); } }); $("dA").onclick = async () => { await PC.auto(); D.close(); await load(); }; $("dR").onclick = async () => { D.close(); bao(await load(), "Đã nạp lại"); }; $("dC").onclick = () => D.close(); KetNoi.gan(D, toast); $("dH").onclick = () => PC.hsOpen(HM); $("dM").onclick = async () => { const r = await PC.pickModel(); if (r && r.ok) PC.nav(r.code); else if (r) { D.close(); toast(r.err, 6000); } }; D.showModal();
   };
   $("bDT").onclick = () => S.curve && HS.X.phone();
   $("bAI").onclick = async () => {
@@ -259,5 +261,12 @@ Yêu cầu: (1) chỉ ra xung đột hoặc sai trình tự mà danh sách trên
   PC.onNk(async () => { try { const n = await S.napNk(); if (n != null) toast(n > 0 ? `Vừa nhận ${n} nhật ký mới, đã cập nhật` : "Thư mục nhật ký vừa thay đổi, đã cập nhật"); } catch (e) { toast("Chưa đọc được nhật ký vừa đổi: " + e.message, 6000); } });
   PC.onTd(async () => { try { bao(await load(true), "Đã nạp file vừa đổi"); } catch (e) { toast("Chưa đọc được file tiến độ vừa đổi, vẫn giữ số liệu cũ", 6000); } });
 
-  setPage("td"); setMode("tt"); setLv(null); V.home(); await load(); window.TD3D = { S, V, HS, G, setPage, setDay, selTask, selEl, selHm, load };
+  // Claude chỉ được đổi cách xem trên màn hình: khung nhìn, ngày, khối đang chọn
+  function dieuKhien(a) {
+    if (!S.curve) throw new Error("Chưa có số liệu tiến độ của " + HM); const d = window.TroLy.ngay(a.ngay, null), t = a.ma ? by.get(String(a.ma).trim().toUpperCase()) : null, e = a.cau_kien ? model.elements.find(x => x.id === a.cau_kien) : null;
+    if (a.ma && !t) throw new Error(`Không có mã "${a.ma}" trong ${HM}`); if (a.cau_kien && !e) throw new Error(`Không có cấu kiện "${a.cau_kien}" trong ${HM}`); if (d != null && (d < S.d0 || d > S.d1)) throw new Error(`Ngày phải từ ${E.vn(S.d0)} đến ${E.vn(S.d1)}`);
+    stop(); setPage("td"); if (a.khung) setMode({ thuc_te: "tt", ke_hoach: "kh", so_sanh: "ss" }[a.khung] || S.mode); if (d != null) setDay(d); if (e) { if (S.lv && !S.lv.has(e.level)) setLv(null); selEl(e.id); V.focus(e.id); } else if (t) selTask(t.code, true); else if (a.toan_canh) { clear(); V.home(); }
+    return { hang_muc: HM, ngay_dang_xem: E.vn(S.d), khung: { tt: "Thực tế", kh: "Kế hoạch", ss: "So sánh" }[S.mode], dang_chon: S.sel && S.sel !== "?" ? (model.elements.find(x => x.id === S.sel) || {}).name : t ? "Công việc này không có khối trên mô hình" : undefined };
+  }
+  setPage("td"); setMode("tt"); setLv(null); V.home(); await load(); window.TD3D = { S, V, HS, G, setPage, setDay, selTask, selEl, selHm, load, ma: model.code, hoi: window.TroLy.hm({ S, model, HM, act, KIND, elState, HS, PT: window.PhanTich, B: () => S.B.tt, nhipO: (e, d) => nhipO(e, d, "tt"), anh: () => PC.anhList(HM) }), dieuKhien };
 })().catch(e => { const t = document.getElementById("toast"); t.textContent = "Lỗi: " + e.message; t.classList.add("on"); console.error(e); });

@@ -5,7 +5,7 @@ const path = require("path"), fs = require("fs"), Anh = require("./app/anh.js");
 const D_TD = "D:\\THE ANAM\\9. BÁO CÁO TUẦN\\Tiến độ thi công.xlsx", D_NK = "D:\\THE ANAM\\8. NHẬT KÝ THI CÔNG";
 const DIARY = /(?<!\d)(\d{1,2})[-._ ](\d{1,2})[-._ ](\d{4})(?!\d)/, TD = /^Tiến độ thi công.*\.xlsx$/i;
 const user = f => path.join(app.getPath("userData"), f);
-let cfg = { tdFile: "", diaryDir: "", osFile: "", driveDir: "", hsDir: "", open: "" }, win = null;
+let kn = null; let cfg = { tdFile: "", diaryDir: "", osFile: "", driveDir: "", hsDir: "", open: "", claude: true }, win = null;
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "")); } catch (e) { return d; } };
 function writeJson(f, v) { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = f + ".tmp"; fs.writeFileSync(t, JSON.stringify(v)); fs.renameSync(t, f); }
 const isFile = f => { try { return !!f && fs.statSync(f).isFile(); } catch (e) { return false; } };
@@ -57,6 +57,12 @@ const buf = f => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOff
 const buf8 = f => fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "");
 const localIso = ms => { const d = new Date(ms), p = x => String(x).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
 
+// Kết nối với Claude: mọi kênh đều đi qua kn.boc để cửa sổ ngầm chỉ đọc được, không ghi được
+kn = require("./ket-noi.js")({ app, ipcMain, shell, BrowserWindow, dir: __dirname, win: () => win, bat: v => { if (v != null) { cfg.claude = !!v; writeJson(user("cai-dat.json"), cfg); } return cfg.claude !== false; },
+  mo: async code => { if (code) { cfg.open = code; writeJson(user("cai-dat.json"), cfg); await show("index.html"); } else await show("site.html"); }, coSite: () => !!scan()[SITE], coMa: c => models().some(x => x.code === c) || !!bare(c),
+  dau: c => [localIso(Date.now()), dauTd(), dauNk(), dsAnh().map(x => x.f + x.ms).join(), JSON.stringify(scan()), cfg.hsDir, c === SITE ? models().map(x => dauHs(x.code)).join() : dauHs(c)].join("|") });
+const dauHs = c => { try { return fs.statSync(path.join(hsRoot(), ((readJson(fileM(c), null) || {}).hm || c), "ho-so.json")).mtimeMs; } catch (e) { return 0; } };
+
 // Mô hình và mặt bằng không nằm trong bộ cài (kho công khai): lấy file người dùng tải về, rồi giữ mỗi hạng mục một bản trong userData/mo-hinh.
 const MODEL = /^(HM\d+|TMB|MAU).*\.json$/i, SITE = "TMB", MAU = "MAU", dirM = () => user("mo-hinh"), fileM = code => path.join(dirM(), path.basename(code) + ".json");
 const okModel = m => !!(m && /^HM\d+[A-Z]?$/.test(m.code) && Array.isArray(m.elements) && m.elements.length && m.grid && m.levels);
@@ -79,9 +85,9 @@ function bare(code) {
   if (!code || !scan()[SITE] || scan()[code]) return null; const s = readJson(fileM(SITE), null), it = s && s.items.find(x => x.code === code), sd = (s && s.seed) || { tasks: [] }; if (!it || it.noTask) return null; const hm = it.hm || it.code;
   return { model: { code, hm, name: it.name, version: "", source: "Chưa có mô hình 3D", grid: {}, levels: [], rules: [], space: [], elements: [] }, seed: { date: sd.date, tasks: sd.tasks.filter(t => t.hm === hm), holidays: sd.holidays || [], history: sd.history || [], diaries: [] } };
 }
-ipcMain.handle("model:get", () => {
-  const b = bare(cfg.open); if (b) return { ...b, list: [...models(), { code: b.model.code, name: b.model.name }], site: true };
-  const L = models(), code = L.some(x => x.code === cfg.open) ? cfg.open : L.length ? L[0].code : null; if (code) { const m = readJson(fileM(code), null); return { model: m, seed: (m && m.seed) || null, list: L, site: !!scan()[SITE] }; }
+ipcMain.handle("model:get", e => {
+  const mo = kn.maNgam(e.sender) || cfg.open, b = bare(mo); if (b) return { ...b, list: [...models(), { code: b.model.code, name: b.model.name }], site: true };
+  const L = models(), code = L.some(x => x.code === mo) ? mo : L.length ? L[0].code : null; if (code) { const m = readJson(fileM(code), null); return { model: m, seed: (m && m.seed) || null, list: L, site: !!scan()[SITE] }; }
   const dir = path.join(__dirname, "app", "data"), f = list(dir).filter(n => MODEL.test(n)).map(n => path.join(dir, n))[0], m = f ? readJson(f, null) : null;
   return { model: m, seed: (m && m.seed) || readJson(path.join(dir, "seed.json"), null), list: L, site: !!scan()[SITE] };
 });
@@ -130,7 +136,7 @@ ipcMain.handle("anh:img", (e, hm, ngay, i) => { const f = inside(anhDir(hm), `${
 const dauNk = () => (findNk() || "mất") + "|" + (cfg.driveDir && drv() === null ? "mất Drive" : "") + "|" + gopNk().files.map(f => f.name + f.mtime + f.size).join("|"), dauTd = () => ["td", "os"].map(k => { const x = dsFile(k)[0]; return x ? x.f + x.ms : ""; }).join("|") + (cfg.driveDir && drv() === null ? "|mất Drive" : "");
 const TDOI = { "nk:changed": { dau: dauNk }, "td:changed": { dau: dauTd }, "anh:changed": { dau: () => dsAnh().map(x => x.f + x.ms).join("|") } }; let tdT = null;
 function theoDoi(k = "td:changed") {
-  TDOI[k].cu = TDOI[k].dau(); TDOI[k].cho = null; if (tdT) return;
+  if (kn.dangNgam()) return; TDOI[k].cu = TDOI[k].dau(); TDOI[k].cho = null; if (tdT) return;
   tdT = setInterval(() => { if (!win || win.isDestroyed()) return;
     for (const [k, x] of Object.entries(TDOI)) { if (x.cu == null) continue; const s = x.dau(); if (s === x.cu) { x.cho = null; continue; } if (s !== x.cho) { x.cho = s; continue; } x.cu = s; x.cho = null; win.webContents.send(k); } }, 3000);
 }
@@ -218,7 +224,8 @@ else {
     win = new BrowserWindow({ width: 1440, height: 900, minWidth: 1080, minHeight: 680, title: "Tiến độ 3D", autoHideMenuBar: true, backgroundColor: "#eef1f5", show: false, ...(process.platform === "win32" ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#14365c", symbolColor: "#ffffff", height: 28 } } : {}), webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" })); win.webContents.on("will-navigate", (e, url) => { if (url !== win.webContents.getURL()) e.preventDefault(); }); // vẫn cho tải lại chính trang này
     win.once("ready-to-show", () => { if (!process.env.TD3D_TEST) win.maximize(); win.show(); });
+    win.on("closed", () => app.quit()); kn.chay();
     show(scan()[SITE] ? "site.html" : "index.html");
   });
-  app.on("window-all-closed", () => app.quit());
+  app.on("will-quit", () => kn.dong()); app.on("window-all-closed", () => app.quit());
 }
