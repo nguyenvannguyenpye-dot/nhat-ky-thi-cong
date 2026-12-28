@@ -6,7 +6,7 @@
   const day = s => typeof s === "number" ? s : Math.round(Date.parse(s + "T00:00:00Z") / 864e5), dt = P => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
   const mem = new WeakMap();
   // các mảnh của từng nhịp: [diện tích, z0, z1], và khối lượng cả tường
-  function so(e) { if (mem.has(e)) return mem.get(e); let i = 0; const M = e.nhip.map(b => e.geo.slice(i, i += b.n).map(g => [dt(g.o) - (g.h || []).reduce((a, h) => a + dt(h), 0), g.z0, g.z1])), V = M.map(L => L.reduce((a, [s, x, y]) => a + s * (y - x), 0)), r = { M, V, T: V.reduce((a, b) => a + b, 0) }; mem.set(e, r); return r; }
+  function so(e) { if (mem.has(e)) return mem.get(e); let i = 0; const M = e.nhip.map(b => e.geo.slice(i, i += b.n).map(g => [(g.k === "dung" ? g.t / ((g.z1 - g.z0) || 1) : 1) * (dt(g.o) - (g.h || []).reduce((a, h) => a + dt(h), 0)), g.z0, g.z1])), V = M.map(L => L.reduce((a, [s, x, y]) => a + s * (y - x), 0)), r = { M, V, T: V.reduce((a, b) => a + b, 0) }; mem.set(e, r); return r; }
   const kl = (L, z) => L.reduce((a, [s, x, y]) => a + s * Math.max(0, Math.min(y, z) - x), 0);
   // cao độ đỉnh để nhịp i đạt khối lượng v
   function caoDo(e, i, v) { const { M, V } = so(e), b = e.nhip[i]; if (v >= V[i] - 1e-6) return b.z1; if (v <= 1e-6) return b.z0; let a = b.z0, c = b.z1; for (let n = 0; n < 22; n++) { const m = (a + c) / 2; kl(M[i], m) < v ? a = m : c = m; } return c; }
@@ -31,7 +31,15 @@
   // đối chiếu ảnh với % trong file: ít nhất là phần ảnh thấy, nhiều nhất là thêm mọi nhịp chưa có ảnh xây hết
   function lech(L, p, d, get) { let T = 0, a = 0, c = 0, n = 0, nc = 0; for (const e of L) { const { M, V, T: t } = so(e); T += t; e.nhip.forEach((b, i) => { const x = get(e.id, b.id).filter(y => y.d <= d).pop(); if (x) { n++; a += x.khoa ? V[i] : kl(M[i], b.z0 + x.cao); } else { nc++; c += V[i]; } }); } return n ? { p, lo: a / T, hi: (a + c) / T, n, nc, T, k: p > (a + c) / T + .05 ? "cao" : p < a / T - .05 ? "thap" : p > a / T + .05 && nc ? "thieu" : "khop" } : null; }
   // tường chưa có mã: tìm công tác xây, trát trong file theo từ khóa rồi gắn vào
-  function gan(model, tasks, nfc) { for (const e of model.elements) { if (!e.maTim) continue; const g = e.goc || (e.goc = e.buoc), L = tasks.filter(t => { const s = nfc(t.name + " " + (t.label || "")).toLowerCase(); return s.includes(e.maTim) && !/cột|bê tông|cốt thép|ván khuôn/.test(s); }), x = L.find(t => /xây/.test(nfc(t.name).toLowerCase())), y = L.find(t => /trát/.test(nfc(t.name).toLowerCase())); e.stages = x ? [x.code] : []; e.finish = y ? [y.code] : []; e.buoc = [...g.map(b => Object.assign({}, b, x ? b.sau ? { sau: x.code } : { c: x.code } : {})), ...(y ? [{ k: "trat", n: "Trát", c: y.code, a: 0, b: 1 }] : [])]; } }
+  // Từ mô hình 2026-12-28.5: từng bước tự ghi tên cần tìm (b.tim). Tìm thấy công tác thì lấy mã đó, không thấy thì để trống mã.
+  const HT = /^(trat|son)$/, BO = /cột|bê tông|cốt thép|ván khuôn/;
+  function gan(model, tasks, nfc) { const T = tasks.map(t => [t.code, nfc(t.name + " " + (t.label || "")).toLowerCase()]); for (const e of model.elements) {
+    if ((e.buoc || []).some(b => b.tim)) {
+      if (!e.goc0) e.goc0 = { s: e.stages || [], f: e.finish || [] }; const s = new Set(e.goc0.s), f = new Set(e.goc0.f);
+      for (const b of e.buoc) { if (!b.tim) continue; const re = new RegExp(b.tim), t = T.find(x => re.test(x[1]) && !BO.test(x[1])), c = t ? t[0] : ""; if ("sau" in b) { b.sau = c; continue; } b.c = c; if (c) (HT.test(b.k) ? f : s).add(c); }
+      e.stages = [...s]; e.finish = [...f]; continue;
+    }
+    if (!e.maTim) continue; const g = e.goc || (e.goc = e.buoc), L = tasks.filter(t => { const s = nfc(t.name + " " + (t.label || "")).toLowerCase(); return s.includes(e.maTim) && !/cột|bê tông|cốt thép|ván khuôn/.test(s); }), x = L.find(t => /xây/.test(nfc(t.name).toLowerCase())), y = L.find(t => /trát/.test(nfc(t.name).toLowerCase())); e.stages = x ? [x.code] : []; e.finish = y ? [y.code] : []; e.buoc = [...g.map(b => Object.assign({}, b, x ? b.sau ? { sau: x.code } : { c: x.code } : {})), ...(y ? [{ k: "trat", n: "Trát", c: y.code, a: 0, b: 1 }] : [])]; } }
   // gạch đinh khóa đỉnh: nghiêng 45 độ từ hai cột vào giữa nhịp, dưới có một hàng ngang. Trả về hộp vữa và các viên [a, b, dày, rộng, màu 0..3]
   function gachKhoa(r, z) {
     const doc = r[3] - r[1] > r[2] - r[0], l = doc ? r[3] - r[1] : r[2] - r[0], t = doc ? r[2] - r[0] : r[3] - r[1], cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, P = (u, h) => doc ? [cx, cy + u, z - h] : [cx + u, cy, z - h], O = [[P(-l / 2, .11), P(l / 2, .11), t - .006, .22, 3]]; let n = 0;

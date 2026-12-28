@@ -20,3 +20,10 @@ test("tường chưa có mã tự gắn khi file có công tác cùng tên", () 
   N.gan(m, [{ code: "HM99-009", name: "Xây lan can" }, { code: "HM99-010", name: "Trát lan can" }], f); A.deepEqual(m.elements[0].stages, ["HM99-009"]); A.equal(m.elements[0].buoc[1].sau, "HM99-009"); A.deepEqual(m.elements[0].finish, ["HM99-010"]);
 });
 test("gạch khóa nghiêng 45 độ, nằm trong bề rộng nhịp và dưới đáy dầm", () => { for (const r of [[0, 0, 5, .2], [0, 0, .2, 5]]) { const L = N.gachKhoa(r, 3); let n = 0; for (const [a, b] of L) { for (const p of [a, b]) A.ok(p.every(Number.isFinite) && p[2] <= 3 && p[0] >= -.01 && p[1] >= -.01 && p[0] <= r[2] + .01 && p[1] <= r[3] + .01, p.join()); const h = Math.hypot(b[0] - a[0], b[1] - a[1]); if (Math.abs(Math.abs(b[2] - a[2]) - h) < 1e-9) n++; } A.ok(n > 60); } });
+test("bước ghi tên cần tìm: gắn mã khi file có công tác cùng tên, bỏ mã khi file không còn, không gắn nhầm bê tông", () => {
+  const nfc = s => s.normalize("NFC"), m = { elements: [{ id: "x", stages: [], finish: ["HM99-001"], buoc: [{ k: "xay", c: "", tim: "lan can" }, { k: "khoa", sau: "", tim: "lan can" }, { k: "trat", c: "HM99-001" }, { k: "son", c: "", tim: "sơn nước" }] }] }, e = m.elements[0];
+  N.gan(m, [{ code: "HM99-008", name: "Đổ bê tông giằng lan can" }], nfc); A.deepEqual([e.stages, e.finish, e.buoc[0].c], [[], ["HM99-001"], ""]);
+  N.gan(m, [{ code: "HM99-009", name: "Xây lan can" }, { code: "HM99-010", name: "Sơn nước mặt ngoài" }], nfc); A.deepEqual([e.stages, e.finish, e.buoc[1].sau], [["HM99-009"], ["HM99-001", "HM99-010"], "HM99-009"]);
+  N.gan(m, [], nfc); A.deepEqual([e.stages, e.finish, e.buoc[3].c], [[], ["HM99-001"], ""]);
+});
+test("khối đứng (vòm): thể tích theo diện tích mặt nhân bề dày", () => { const e = { geo: [{ k: "dung", a: [0, 0], u: [1, 0], t: .2, z0: 0, z1: 3, o: [[0, 0], [5, 0], [5, 3], [0, 3]], h: [[[1, 0], [2, 0], [2, 2], [1, 2]]] }], nhip: [nhip("a", 0, 5)] }; gan(N.so(e).T, 13 * .2); });

@@ -54,3 +54,8 @@ test("cây chống, ván khuôn không nằm trong bê tông, chân tựa trên 
   for (const l of K.make(e)) if (TAM.includes(l.k)) for (const i of l.I) { if (i.c === 0x333a40) continue; n++; const P = i.t === 0 ? [i.p] : [.05, .3, .5, .7, .95].map(f => [0, 1, 2].map(j => i.a[j] + (i.b[j] - i.a[j]) * f)); for (const p of P) A.ok(!V.some(g => p[2] > g.z0 + .02 && p[2] < g.z1 - .02 && K.trong(p, g.o, g.h)), l.k + " " + p.map(x => x.toFixed(2))); if (l.k === "giao" && i.t === 2) A.ok(Math.min(i.a[2], i.b[2]) > -.01); }
   A.ok(n > 50);
 });
+test("bước chưa có mã: kế hoạch xếp tạm sau mốc, thực tế để là chưa làm; có mã thì theo mã", () => {
+  const f = (c, d) => c === "moc" ? (d >= 10 ? 1 : 0) : c === "son" ? (d >= 30 ? 1 : 0) : 0, s = { k: "son", c: "", tim: "sơn", kh: { sau: "moc", ngay: 4, dai: 5 } }, e = { buoc: [s] };
+  const kh = B.make(f, 0, 60), tt = B.make(f, 0, 60, { xn: () => null, now: 50 }); A.equal(tt.state(e, 50).son, 0);
+  A.equal(kh.state(e, 12).son, 0); A.equal(kh.state(e, 25).son, 1); const g = { buoc: [Object.assign({}, s, { c: "son" })] }; A.equal(kh.state(g, 25).son, 0); A.equal(tt.state(g, 31).son, 1);
+});

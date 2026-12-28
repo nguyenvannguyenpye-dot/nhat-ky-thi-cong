@@ -14,7 +14,7 @@
   function quet(g, ax, c) { const X = []; for (const R of [g.o, ...(g.h || [])]) R.forEach((a, i) => { const b = R[(i + 1) % R.length], p = a[1 - ax], q = b[1 - ax]; if (p > c !== q > c) X.push(a[ax] + (b[ax] - a[ax]) * (c - p) / (q - p)); }); X.sort((a, b) => a - b); const r = []; for (let i = 0; i + 1 < X.length; i += 2) r.push([X[i], X[i + 1]]); return r; }
 
   function make(e) {
-    const k = e.kc, L = []; if (!k || !e.buoc) return L; const has = new Set(e.buoc.map(b => b.k)); let cur = null, key = null;
+    const k = e.kc, L = []; if (!k || !e.buoc || k.t === "lop") return L; const has = new Set(e.buoc.map(b => b.k)); let cur = null, key = null;
     const bb = [1e9, 1e9, -1e9, -1e9]; for (const g of e.geo) for (const p of g.o || g.p || [g.a, g.b]) { bb[0] = Math.min(bb[0], p[0]); bb[1] = Math.min(bb[1], p[1]); bb[2] = Math.max(bb[2], p[0]); bb[3] = Math.max(bb[3], p[1]); }
     const ax0 = bb[2] - bb[0] >= bb[3] - bb[1] ? 0 : 1, tim = (x, y) => Math.max(0, Math.min(.9999, ((ax0 ? y : x) - bb[ax0]) / ((bb[ax0 + 2] - bb[ax0]) || 1))), K = (x, y) => key == null ? tim(x, y) : key;
     // Vật tạm (cốp pha, gông, chống, giáo) không được nằm trong bê tông: bê tông của chính khối này và của các khối đã có trước (k.can: [đa giác, z0, z1, 1 = chỉ tính với cây chống giữ lại]).

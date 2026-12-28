@@ -11,13 +11,15 @@
     const cho = (s, d) => !!s.doi && d < xong(s.doi, s.dm) + 1 && !(s.qua && (f(s.qua, d) > 0 || xong(s.qua) <= xong(s.doi, s.dm)) && xong(s.qua) < Infinity);
     // Việc tháo dỡ: ngày bắt đầu (trừ 1) và số ngày. Ván khuôn, giáo dầm sàn (khối có bước thaoch) chỉ coi là đã tháo khi có ảnh, nhật ký hoặc người dùng xác nhận; chưa xác nhận thì sớm nhất là sau hôm nay.
     // s.tang: mã đổ sàn tầng trên, chưa đổ xong thì cây chống tầng này còn phải đỡ.
+    // Bước chưa có mã trong file (s.kh, không có s.c): khung Kế hoạch xếp tạm sau mốc s.kh cho đủ trình tự, khung Thực tế để là chưa làm.
+    const tam = s => !o && s.kh && !s.c && !s.sau ? s.kh : s;
     const canXn = (e, s) => !!(o && e && s.sau && /^thao/.test(s.k) && e.buoc.some(b => b.k === "thaoch"));
     const thao = (s, e) => { const n = s.dai || 1, u = Math.max(xong(s.sau, s.den) + s.ngay, s.tang ? xong(s.tang) : -Infinity); if (!canXn(e, s)) return [u, n]; const c = o.xn(e.id, s.k) || (s.k === "thao" ? o.xn(e.id, "thaoch") : null); return c ? [(c.uoc ? Math.min(u + n, c.d) : c.d) - n, n] : [Math.max(u, o.now), n]; };
-    const q1 = (s, d, e) => cho(s, d) ? 0 : s.sau ? (t => cl((d - t[0]) / t[1]))(thao(s, e)) : (p => p >= OK ? 1 : cl((p - (s.a || 0)) / (((s.b == null ? 1 : s.b) - (s.a || 0)) || 1)))(f(s.c, d));
+    const q1 = (g, d, e) => { const s = tam(g); return !s.c && !s.sau ? 0 : cho(s, d) ? 0 : s.sau ? (t => cl((d - t[0]) / t[1]))(thao(s, e)) : (p => p >= OK ? 1 : cl((p - (s.a || 0)) / (((s.b == null ? 1 : s.b) - (s.a || 0)) || 1)))(f(s.c, d)); };
     // Không cho bước sau vượt bước trước, dù % trong file có ghi chồng nhau: bước sau chỉ làm trên phần bước trước đã xong.
     // Riêng dầm sàn: giáo đạt 50% mới lắp ván khuôn, ván khuôn đạt 50% mới lắp thép, mọi việc trước xong hết mới đổ bê tông. File đã ghi đổ xong thì các bước trước coi như xong.
     // e.xk: mã đổ sàn tựa lên cột này. Sàn đã đổ thì cột bên dưới chắc chắn đã đổ và tháo cốp pha, dù file ghi cột chưa đủ 100%.
-    const tho = (e, d) => { const q = {}, x = e.xk && d >= bat(e.xk); for (const s of e.buoc || []) q[s.k] = x ? 1 : q1(s, d, e); return q; };
+    const tho = (e, d) => { const q = {}, x = e.xk && d >= bat(e.xk); for (const s of e.buoc || []) q[s.k] = x && !/^(trat|son)$/.test(s.k) ? 1 : q1(s, d, e); return q; };
     function state(e, d) {
       const q = tho(e, d), L = (e.buoc || []).filter(s => !s.sau && s.k !== "lap"), san = L.some(s => s.k === "giao"); let xg = -1; L.forEach((s, i) => { if (/^bt/.test(s.k) && q[s.k] >= OK) xg = i; });
       L.forEach((s, i) => { if (i < xg) { q[s.k] = 1; return; } if (!i) return; const t = q[L[i - 1].k]; if (san && s.k === "bt") { if (t < OK) q.bt = 0; return; }

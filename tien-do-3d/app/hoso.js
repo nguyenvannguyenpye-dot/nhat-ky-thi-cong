@@ -70,8 +70,8 @@
   // ước tính từ khối 3D, chỉ cho bê tông và xây, chỉ khi cấu kiện là khối đứng hoặc khối phẳng
   const area = p => Math.abs(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0)) / 2;
   function estimate(model, t) {
-    const wall = /^xây (tường|gạch(?! thế))/.test(nm(t)), L = model.elements.filter(e => e.stages.includes(t.code) && (wall ? e.type === "tuong" : ["san", "cot", "be"].includes(e.type))); if (!(wall || concrete(t)) || /lót/.test(E.nfc(t.name).toLowerCase()) || !L.length || L.some(e => !e.geo || e.geo.some(g => g.k !== "ex"))) return null;
-    return { u: "m³", tk: Math.round(L.reduce((a, e) => a + e.geo.reduce((b, g) => b + (area(g.o) - (g.h || []).reduce((c, x) => c + area(x), 0)) * (g.z1 - g.z0), 0), 0) * 10) / 10 };
+    const wall = /^xây (tường|gạch(?! thế))/.test(nm(t)), L = model.elements.filter(e => e.stages.includes(t.code) && (wall ? e.type === "tuong" : ["san", "cot", "be"].includes(e.type))); if (!(wall || concrete(t)) || /lót/.test(E.nfc(t.name).toLowerCase()) || !L.length || L.some(e => !e.geo || e.geo.some(g => g.k !== "ex" && g.k !== "dung"))) return null;
+    return { u: "m³", tk: Math.round(L.reduce((a, e) => a + e.geo.reduce((b, g) => b + (area(g.o) - (g.h || []).reduce((c, x) => c + area(x), 0)) * (g.k === "dung" ? g.t : g.z1 - g.z0), 0), 0) * 10) / 10 };
   }
   // nghiệm thu một phần: mọi biên bản đều ghi khối lượng mà cộng lại chưa đủ thì công tác chưa coi là nghiệm thu xong
   function partly(db, code) { const v = vol(db, code), L = db.recs.filter(r => r.type === "NT-CV" && ok(r) && r.codes.includes(code)); return v && !v.est && v.goc && L.length && L.every(r => r.kl && r.kl[code] != null) && v.nt < v.goc * .995 ? v : null; }

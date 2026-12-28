@@ -86,7 +86,7 @@ ipcMain.handle("model:get", () => {
   return { model: m, seed: (m && m.seed) || readJson(path.join(dir, "seed.json"), null), list: L, site: !!scan()[SITE] };
 });
 // phần hình của mô hình riêng để đặt lên mặt bằng tổng thể, bỏ thông số cấu kiện cho nhẹ
-ipcMain.handle("site:mau", (_, code) => { if (!models().some(x => x.code === code)) return null; const m = readJson(fileM(code), null); return m && { elements: (m.elements || []).map(e => ({ id: e.id, type: e.type, level: e.level, stages: e.stages, geo: e.geo, buoc: e.buoc, xk: e.xk })), xacNhan: m.xacNhan }; });
+ipcMain.handle("site:mau", (_, code) => { if (!models().some(x => x.code === code)) return null; const m = readJson(fileM(code), null); return m && { elements: (m.elements || []).map(e => ({ id: e.id, type: e.type, level: e.level, stages: e.stages, geo: e.geo, buoc: e.buoc, xk: e.xk, nhip: e.nhip, maTim: e.maTim, finish: e.finish, vat: e.vat })), nhipAnh: m.nhipAnh, xacNhan: m.xacNhan }; });
 ipcMain.handle("site:get", () => ({ site: scan()[SITE] ? readJson(fileM(SITE), null) : null, models: models().map(x => x.code), rules: Object.fromEntries(models().map(x => [x.code, (readJson(fileM(x.code), {}) || {}).rules])) }));
 ipcMain.handle("nav", (e, code) => { if (code && code !== SITE && code !== MAU) { cfg.open = code; writeJson(user("cai-dat.json"), cfg); show("index.html"); } else show("site.html"); return true; });
 ipcMain.handle("model:pick", async () => {

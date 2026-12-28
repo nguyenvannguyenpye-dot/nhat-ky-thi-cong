@@ -16,8 +16,14 @@
         for (let j = 0; j < 18; j++) { const cau = j % 6 === 5, b = cau ? B / 2 : B, o = !cau && j % 2 ? B / 2 : 0;
           for (let i = -1; i < w / b; i++) { const k = rnd(), c = [178 + k * 28, 92 + k * 24, 66 + k * 18].map(Math.round); x.fillStyle = `rgb(${c})`; const p = cau ? 8 : 2; x.fillRect(i * b + o + p, j * H + (cau ? 5 : 2), b - 2 * p, H - (cau ? 10 : 4)); if (!cau) { x.fillStyle = "rgba(90,40,25,.28)"; for (let q = 1; q < 5; q++) x.fillRect(i * b + o + 3, j * H + q * H / 5, b - 6, 1); } } } }),
       trat: tv(256, 256, 3, 3, (x, w, h) => { x.fillStyle = "#e9e2d2"; x.fillRect(0, 0, w, h); dom(x, w, h, 900, "190,180,160,.1", "255,255,255,.14", 3); }),
+      to: tv(256, 256, 3, 3, (x, w, h) => { x.fillStyle = "#c9c5ba"; x.fillRect(0, 0, w, h); dom(x, w, h, 700, "120,118,110,.12", "205,202,192,.14", 5); }),
+      son: tv(64, 64, 3, 3, (x, w, h) => { x.fillStyle = "#f7f5ee"; x.fillRect(0, 0, w, h); }), gio: tv(64, 64, 3, 3, (x, w, h) => { x.fillStyle = "#c98a63"; x.fillRect(0, 0, w, h); }),
+      bac: tv(256, 256, 1.2, 1.2, (x, w, h) => { x.fillStyle = "#a9a7a2"; x.fillRect(0, 0, w, h); dom(x, w, h, 2600, "70,70,72,.25", "230,230,226,.25", 1.2); }), cua: tv(64, 64, 1, 1, (x, w, h) => { x.fillStyle = "#6a4a30"; x.fillRect(0, 0, w, h); }), kinh: tv(64, 64, 1, 1, (x, w, h) => { x.fillStyle = "#8db4c4"; x.fillRect(0, 0, w, h); }), san: tv(256, 256, 4, 4, (x, w, h) => { x.fillStyle = "#d3c29c"; x.fillRect(0, 0, w, h); dom(x, w, h, 1500, "150,130,95,.14", "240,230,205,.16", 2); }),
+      da: tv(512, 512, 1.7, 1.7, (x, w, h) => {   // đá hộc xây: ô đa giác quanh các điểm gieo, mạch vữa sáng
+        const n = 6, P = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) P.push([(i + .15 + rnd() * .7) * w / n, (j + .15 + rnd() * .7) * h / n, 105 + rnd() * 60]);
+        const I = x.createImageData(w, h); for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { let m = 1e9, k = 1e9, c = 0; for (const p of P) { let u = Math.abs(a - p[0]), v = Math.abs(b - p[1]); u = Math.min(u, w - u); v = Math.min(v, h - v); const d = Math.hypot(u, v); if (d < m) { k = m; m = d; c = p[2]; } else if (d < k) k = d; } const q = 4 * (b * w + a), z = k - m < 7 ? 205 : c + (k - m < 14 ? -18 : 0) + rnd() * 14; I.data[q] = z; I.data[q + 1] = z * .97; I.data[q + 2] = z * .9; I.data[q + 3] = 255; } x.putImageData(I, 0, 0); }),
       ton: tv(128, 8, 1, 1, (x, w, h) => { const g = x.createLinearGradient(0, 0, 32, 0); g.addColorStop(0, "#5f7f97"); g.addColorStop(.45, "#a9c1d2"); g.addColorStop(1, "#5f7f97"); for (let i = 0; i < 4; i++) { x.save(); x.translate(i * 32, 0); x.fillStyle = g; x.fillRect(0, 0, 32, h); x.restore(); } }) };
-    const vatOf = e => e.kc && e.kc.t === "tuong" ? "gach" : e.id === "kho_ton" ? "ton" : /^kho_(khung|xago)$/.test(e.id) ? "thep" : "bt";
+    const vatOf = e => e.vat ? e.vat : e.kc && e.kc.t === "tuong" ? "gach" : e.id === "kho_ton" ? "ton" : /^kho_(khung|xago)$/.test(e.id) ? "thep" : "bt";
     const uv = g => { const P = g.attributes.position, N = g.attributes.normal, U = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { const a = Math.abs(N.getX(i)), b = Math.abs(N.getY(i)), c = Math.abs(N.getZ(i)); if (b > a && b > c) { U[2 * i] = P.getX(i); U[2 * i + 1] = P.getZ(i); } else { U[2 * i] = a > c ? P.getZ(i) : P.getX(i); U[2 * i + 1] = P.getY(i); } } g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); };
     const ctl = new T.OrbitControls(cam, cv); ctl.maxPolarAngle = Math.PI * .56; ctl.minDistance = 8; ctl.maxDistance = 300; ctl.zoomToCursor = true;
     const W = (x, y, z) => new V3(x, z, -y), els = [], lvIdx = new Map(); let sel = null, hot = null, levels = null, two = false, boom = 0, dirty = false, ghost = false;
@@ -28,7 +34,7 @@
     function ex(o) { const s = new T.Shape(o.o.map(p => new T.Vector2(p[0], p[1]))); for (const h of o.h || []) s.holes.push(new T.Path(h.map(p => new T.Vector2(p[0], p[1])))); const g = new T.ExtrudeGeometry(s, { depth: o.z1 - o.z0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, o.z0, 0); return g; }
     function bar(o) { const a = W(...o.a), b = W(...o.b), d = b.clone().sub(a), g = new T.BoxGeometry(o.w, o.h, d.length()), up = Math.abs(d.y) > .98 * d.length() ? new V3(1, 0, 0) : new V3(0, 1, 0), m = new T.Matrix4().lookAt(b, a, up); g.applyMatrix4(m); const c = a.add(b).multiplyScalar(.5); g.translate(c.x, c.y, c.z); return g; }
     function quad(o) { const p = o.p.map(q => W(...q)), g = new T.BufferGeometry(), v = []; for (const i of [0, 1, 2, 0, 2, 3]) v.push(p[i].x, p[i].y, p[i].z); g.setAttribute("position", new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; }
-    const mk = { ex, bar, quad };
+    const Hh = window.Hinh(T, strip), mk = { ex, bar, quad, dung: Hh.dung, hoagio: Hh.hoagio };
     // Phần đã làm của một khối: cấu kiện đứng mọc từ dưới lên, cấu kiện nằm trải dọc theo cạnh dài. Điểm cắt lấy theo diện tích bề mặt cộng dồn.
     const UP = new Set(["cot", "tuong", "be", "thang"]);
     function cutter(e, g, b) {
@@ -47,8 +53,9 @@
     }
     for (const e of model.elements) {
       const parts = e.geo.map(o => strip(mk[o.k](o))), g = T.mergeGeometries(parts, false), nhom = nhomCua(e, parts);
-      const m = new T.Mesh(g, new T.MeshLambertMaterial({ side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-      const l = new T.LineSegments(new T.EdgesGeometry(g, 28), new T.LineBasicMaterial({ transparent: true })); if (opt.troi) { uv(g); m.castShadow = m.receiveShadow = true; m.material.clipShadows = true; } m.userData.e = e; const G = new T.Group(); G.add(m, l); root.add(G); const b = new T.Box3().setFromObject(m), cut = cutter(e, g, b); if (nhom) l.geometry = nhom.l; els.push({ e, m, l, G, cut, nhom, nh: e.nhip ? {} : null, ct: {}, c: b.getCenter(new V3()) });
+      const vatM = new T.MeshLambertMaterial({ side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), hoa = !nhe && e.geo.length && e.geo.every(o => o.k === "hoagio"); let m;
+      if (hoa) { const L = e.geo.flatMap(Hh.viTri); m = new T.InstancedMesh(Hh.vien(e.geo[0].t), vatM, L.length); L.forEach((q, i) => m.setMatrixAt(i, q)); } else m = new T.Mesh(g, vatM);
+      const l = new T.LineSegments(new T.EdgesGeometry(g, 28), new T.LineBasicMaterial({ transparent: true })); if (opt.troi) { uv(m.geometry); m.castShadow = m.receiveShadow = true; m.material.clipShadows = true; } m.userData.e = e; const G = new T.Group(); G.add(m, l); root.add(G); const b = new T.Box3().setFromObject(m), cut = cutter(e, g, b); if (nhom) l.geometry = nhom.l; els.push({ e, m, l, G, cut, nhom, nh: e.nhip ? {} : null, ct: {}, c: b.getCenter(new V3()) });
     }
     // mặt đất + trục
     const gl = [], add = (a, b) => gl.push(a.x, a.y, a.z, b.x, b.y, b.z), gz = -.65, G = model.grid;
@@ -57,7 +64,8 @@
     ax(G.x, G.y); if (G.x2) for (const [n, x] of G.x2) { const Y = G.y2; add(W(x, Y[0][1] - 3, gz), W(x, Y[Y.length - 1][1] + 1.5, gz)); lab(n, W(x, Y[0][1] - 4.2, gz + .3)); }
     const lg = new T.BufferGeometry(); lg.setAttribute("position", new T.Float32BufferAttribute(gl, 3)); scene.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0xa9b7c6 })));
 
-    const box = new T.Box3().setFromObject(root), mid = box.getCenter(new V3()), size = box.getSize(new V3()).length();
+    // ngắm theo nhà, không tính sân và nền quanh nhà
+    const box = els.filter(x => x.e.vat !== "san").reduce((b, x) => b.expandByObject(x.m), new T.Box3()), mid = box.getCenter(new V3()), size = box.getSize(new V3()).length();
     // khung dọc (điện thoại): lùi máy quay vừa đủ để hộp bao của nhà lấp gần hết bề ngang
     function snug(asp) {
       const dir = new V3(-.42, .62, .81).normalize(), P = []; for (const x of [box.min.x, box.max.x]) for (const y of [Math.max(box.min.y, -1), box.max.y]) for (const z of [box.min.z, box.max.z]) P.push(new V3(x, y, z));
@@ -66,7 +74,7 @@
     }
     // khung ngang (máy tính): ngắm theo hộp bao từng khối rồi dời tâm để nhà nằm giữa, lấp gần hết khung
     function vua(asp) {
-      const dir = new V3(-.5, .42, .85).normalize(), P = []; for (const x of els) { const b = new T.Box3().setFromObject(x.m); for (const i of [b.min.x, b.max.x]) for (const j of [Math.max(b.min.y, -1), b.max.y]) for (const k of [b.min.z, b.max.z]) P.push(new V3(i, j, k)); }
+      const dir = new V3(-.5, .42, .85).normalize(), P = []; for (const x of els) { if (x.e.vat === "san") continue; const b = new T.Box3().setFromObject(x.m); for (const i of [b.min.x, b.max.x]) for (const j of [Math.max(b.min.y, -1), b.max.y]) for (const k of [b.min.z, b.max.z]) P.push(new V3(i, j, k)); }
       const c = new V3(mid.x, 0, mid.z), q = new V3(); let d = size; cam.aspect = asp; cam.updateProjectionMatrix();
       for (let n = 0; n < 12; n++) { cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(); let a = 9, b = -9, e = 9, f = -9; for (const p of P) { q.copy(p).project(cam); a = Math.min(a, q.x); b = Math.max(b, q.x); e = Math.min(e, q.y); f = Math.max(f, q.y); } const h = d * Math.tan(cam.fov * Math.PI / 360); c.addScaledVector(q.setFromMatrixColumn(cam.matrixWorld, 0), (a + b) / 2 * h * asp).addScaledVector(q.setFromMatrixColumn(cam.matrixWorld, 1), (e + f) / 2 * h); d = Math.max(9, Math.min(290, d * Math.max((b - a) / 2 / .86, (f - e) / 2 / .84))); }
       ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d); ctl.update(); draw();
@@ -99,6 +107,8 @@
     }
     const TRANG = new T.Color(0xffffff);
     const tatChi = (x, m) => { for (const k in x.ct) if (!m || !k.startsWith(m)) for (const o of x.ct[k]) o.g.visible = false; };
+    // bước hoàn thiện đã xong thì đổi vật liệu mặt ngoài: trát rồi tới sơn
+    const vatNay = (x, q) => q && q.son >= .9995 ? "son" : q && q.trat >= .9995 ? "to" : vatOf(x.e), MTO = 0xc9c5ba, MSON = 0xf7f5ee;
     const coBuoc = x => chiTiet && bq && x.e.buoc && x.e.kc;
     const chinh = x => (x.e.buoc.find(b => b.k === "bt" || b.k === "xay") || x.e.buoc[0]).k;
 
@@ -126,17 +136,17 @@
     }
     function nhApply(x, s, m) {
       for (const k of ["tt", "kh"]) if (k !== m && x.nh[k]) for (const q of ["m", "l", "mo", "lm", "kh"]) if (x.nh[k][q]) x.nh[k][q].visible = false;
-      const pl = m === "kh", r = nhVe(x, m), q = coBuoc(x) ? bq[m].state(x.e) : null, me = sel === x.e.id, far = sel && !me, daTrat = !!(q && q.trat >= .9995), c = pl ? (s.k === "done" ? PAL.plan : PAL.doing) : PAL[s.k]; tatChi(x, m); chi(x, m, q, pl ? PAL.plan : vl ? 0xe3d9c2 : c);
-      for (const k of ["m", "mo"]) if (r[k]) { const t = r[k].material, v = vl && !pl ? (daTrat ? TX.trat : TX.gach) : null; r[k].visible = true; if (t.map !== v) { t.map = v; t.needsUpdate = true; } t.color.setHex(v ? 0xffffff : c); t.emissive.setHex(me ? 0x222222 : hot === x.e.id ? 0x1a1a1a : 0); const op = (k === "mo" ? .38 : 1) * (far ? .42 : 1); if (t.transparent !== op < 1) { t.transparent = op < 1; t.needsUpdate = true; } t.opacity = op; t.depthWrite = op > .6; }
-      if (r.l) { r.l.visible = true; r.l.material.color.setHex(me ? 0x10263b : s.k === "late" && !pl ? 0xc0301f : 0x30465c); r.l.material.opacity = me ? 1 : far ? .16 : s.k === "late" && !pl ? .8 : .3; } if (r.lm) r.lm.visible = !far; if (r.kh) r.kh.visible = vl && !pl && !far && !daTrat;
+      const pl = m === "kh", r = nhVe(x, m), q = coBuoc(x) ? bq[m].state(x.e) : null, me = sel === x.e.id, far = sel && !me, daTrat = !!(q && (q.trat >= .9995 || q.son >= .9995)), mp = q && q.son >= .9995 ? MSON : MTO, dl = pl && vl && s.k !== "done", c = pl ? (s.k === "done" ? PAL.plan : PAL.doing) : PAL[s.k]; tatChi(x, m); chi(x, m, q, vl ? mp : pl ? PAL.plan : c);
+      for (const k of ["m", "mo"]) if (r[k]) { const t = r[k].material, v = vl ? TX[vatNay(x, q)] : null; r[k].visible = true; if (t.map !== v) { t.map = v; t.needsUpdate = true; } t.color.setHex(v ? 0xffffff : c); t.emissive.setHex(me ? 0x222222 : hot === x.e.id ? 0x1a1a1a : 0); const op = (k === "mo" ? .38 : 1) * (far ? .42 : 1); if (t.transparent !== op < 1) { t.transparent = op < 1; t.needsUpdate = true; } t.opacity = op; t.depthWrite = op > .6; }
+      if (r.l) { r.l.visible = true; r.l.material.color.setHex(me ? 0x10263b : s.k === "late" && !pl ? 0xc0301f : dl ? VDL : 0x30465c); r.l.material.opacity = me ? 1 : far ? .16 : s.k === "late" && !pl ? .8 : dl ? .75 : .3; } if (r.lm) r.lm.visible = !far; if (r.kh) r.kh.visible = vl && !far && !daTrat;
       x.m.visible = x.l.visible = ghost; if (ghost) { x.m.geometry.setDrawRange(0, 1e9); x.m.material.clippingPlanes = x.l.material.clippingPlanes = null; x.m.material.color.setHex(PAL.todo); x.m.material.opacity = .05; x.m.material.depthWrite = false; x.m.renderOrder = 2; x.m.castShadow = false; x.l.material.opacity = .13; } x.G.position.y = boom * lvIdx.get(x.e.level) * 4;
     }
-    const sty = { tt: new Map(), kh: new Map() };
+    const sty = { tt: new Map(), kh: new Map() }, VDL = 0x1f78d1;   // viền xanh: phần đang làm theo kế hoạch
     // trạng thái -> cách vẽ. st: {k, p}
     function apply(mode) {
       for (const x of els) {
         const s = sty[mode].get(x.e.id) || { k: "todo", p: 0 }, on = shown(x, s); x.G.visible = on; if (!on) continue; if (x.nh) { nhApply(x, s, mode); continue; }
-        const pl = mode === "kh", q = coBuoc(x) ? bq[mode].state(x.e) : null, full = ghost || (sel === x.e.id && !q), P = full || (q && x.nhom) ? null : [x.cut.pl]; tatChi(x, mode); chi(x, mode, q, pl ? PAL.plan : vl ? 0xe3d9c2 : PAL[s.k]);
+        const pl = mode === "kh", q = coBuoc(x) ? bq[mode].state(x.e) : null, full = ghost || (sel === x.e.id && !q), P = full || (q && x.nhom) ? null : [x.cut.pl]; tatChi(x, mode); chi(x, mode, q, vl ? (q && q.son >= .9995 ? MSON : MTO) : pl ? PAL.plan : PAL[s.k]);
         if (x.nhom) { let a = 1e9, b = 1e9, c = 0; if (q && !full) { a = b = 0; for (const h of x.nhom.moc) { const n = Math.ceil(h.n * (q[h.k] || 0) - 1e-6), i = h.from + n; if (n > 0) { a = x.nhom.nm[i]; b = x.nhom.nl[i]; } if (n < h.n) break; } } x.m.geometry.setDrawRange(0, a); x.l.geometry.setDrawRange(0, b); }
         const bt = q ? q[chinh(x)] : s.p; x.m.visible = x.l.visible = full || bt > 0; x.m.material.clippingPlanes = P; x.l.material.clippingPlanes = P; x.cut.pl.constant = x.cut.at(bt) + (x.cut.a === "y" ? boom * lvIdx.get(x.e.level) * 4 : 0); let col = pl ? (s.k === "done" ? PAL.plan : PAL.doing) : PAL[s.k], op = !full || s.k === "done" || (q && bt >= .9995) ? 1 : s.k === "todo" ? .05 : .22 + .7 * s.p;
         if (pl && s.k === "todo") col = PAL.todo;
@@ -144,8 +154,8 @@
         x.m.material.color.setHex(col); x.m.material.opacity = op; x.m.material.depthWrite = op > .6; if (x.m.material.transparent !== op < 1) { x.m.material.transparent = op < 1; x.m.material.needsUpdate = true; } x.m.material.emissive.setHex(me ? 0x222222 : hot === x.e.id ? 0x1a1a1a : 0); x.m.renderOrder = op > .6 ? 0 : 1;
         if (q && !full && bt < .9995 && (s.k === "late" || s.k === "risk") && !pl) { x.l.visible = true; x.l.geometry.setDrawRange(0, 1e9); x.l.material.clippingPlanes = null; }   // khối đang trễ: viền đủ khối theo màu trạng thái
         x.l.material.color.setHex(me ? 0x10263b : s.k === "late" && !pl ? 0xc0301f : q && s.k === "risk" && !pl ? 0xb87800 : 0x30465c); x.l.material.opacity = me ? 1 : s.k === "todo" ? .13 : far ? .16 : q && !pl && bt < .9995 && s.k === "late" ? .95 : .42;
-        const v = vl && !pl ? vatOf(x.e) : null, vm = x.m.material, vt = (v && TX[v]) || null; if (vm.map !== vt) { vm.map = vt; vm.needsUpdate = true; }
-        if (v) { vm.color.setHex(v === "thep" ? 0x5b7f9c : 0xffffff); if (!far && op > .5) { vm.opacity = 1; vm.depthWrite = true; } if (!me) x.l.material.opacity = Math.min(x.l.material.opacity, s.k === "late" && bt < .9995 ? .95 : .3); }
+        const v = vl ? vatNay(x, q) : null, dl = vl && pl && s.k === "doing" && !me && !far, vm = x.m.material, vt = (v && TX[v]) || null; if (vm.map !== vt) { vm.map = vt; vm.needsUpdate = true; }
+        if (v) { vm.color.setHex(v === "thep" ? 0x5b7f9c : 0xffffff); if (!far && op > .5) { vm.opacity = 1; vm.depthWrite = true; } if (!me) x.l.material.opacity = Math.min(x.l.material.opacity, s.k === "late" && bt < .9995 ? .95 : .3); if (dl) { x.l.material.color.setHex(VDL); x.l.material.opacity = .75; } }
         x.G.position.y = boom * lvIdx.get(x.e.level) * 4;
       }
     }
@@ -178,8 +188,8 @@
       for (const [k, L] of by) { const g = new T.InstancedMesh(k[0] === "r" ? rodG : boxG, vatLieu(L[0].c, PL), L.length); L.forEach((o, j) => { mat(o, M); g.setMatrixAt(j, M); if (k[0] === "b" && ln.length < 9e5) for (let n = 0; n < E.count; n++) { v.fromBufferAttribute(E, n).applyMatrix4(M); ln.push(v.x, v.y, v.z); } }); g.frustumCulled = false; xemG.add(g); }
       if (ln.length) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(ln, 3)); xemG.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: 0x2b3a46, transparent: true, opacity: .4, clippingPlanes: PL }))); }
       // bê tông, tường của khối này và phần đỡ bên dưới
-      const khoi = (o, k, col) => { const m = new T.Mesh(o.m.geometry.clone(), vatLieu(col, PL)), l = new T.LineSegments(o.l.geometry.clone(), new T.LineBasicMaterial({ color: 0x2b3a46, transparent: true, opacity: .45, clippingPlanes: PL })); m.material.polygonOffset = true; m.material.polygonOffsetFactor = m.material.polygonOffsetUnits = 1; let a = 1e9, b = 1e9; if (o.nhom && k) { a = b = 0; for (const h of o.nhom.moc) if (k[h.k] >= 1) { a = o.nhom.nm[h.from + h.n]; b = o.nhom.nl[h.from + h.n]; } } m.geometry.setDrawRange(0, a); l.geometry.setDrawRange(0, b); if (a) xemG.add(m, l); };
-      const mc = chinh(x), mau = { tuong: 0xb5654a, thep: 0x6d8aa3 }[e.kc.t] || 0xb9bfc4; if (x.nh && q[mc]) { const H = Float64Array.from(e.nhip, b => b.kh && e.buoc.some(s => s.k === "khoa") ? b.z1 - window.Nhip.CHUA : b.z1), g = nhCat(e, nhGoc(x), H, () => true); xemG.add(new T.Mesh(g.m.o, vatLieu(mau, PL)), new T.LineSegments(g.l.o, new T.LineBasicMaterial({ color: 0x2b3a46, transparent: true, opacity: .45, clippingPlanes: PL }))); } else if (q[mc] || (x.nhom && x.nhom.moc.some(h => q[h.k]))) khoi(x, q, mau); for (const n of e.nen || []) { const o = els.find(z => z.e.id === n); if (o) khoi(o, null, 0xc6cbd0); }
+      const khoi = (o, k, col) => { const m = o.m.isInstancedMesh ? new T.InstancedMesh(o.m.geometry.clone(), vatLieu(col, PL), o.m.count) : new T.Mesh(o.m.geometry.clone(), vatLieu(col, PL)); if (o.m.isInstancedMesh) m.instanceMatrix.copy(o.m.instanceMatrix); const l = new T.LineSegments(o.l.geometry.clone(), new T.LineBasicMaterial({ color: 0x2b3a46, transparent: true, opacity: .45, clippingPlanes: PL })); m.material.polygonOffset = true; m.material.polygonOffsetFactor = m.material.polygonOffsetUnits = 1; let a = 1e9, b = 1e9; if (o.nhom && k) { a = b = 0; for (const h of o.nhom.moc) if (k[h.k] >= 1) { a = o.nhom.nm[h.from + h.n]; b = o.nhom.nl[h.from + h.n]; } } m.geometry.setDrawRange(0, a); l.geometry.setDrawRange(0, b); if (a) xemG.add(m, l); };
+      const mc = chinh(x), mau = { tuong: 0xb5654a, thep: 0x6d8aa3 }[e.kc.t] || ({ to: q.son ? MSON : MTO, son: MSON, gio: q.son ? MSON : 0xc98a63, da: 0x7c786f, cua: 0x6a4a30, kinh: 0x8db4c4, thep: 0x5b7f9c, san: 0xd3c29c }[e.vat] || 0xb9bfc4); if (x.nh && q[mc]) { const H = Float64Array.from(e.nhip, b => b.kh && e.buoc.some(s => s.k === "khoa") ? b.z1 - window.Nhip.CHUA : b.z1), g = nhCat(e, nhGoc(x), H, () => true); xemG.add(new T.Mesh(g.m.o, vatLieu(mau, PL)), new T.LineSegments(g.l.o, new T.LineBasicMaterial({ color: 0x2b3a46, transparent: true, opacity: .45, clippingPlanes: PL }))); } else if (q[mc] || (x.nhom && x.nhom.moc.some(h => q[h.k]))) khoi(x, q, mau); for (const n of e.nen || []) { const o = els.find(z => z.e.id === n); if (o) khoi(o, null, 0xc6cbd0); }
       cam.near = .1; ctl.minDistance = 1.5; if (moi) { const zz = lops(e).flatMap(l => l.I.flatMap(o => o.p ? [o.p[2]] : [o.a[2], o.b[2]])), z0 = zz.length ? zz.reduce((a, b) => Math.min(a, b)) : x.cut.a === "y" ? x.c.y : 0, z1 = zz.length ? zz.reduce((a, b) => Math.max(a, b)) : x.c.y, mt = W(c[0], c[1], (z0 + z1) / 2), asp = cv.clientWidth / Math.max(1, cv.clientHeight), s = Math.max(r * 2.9, (z1 - z0) * 1.9) * Math.max(1, 1.25 / asp), cao = /^(mong|nen|day)$/.test(e.kc.t) ? .85 : /^(san)$/.test(e.kc.t) ? .3 : .42; ctl.target.copy(mt); cam.position.copy(mt).addScaledVector(new V3(-.55, cao, .85).normalize(), s); ctl.update(); }
       draw(); return { c, n: xemG.children.length };
     }
