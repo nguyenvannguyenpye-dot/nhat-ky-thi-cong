@@ -55,7 +55,7 @@
         return { co_nhat_ky: `${S.diaries.length} ngày, từ ${vn(S.diaries[S.diaries.length - 1].d)} đến ${vn(S.diaries[0].d)}`, ...(L.length ? {} : { ket_qua: "Không có nhật ký nào khớp" }), ...cat(L.map(([x, M]) => Object.assign(nkDong(x, M), gon({ thiet_bi: (x.tb || []).map(q => q.join(": ")), nghiem_thu: (x.nt || []).filter(q => !q[0] || q[0] === HM).map(q => (q[2] ? q[2] + ": " : "") + q[1]), an_toan: (x.at || {})["ATLĐ"], ve_sinh: (x.at || {}).VSMT, y_kien: x.yk }))), tim ? 60 : 31) };
       },
       ho_so(a) {
-        co(); const m = a.ma && viec(a.ma).code, L = db().recs.filter(r => (!m || r.codes.includes(m)) && (!a.tim || khop(a.tim, `${H.TYPES[r.type].name} ${r.no || ""} ${r.title || ""} ${r.note || ""}`)) && (!a.chua_xong || H.open(r) || r.st === "cho" || r.st === "lap" || r.st === "khong")), T = H.money(db().recs);
+        co(); const m = a.ma && viec(a.ma).code, L = db().recs.filter(r => (!m || r.codes.includes(m)) && (!a.tim || khop(a.tim, `${H.TYPES[r.type].name} ${r.no || ""} ${r.title || ""} ${r.note || ""} ${r.cu || ""} ${r.moi || ""} ${r.dv || ""} ${r.who || ""}`)) && (!a.chua_xong || H.open(r) || r.st === "cho" || r.st === "lap" || r.st === "khong")), T = H.money(db().recs);
         return { hang_muc: HM, ...(L.length ? {} : { ket_qua: db().recs.length ? "Không có hồ sơ nào khớp" : "Phần mềm chưa nhập hồ sơ nào cho hạng mục này. Hồ sơ giấy hoặc file ngoài phần mềm thì không biết được." }), ...cat(L.slice().sort((x, y) => H.day(y) - H.day(x)).map(hs), 60), ...(m || a.tim || !(T.hd || T.tt || T.ps || T.tu) ? {} : { gia_tri: { hop_dong: H.vnd(T.hd), phat_sinh_da_duyet: H.vnd(T.ps), phat_sinh_cho_duyet: H.vnd(T.psCho), tam_ung: H.vnd(T.tu), da_thanh_toan: H.vnd(T.tt), con_lai: H.vnd(T.con) } }) };
       },
       khoi_luong(a) {
