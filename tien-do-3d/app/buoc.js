@@ -19,7 +19,13 @@
     // Không cho bước sau vượt bước trước, dù % trong file có ghi chồng nhau: bước sau chỉ làm trên phần bước trước đã xong.
     // Riêng dầm sàn: giáo đạt 50% mới lắp ván khuôn, ván khuôn đạt 50% mới lắp thép, mọi việc trước xong hết mới đổ bê tông. File đã ghi đổ xong thì các bước trước coi như xong.
     // e.xk: mã đổ sàn tựa lên cột này. Sàn đã đổ thì cột bên dưới chắc chắn đã đổ và tháo cốp pha, dù file ghi cột chưa đủ 100%.
-    const tho = (e, d) => { const q = {}, x = e.xk && d >= bat(e.xk); for (const s of e.buoc || []) q[s.k] = x && !/^(trat|son)$/.test(s.k) ? 1 : q1(s, d, e); return q; };
+    // o.dat(id khối, bước) -> [{ d, p }]: khối lượng thực tế người dùng nhập trên 3D. Từ ngày nhập trở đi hình theo số này, cộng thêm phần file tiến độ ghi tăng sau đó; trước ngày nhập thì không vượt quá số này.
+    function theoDo(L, s, d, e, q) { const x = L.filter(y => y.d <= d).pop(); if (!x) return Math.min(q, L[0].p); const m = q1(s, x.d, e); return m >= OK || q <= m ? x.p : q >= OK ? 1 : x.p + (1 - x.p) * (q - m) / (1 - m); }
+    function tho(e, d) {
+      const q = {}, x = e.xk && d >= bat(e.xk), B = e.buoc || []; for (const s of B) q[s.k] = x && !/^(trat|son)$/.test(s.k) ? 1 : q1(s, d, e); if (!o || !o.dat) return q;
+      // đã nhập bước sau thì các bước trước ít nhất cũng phải tới mức cho làm bước đó
+      B.forEach((s, i) => { const L = !s.sau && !(x && !/^(trat|son)$/.test(s.k)) && o.dat(e.id, s.k); if (!L) return; const v = q[s.k] = theoDo(L, s, d, e, q[s.k]); if (!(v > 0) || !L.some(y => y.d <= d)) return; const san = B.some(b => b.k === "giao"); for (const t of B.slice(0, i)) if (!t.sau && t.k !== "lap" && !(o.dat(e.id, t.k) && s.k !== "bt")) q[t.k] = Math.max(q[t.k], san && s.k === "bt" ? 1 : san ? Math.max(.5, v) : v); }); return q;
+    }
     function state(e, d) {
       const q = tho(e, d), L = (e.buoc || []).filter(s => !s.sau && s.k !== "lap"), san = L.some(s => s.k === "giao"); let xg = -1; L.forEach((s, i) => { if (/^bt/.test(s.k) && q[s.k] >= OK) xg = i; });
       L.forEach((s, i) => { if (i < xg) { q[s.k] = 1; return; } if (!i) return; const t = q[L[i - 1].k]; if (san && s.k === "bt") { if (t < OK) q.bt = 0; return; }

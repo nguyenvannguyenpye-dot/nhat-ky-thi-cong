@@ -51,12 +51,14 @@
       for (const h of N) { const from = nm.length - 1; for (const n of h.n) { let a = 0, b = 0; for (let j = 0; j < n; j++, i++) { const E = new T.EdgesGeometry(parts[i], 28); L.push(E); a += parts[i].attributes.position.count; b += E.attributes.position.count; } nm.push(nm[nm.length - 1] + a); nl.push(nl[nl.length - 1] + b); } moc.push({ k: h.k, from, n: h.n.length }); }
       if (i !== parts.length) return null; return { nm, nl, moc, l: T.mergeGeometries(L, false) };
     }
-    for (const e of model.elements) {
+    // dem: số đỉnh cộng dồn (hoặc số viên gạch) theo từng mảnh, để biết đang chỉ vào mảnh nào
+    function nap(e) {
       const parts = e.geo.map(o => strip(mk[o.k](o))), g = T.mergeGeometries(parts, false), nhom = nhomCua(e, parts);
       const vatM = new T.MeshLambertMaterial({ side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: e.vat === "da" ? 0 : 1, polygonOffsetUnits: e.vat === "da" ? 0 : 1 }), hoa = !nhe && e.geo.length && e.geo.every(o => o.k === "hoagio"); let m;
       if (hoa) { const L = e.geo.flatMap(Hh.viTri); m = new T.InstancedMesh(Hh.vien(e.geo[0].t), vatM, L.length); L.forEach((q, i) => m.setMatrixAt(i, q)); } else m = new T.Mesh(g, vatM);
-      const l = new T.LineSegments(new T.EdgesGeometry(g, 28), new T.LineBasicMaterial({ transparent: true })); if (opt.troi) { uv(m.geometry); m.castShadow = m.receiveShadow = true; m.material.clipShadows = true; } m.userData.e = e; const G = new T.Group(); G.add(m, l); root.add(G); const b = new T.Box3().setFromObject(m), cut = cutter(e, g, b); if (nhom) l.geometry = nhom.l; els.push({ e, m, l, G, cut, nhom, nh: e.nhip ? {} : null, ct: {}, c: b.getCenter(new V3()) });
+      const l = new T.LineSegments(new T.EdgesGeometry(g, 28), new T.LineBasicMaterial({ transparent: true })); if (opt.troi) { uv(m.geometry); m.castShadow = m.receiveShadow = true; m.material.clipShadows = true; } m.userData.e = e; const G = new T.Group(); G.add(m, l); root.add(G); const b = new T.Box3().setFromObject(m), cut = cutter(e, g, b); if (nhom) l.geometry = nhom.l; let dm = 0; const dem = hoa ? e.geo.map(o => dm += o.nx * o.nz) : parts.map(p => dm += p.attributes.position.count); els.push({ e, m, l, G, cut, nhom, dem, hoa, nh: e.nhip ? {} : null, ct: {}, c: b.getCenter(new V3()) });
     }
+    for (const e of model.elements) nap(e);
     // mặt đất + trục
     const gl = [], add = (a, b) => gl.push(a.x, a.y, a.z, b.x, b.y, b.z), gz = -.65, G = model.grid;
     const lab = (t, p) => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.strokeStyle = "#1d4971"; x.lineWidth = 3; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill(); x.stroke(); x.fillStyle = "#1d4971"; x.font = "600 30px 'Segoe UI',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, 32, 34); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: true })); s.scale.set(1.9, 1.9, 1); s.position.copy(p); s.userData.truc = p.y; scene.add(s); };
@@ -139,7 +141,7 @@
       const pl = m === "kh", r = nhVe(x, m), q = coBuoc(x) ? bq[m].state(x.e) : null, me = sel === x.e.id, far = sel && !me, daTrat = !!(q && (q.trat >= .9995 || q.son >= .9995)), mp = q && q.son >= .9995 ? MSON : MTO, dl = pl && vl && s.k !== "done", c = pl ? (s.k === "done" ? PAL.plan : PAL.doing) : PAL[s.k]; tatChi(x, m); chi(x, m, q, vl ? mp : pl ? PAL.plan : c);
       for (const k of ["m", "mo"]) if (r[k]) { const t = r[k].material, v = vl ? TX[vatNay(x, q)] : null; r[k].visible = true; if (t.map !== v) { t.map = v; t.needsUpdate = true; } t.color.setHex(v ? 0xffffff : c); t.emissive.setHex(me ? 0x222222 : hot === x.e.id ? 0x1a1a1a : 0); const op = (k === "mo" ? .38 : 1) * (far ? .42 : 1); if (t.transparent !== op < 1) { t.transparent = op < 1; t.needsUpdate = true; } t.opacity = op; t.depthWrite = op > .6; }
       if (r.l) { r.l.visible = true; r.l.material.color.setHex(me ? 0x10263b : s.k === "late" && !pl ? 0xc0301f : dl ? VDL : 0x30465c); r.l.material.opacity = me ? 1 : far ? .16 : s.k === "late" && !pl ? .8 : dl ? .75 : .3; } if (r.lm) r.lm.visible = !far; if (r.kh) r.kh.visible = vl && !far && !daTrat;
-      x.m.visible = x.l.visible = ghost; if (ghost) { x.m.geometry.setDrawRange(0, 1e9); x.m.material.clippingPlanes = x.l.material.clippingPlanes = null; x.m.material.color.setHex(PAL.todo); x.m.material.opacity = .05; x.m.material.depthWrite = false; x.m.renderOrder = 2; x.m.castShadow = false; x.l.material.opacity = .13; } x.G.position.y = boom * lvIdx.get(x.e.level) * 4;
+      x.m.visible = x.l.visible = ghost; if (ghost) { x.m.geometry.setDrawRange(0, 1e9); x.m.material.clippingPlanes = x.l.material.clippingPlanes = null; x.m.material.color.setHex(PAL.todo); x.m.material.opacity = .05; x.m.material.depthWrite = false; x.m.renderOrder = 2; x.m.castShadow = false; x.l.material.opacity = .13; } x.G.position.y = boom * (lvIdx.get(x.e.level) || 0) * 4;
     }
     const sty = { tt: new Map(), kh: new Map() }, VDL = 0x1f78d1;   // viền xanh: phần đang làm theo kế hoạch
     // trạng thái -> cách vẽ. st: {k, p}
@@ -148,7 +150,7 @@
         const s = sty[mode].get(x.e.id) || { k: "todo", p: 0 }, on = shown(x, s); x.G.visible = on; if (!on) continue; if (x.nh) { nhApply(x, s, mode); continue; }
         const pl = mode === "kh", q = coBuoc(x) ? bq[mode].state(x.e) : null, full = ghost || (sel === x.e.id && !q), P = full || (q && x.nhom) ? null : [x.cut.pl]; tatChi(x, mode); chi(x, mode, q, vl ? (q && q.son >= .9995 ? MSON : MTO) : pl ? PAL.plan : PAL[s.k]);
         if (x.nhom) { let a = 1e9, b = 1e9, c = 0; if (q && !full) { a = b = 0; for (const h of x.nhom.moc) { const n = Math.ceil(h.n * (q[h.k] || 0) - 1e-6), i = h.from + n; if (n > 0) { a = x.nhom.nm[i]; b = x.nhom.nl[i]; } if (n < h.n) break; } } x.m.geometry.setDrawRange(0, a); x.l.geometry.setDrawRange(0, b); }
-        const bt = q ? q[chinh(x)] : s.p; x.m.visible = x.l.visible = full || bt > 0; x.m.material.clippingPlanes = P; x.l.material.clippingPlanes = P; x.cut.pl.constant = x.cut.at(bt) + (x.cut.a === "y" ? boom * lvIdx.get(x.e.level) * 4 : 0); let col = pl ? (s.k === "done" ? PAL.plan : PAL.doing) : PAL[s.k], op = !full || s.k === "done" || (q && bt >= .9995) ? 1 : s.k === "todo" ? .05 : .22 + .7 * s.p;
+        const bt = q ? q[chinh(x)] : s.p; x.m.visible = x.l.visible = full || bt > 0; x.m.material.clippingPlanes = P; x.l.material.clippingPlanes = P; x.cut.pl.constant = x.cut.at(bt) + (x.cut.a === "y" ? boom * (lvIdx.get(x.e.level) || 0) * 4 : 0); let col = pl ? (s.k === "done" ? PAL.plan : PAL.doing) : PAL[s.k], op = !full || s.k === "done" || (q && bt >= .9995) ? 1 : s.k === "todo" ? .05 : .22 + .7 * s.p;
         if (pl && s.k === "todo") col = PAL.todo;
         const me = sel === x.e.id, far = sel && !me; if (me) op = Math.max(op, .55); else if (far) op *= .42;
         x.m.material.color.setHex(col); x.m.material.opacity = op; x.m.material.depthWrite = op > .6; if (x.m.material.transparent !== op < 1) { x.m.material.transparent = op < 1; x.m.material.needsUpdate = true; } x.m.material.emissive.setHex(me ? 0x222222 : hot === x.e.id ? 0x1a1a1a : 0); x.m.renderOrder = op > .6 ? 0 : 1;
@@ -156,7 +158,7 @@
         x.l.material.color.setHex(me ? 0x10263b : s.k === "late" && !pl ? 0xc0301f : q && s.k === "risk" && !pl ? 0xb87800 : 0x30465c); x.l.material.opacity = me ? 1 : s.k === "todo" ? .13 : far ? .16 : q && !pl && bt < .9995 && s.k === "late" ? .95 : .42;
         const v = vl ? vatNay(x, q) : null, dl = vl && pl && s.k === "doing" && !me && !far, vm = x.m.material, vt = (v && TX[v]) || null; if (vm.map !== vt) { vm.map = vt; vm.needsUpdate = true; }
         if (v) { vm.color.setHex(v === "thep" ? 0x5b7f9c : 0xffffff); if (!far && op > .5) { vm.opacity = 1; vm.depthWrite = true; } if (!me) x.l.material.opacity = Math.min(x.l.material.opacity, s.k === "late" && bt < .9995 ? .95 : .3); if (dl) { x.l.material.color.setHex(VDL); x.l.material.opacity = .75; } }
-        x.G.position.y = boom * lvIdx.get(x.e.level) * 4;
+        x.G.position.y = boom * (lvIdx.get(x.e.level) || 0) * 4;
       }
     }
     let mode = "tt";
@@ -168,12 +170,12 @@
       if (co && !nang) { const q = new T.Raycaster(); root.updateMatrixWorld(true); nang = L.map(o => { q.set(new T.Vector3(o.position.x, 60, o.position.z), new T.Vector3(0, -1, 0)); const h = S.map(x => q.intersectObject(x.m, false)[0]).filter(Boolean).map(h => h.point.y); return h.length ? Math.max(o.userData.truc, Math.max(...h) + 1.05) : o.userData.truc; }); }
       L.forEach((o, i) => { o.position.y = co ? nang[i] : o.userData.truc; }); };
     function pins(L) { for (const s of pinG.children) s.material.dispose(); pinG.clear(); for (const q of L) { const x = els.find(o => o.e.id === q.el); if (!x) continue; const s = new T.Sprite(new T.SpriteMaterial({ map: tex(q.c), depthTest: false, sizeAttenuation: false, transparent: true })); s.center.set(.5, .05); s.scale.set(.034, .034, 1); s.renderOrder = 9; s.userData = { id: q.id, x, p: q.pt ? W(...q.pt) : x.c.clone() }; pinG.add(s); } draw(); }
-    const putPins = m => { pinG.visible = m === "tt"; for (const s of pinG.children) { const x = s.userData.x; s.visible = !levels || levels.has(x.e.level); s.position.copy(s.userData.p); s.position.y += boom * lvIdx.get(x.e.level) * 4; } };
+    const putPins = m => { pinG.visible = m === "tt"; for (const s of pinG.children) { const x = s.userData.x; s.visible = !levels || levels.has(x.e.level); s.position.copy(s.userData.p); s.position.y += boom * (lvIdx.get(x.e.level) || 0) * 4; } };
     // Chỉ khối đã có khối lượng mới hiện, trừ khối đang chọn hoặc khi bật "Phần chưa làm"
     const shown = (x, s) => (!levels || levels.has(x.e.level)) && (ghost || sel === x.e.id || s.p > 0 || !!(coBuoc(x) && s.b) || s.nv > 0);
     function render() {
       dirty = false; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const pr = R.getPixelRatio(); if (cv.width !== Math.floor(w * pr) || cv.height !== Math.floor(h * pr)) R.setSize(w, h, false);
-      const pass = (m, x, ww) => { cam.aspect = ww / h; cam.updateProjectionMatrix(); R.setViewport(x, 0, ww, h); R.setScissor(x, 0, ww, h); R.setScissorTest(true); apply(m); trucLen(); putPins(m); if (xem) pinG.visible = false; R.shadowMap.needsUpdate = bong || two; R.render(scene, cam); };
+      const pass = (m, x, ww) => { cam.aspect = ww / h; cam.updateProjectionMatrix(); R.setViewport(x, 0, ww, h); R.setScissor(x, 0, ww, h); R.setScissorTest(true); apply(m); trucLen(); putPins(m); suaG.visible = !xem; suaG.position.y = suaT ? boom * (lvIdx.get(suaT) || 0) * 4 : 0; if (xem) pinG.visible = false; R.shadowMap.needsUpdate = bong || two; R.render(scene, cam); };
       if (two) { const a = Math.floor(w / 2); pass("tt", 0, a); pass("kh", a, w - a); } else pass(mode, 0, w); bong = false;
     }
     function draw(ev) { if (!ev || ev.type !== "change") bong = true; if (!dirty) { dirty = true; requestAnimationFrame(render); } }
@@ -212,10 +214,26 @@
       cam.aspect = w / r.height; cam.updateProjectionMatrix(); rc.setFromCamera(new T.Vector2(x / w * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2), cam);
       if (m === "tt") { putPins(m); const s = rc.intersectObjects(pinG.children.filter(q => q.visible), false)[0]; if (s) return { pin: s.object.userData.id, e: s.object.userData.x.e, m }; }
       const hit = rc.intersectObjects(els.filter(q => shown(q, sty[m].get(q.e.id) || { p: 0 })).flatMap(q => q.nh ? [q.nh[m] && q.nh[m].m, q.nh[m] && q.nh[m].mo, ghost && q.m].filter(Boolean) : [q.m]), false).filter(q => { const x = els.find(o => o.e === q.object.userData.e), s = sty[m].get(x.e.id) || { p: 0 }; if (ghost || x.nh || sel === x.e.id) return true; if (coBuoc(x)) return true; const v = q.point[x.cut.a] - (x.cut.a === "y" ? x.G.position.y : 0); return (x.cut.a === "z" ? -v : v) <= x.cut.at(s.p); }); if (!hit.length) return null;
-      const solid = hit.find(q => { const s = sty[m].get(q.object.userData.e.id); return s && s.k !== "todo"; }), g = solid || hit[0], X = els.find(o => o.e === g.object.userData.e), nb = g.object.userData.B, r2 = v => Math.round(v * 100) / 100; return { e: X.e, m, nhip: nb ? X.e.nhip[nb[g.faceIndex]].id : null, pt: [r2(g.point.x), r2(-g.point.z), r2(g.point.y - X.G.position.y)] };
+      const solid = hit.find(q => { const s = sty[m].get(q.object.userData.e.id); return s && s.k !== "todo"; }), g = solid || hit[0], X = els.find(o => o.e === g.object.userData.e), nb = g.object.userData.B, r2 = v => Math.round(v * 100) / 100; return { e: X.e, m, nhip: nb ? X.e.nhip[nb[g.faceIndex]].id : null, manh: manhO(X, g), pt: [r2(g.point.x), r2(-g.point.z), r2(g.point.y - X.G.position.y)] };
+    }
+    // mảnh hình dưới con trỏ của một khối
+    const manhO = (X, g) => { if (g.object !== X.m) return null; if (X.hoa) return X.dem.findIndex(n => g.instanceId < n); const v = g.faceIndex * 3, i = X.dem.findIndex(n => v < n); return i < 0 ? null : i; };
+    // ---------- chỉnh sửa: thay khối đã đổi, viền phần đang chọn, khung xem trước vị trí mới ----------
+    const suaG = new T.Group(); scene.add(suaG); let suaT = null;
+    const boSua = () => { suaG.traverse(o => { if (o.geometry && o.geometry !== boxG) o.geometry.dispose(); if (o.material) o.material.dispose(); }); suaG.clear(); suaT = null; };
+    function capNhat(doi, xoa) {
+      if (xem) xemBuoc(null); boSua(); const D = new Set([...doi.map(e => e.id), ...xoa]); for (let i = els.length - 1; i >= 0; i--) { const x = els[i]; if (!D.has(x.e.id)) continue; x.G.traverse(o => { if (o.geometry && o.geometry !== boxG && o.geometry !== rodG) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); root.remove(x.G); els.splice(i, 1); for (const m of ["tt", "kh"]) { sty[m].delete(x.e.id); nhD[m].delete(x.e.id); } lopMem.delete(x.e.id); }
+      for (const e of doi) nap(e); nang = null; draw();
+    }
+    // I: các mảnh được chọn (null là cả khối); hop: hộp mới [x0, y0, z0, x1, y1, z1] đang nhập, vẽ khung xanh
+    function phan(id, I, hop) {
+      boSua(); const x = id && els.find(q => q.e.id === id); if (!x && !hop) return draw(); const L = x ? (I || x.e.geo.map((g, i) => i)).slice(0, 1500) : [], P = []; for (const i of L) { const g = strip(mk[x.e.geo[i].k](x.e.geo[i])), E = new T.EdgesGeometry(g, 28); P.push(...E.attributes.position.array); g.dispose(); E.dispose(); }
+      const net = (A, c, o) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(A, 3)); const l = new T.LineSegments(g, new T.LineBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: o })); l.renderOrder = 8; suaG.add(l); }; if (x) net(P, 0xff7a00, .95);
+      if (hop) { const a = W(hop[0], hop[1], hop[2]), b = W(hop[3], hop[4], hop[5]), g = new T.BoxGeometry(Math.max(.004, Math.abs(b.x - a.x)), Math.max(.004, Math.abs(b.y - a.y)), Math.max(.004, Math.abs(b.z - a.z))); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); const E = new T.EdgesGeometry(g); net(E.attributes.position.array, 0x0a7bff, 1); E.dispose(); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0x0a7bff, transparent: true, opacity: .22, depthWrite: false, depthTest: false })); m.renderOrder = 7; suaG.add(m); }
+      suaT = x ? x.e.level : null; draw();
     }
     const zoom = f => { const d = cam.position.clone().sub(ctl.target), n = Math.max(ctl.minDistance, Math.min(ctl.maxDistance, d.length() * f)); cam.position.copy(ctl.target).add(d.setLength(n)); ctl.update(); draw(); };
-    return { zoom, vatLieu(b) { vl = b; draw(); }, keo(b) { ctl.mouseButtons.LEFT = b ? 2 : 0; }, xemBuoc, dangXem: () => xem && { id: xem.id, i: xem.i }, chiTiet(b) { chiTiet = b; draw(); }, buoc(o) { bq = o; draw(); }, pins, draw, render, home, pick, set(m, id, s) { sty[m].set(id, s); }, nhip(m, id, D) { const o = nhD[m].get(id), eq = k => o[k].every((v, i) => v === D[k][i]); if (!o || !eq("H") || !eq("K") || !eq("M")) nhD[m].set(id, D); }, mode(m) { two = m === "ss"; if (!two) mode = m; draw(); }, levels(s) { levels = s; draw(); }, ghost(b) { ghost = b; draw(); }, shownCount: () => els.filter(x => shown(x, sty[mode].get(x.e.id) || { p: 0 })).length, boom(b) { boom = b ? 1 : 0; draw(); }, select(id) { sel = id; draw(); }, hot(id) { if (hot !== id) { hot = id; draw(); } },
+    return { capNhat, phan, zoom, vatLieu(b) { vl = b; draw(); }, keo(b) { ctl.mouseButtons.LEFT = b ? 2 : 0; }, xemBuoc, dangXem: () => xem && { id: xem.id, i: xem.i }, chiTiet(b) { chiTiet = b; draw(); }, buoc(o) { bq = o; draw(); }, pins, draw, render, home, pick, set(m, id, s) { sty[m].set(id, s); }, nhip(m, id, D) { const o = nhD[m].get(id), eq = k => o[k].every((v, i) => v === D[k][i]); if (!o || !eq("H") || !eq("K") || !eq("M")) nhD[m].set(id, D); }, mode(m) { two = m === "ss"; if (!two) mode = m; draw(); }, levels(s) { levels = s; draw(); }, ghost(b) { ghost = b; draw(); }, shownCount: () => els.filter(x => shown(x, sty[mode].get(x.e.id) || { p: 0 })).length, boom(b) { boom = b ? 1 : 0; draw(); }, select(id) { sel = id; draw(); }, hot(id) { if (hot !== id) { hot = id; draw(); } },
       focus(id) { const x = els.find(q => q.e.id === id); if (!x) return; const d = cam.position.clone().sub(ctl.target), c = x.c.clone(); c.y += x.G.position.y; ctl.target.copy(c); cam.position.copy(c.add(d)); ctl.update(); draw(); }, PAL };
   }
   window.View3D = View;

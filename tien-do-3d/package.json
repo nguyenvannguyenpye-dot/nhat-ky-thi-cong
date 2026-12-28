@@ -1,14 +1,14 @@
 {
   "name": "tien-do-3d",
   "productName": "Tiến độ 3D",
-  "version": "0.9.5",
+  "version": "0.10.0",
   "description": "Mô hình 3D theo dõi tiến độ thi công - Ban QLDA Bãi Xép",
   "main": "main.js",
   "author": "Ban QLDA Bai Xep",
   "license": "UNLICENSED",
   "scripts": {
     "bundle": "esbuild src/three-entry.js --bundle --format=iife --global-name=T3 --minify --outfile=app/three.bundle.js",
-    "test": "node --test test/engine.test.js test/hoso.test.js test/dong-bo.test.js test/buoc.test.js test/mat-bang.test.js test/anh.test.js test/nhip.test.js test/tro-ly.test.js test/ket-noi.test.js",
+    "test": "node --test test/engine.test.js test/hoso.test.js test/dong-bo.test.js test/buoc.test.js test/mat-bang.test.js test/anh.test.js test/nhip.test.js test/tro-ly.test.js test/ket-noi.test.js test/sua.test.js test/khoi-luong.test.js",
     "start": "npm run bundle && electron .",
     "ket-noi": "node ket-noi/dong-goi.js",
     "build": "npm run bundle && npm run ket-noi && electron-builder --win portable --x64 --publish never && sh build/cai-dat.sh"
@@ -23,6 +23,7 @@
       "main.js",
       "preload.js",
       "loi-doc.js",
+      "sua-mo-hinh.js",
       "ket-noi.js",
       "ket-noi/cong-cu.js",
       "ket-noi/TienDo3D-Claude.mcpb",

@@ -23,6 +23,17 @@ npm run build    # ra dist/TienDo3D-CaiDat.exe và dist/TienDo3D-ChayNgay.exe
 - Dữ liệu ở `Documents/Hồ sơ Tiến độ 3D/<mã hạng mục>/ho-so.json` (đổi được trong Nguồn dữ liệu), file kèm được chép vào cùng thư mục, mỗi ngày có một bản trong `sao-luu`. Xóa hồ sơ thì file chuyển vào `da-xoa`.
 - Hạng mục có tiến độ nhưng chưa có mô hình 3D vẫn mở được từ mặt bằng để quản lý công tác và hồ sơ.
 
+## Chỉnh sửa trên 3D
+
+- `app/sua.js`: mỗi lần sửa là một mục trong nhật ký, chạy lại lên mô hình gốc để ra mô hình đang dùng. Chỗ sửa nhận theo nội dung hình, nên nhận bản mô hình mới vẫn giữ được; bản mới đổi đúng chỗ đó thì báo để người dùng chọn.
+- `sua-mo-hinh.js` (tiến trình chính): lưu ở `<hồ sơ>/<mã>/sua-mo-hinh.json`, sao lưu từng ngày, bản lưu riêng ở `ban-rieng`. File mô hình gốc không bị ghi đè; bản mô hình cũ giữ trong `mo-hinh/cu` của thư mục dữ liệu phần mềm.
+- `app/sua-ui.js`: bảng Chỉnh sửa, và hàm `ghi` để Claude sửa thẳng vào mô hình đang mở (`ket-noi.js`, các công cụ khai báo `readOnlyHint: false` trong `ket-noi/cong-cu.js`). Tắt được quyền này trong Nguồn dữ liệu.
+- Số nhập trên 3D chỉ để đối chiếu, % chính thức theo file tiến độ. Phần mềm không ghi vào file tiến độ, bảng giám sát.
+
+## Khối lượng
+
+`app/khoi-luong.js`, `app/khoi-luong-ui.js`: đọc `<mã>_chia-khoi-luong*.xlsx` (một tờ có cột STT, Nội dung, Đơn vị, Mã công tác, Tỷ lệ; một tờ có STT, Nội dung, Đơn vị, Hợp đồng, Điều chỉnh, Đơn giá). File này không nằm trong kho. Số nhập tay và sổ phát sinh lưu trong `ho-so.json`.
+
 ## Mẫu biên bản Word
 
 File riêng `MAU*.json` (không nằm trong kho) chứa các mẫu Word có ô dạng `{{TEN}}`. Phần mềm tự nhận file này như file mô hình, tách mẫu vào `Hồ sơ Tiến độ 3D/Mẫu biên bản` (sửa được bằng Word, file đã có không bị ghi đè) và điền số liệu khi bấm "Tạo biên bản theo mẫu dự án". Loại chưa có mẫu thì dùng mẫu kèm phần mềm. "Xem ví dụ" trong tab Hồ sơ mở bộ hồ sơ mẫu, không lưu vào hồ sơ thật.

@@ -49,5 +49,5 @@
   const ok = L => L == null || (Array.isArray(L) && L.every(x => x && typeof x.el === "string" && typeof x.id === "string" && typeof x.cao === "number" && x.cao >= 0 && x.cao < 20));
   // cao độ cắt của từng mảnh. Mảng tường trên cửa chỉ xây khi nhịp gần kín, không treo lơ lửng khi tường mới tới đầu cửa
   function cat(e, H) { const R = new Float64Array(e.geo.length); let i = 0; e.nhip.forEach((b, n) => { for (let j = 0; j < b.n; j++, i++) { const g = e.geo[i]; R[i] = H[n] <= g.z0 + .005 || (g.z0 - b.z0 > 1.5 && H[n] < b.z1 - .3) ? -1e3 : Math.min(g.z1, H[n]); } }); return R; }
-  return { so, gop, cat, tinh, lech, gan, gachKhoa, ok, CHUA, MAU: [0xb5654a, 0xc4785a, 0xa95a42, 0x9d9689] };
+  return { so, caoDo, gop, cat, tinh, lech, gan, gachKhoa, ok, CHUA, MAU: [0xb5654a, 0xc4785a, 0xa95a42, 0x9d9689] };
 });

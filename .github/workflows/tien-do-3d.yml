@@ -39,6 +39,8 @@ jobs:
           if (!(Test-Path ([Environment]::GetFolderPath('Desktop') + "\Tiến độ 3D.lnk"))) { throw "thiếu biểu tượng ngoài màn hình" }
           node test/win.js "$d\TienDo3D.exe" .
           if ($LASTEXITCODE) { throw "bài thử không đạt" }
+          node test/win-sua.js "$d\TienDo3D.exe" .
+          if ($LASTEXITCODE) { throw "bài thử chỉnh sửa không đạt" }
       - name: Gỡ cài đặt
         run: |
           $d = "$env:LOCALAPPDATA\Programs\TienDo3D"
@@ -58,7 +60,7 @@ jobs:
         with:
           tag_name: tien-do-3d-latest
           name: Tiến độ 3D (Windows)
-          body: "TienDo3D-CaiDat.exe: cài vào máy. TienDo3D-ChayNgay.exe: chạy luôn, không cần cài. TienDo3D-Claude.mcpb: bộ kết nối cài vào app Claude trên máy tính, để hỏi Claude về số liệu trong phần mềm (cần bản 0.9.5 trở lên, đang mở). Phần mềm cần thêm file mô hình .model.json và file mặt bằng .site.json của công trình (không kèm ở đây). App điện thoại nằm ở bản phát hành tien-do-3d-app-latest."
+          body: "TienDo3D-CaiDat.exe: cài vào máy. TienDo3D-ChayNgay.exe: chạy luôn, không cần cài. TienDo3D-Claude.mcpb: bộ kết nối cài vào app Claude trên máy tính, để hỏi số liệu và nhờ Claude sửa mô hình 3D trong phần mềm (cần bản 0.10.0 trở lên, đang mở). Phần mềm cần thêm file mô hình .model.json và file mặt bằng .site.json của công trình (không kèm ở đây). App điện thoại nằm ở bản phát hành tien-do-3d-app-latest."
           files: exe/*
           make_latest: false
       - uses: actions/download-artifact@v4

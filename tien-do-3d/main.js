@@ -5,7 +5,7 @@ const path = require("path"), fs = require("fs"), Anh = require("./app/anh.js");
 const D_TD = "D:\\THE ANAM\\9. BÁO CÁO TUẦN\\Tiến độ thi công.xlsx", D_NK = "D:\\THE ANAM\\8. NHẬT KÝ THI CÔNG";
 const DIARY = /(?<!\d)(\d{1,2})[-._ ](\d{1,2})[-._ ](\d{4})(?!\d)/, TD = /^Tiến độ thi công.*\.xlsx$/i;
 const user = f => path.join(app.getPath("userData"), f);
-let kn = null; let cfg = { tdFile: "", diaryDir: "", osFile: "", driveDir: "", hsDir: "", open: "", claude: true }, win = null;
+let kn = null; let cfg = { tdFile: "", diaryDir: "", osFile: "", driveDir: "", hsDir: "", open: "", claude: true, claudeGhi: true }, win = null;
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "")); } catch (e) { return d; } };
 function writeJson(f, v) { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = f + ".tmp"; fs.writeFileSync(t, JSON.stringify(v)); fs.renameSync(t, f); }
 const isFile = f => { try { return !!f && fs.statSync(f).isFile(); } catch (e) { return false; } };
@@ -57,18 +57,20 @@ const buf = f => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOff
 const buf8 = f => fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "");
 const localIso = ms => { const d = new Date(ms), p = x => String(x).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
 
-// Kết nối với Claude: mọi kênh đều đi qua kn.boc để cửa sổ ngầm chỉ đọc được, không ghi được
-kn = require("./ket-noi.js")({ app, ipcMain, shell, BrowserWindow, dir: __dirname, win: () => win, bat: v => { if (v != null) { cfg.claude = !!v; writeJson(user("cai-dat.json"), cfg); } return cfg.claude !== false; },
+// Kết nối với Claude: mọi kênh đều đi qua kn.boc để cửa sổ ngầm chỉ đọc được, không ghi được. Sửa mô hình thì làm ngay trên cửa sổ người dùng đang mở
+kn = require("./ket-noi.js")({ app, ipcMain, shell, BrowserWindow, dir: __dirname, win: () => win, bat: v => { if (v != null) { cfg.claude = !!v; writeJson(user("cai-dat.json"), cfg); } return cfg.claude !== false; }, batGhi: v => { if (v != null) { cfg.claudeGhi = !!v; writeJson(user("cai-dat.json"), cfg); } return cfg.claudeGhi !== false; },
   mo: async code => { if (code) { cfg.open = code; writeJson(user("cai-dat.json"), cfg); await show("index.html"); } else await show("site.html"); }, coSite: () => !!scan()[SITE], coMa: c => models().some(x => x.code === c) || !!bare(c),
   dau: c => [localIso(Date.now()), dauTd(), dauNk(), dsAnh().map(x => x.f + x.ms).join(), JSON.stringify(scan()), cfg.hsDir, c === SITE ? models().map(x => dauHs(x.code)).join() : dauHs(c)].join("|") });
-const dauHs = c => { try { return fs.statSync(path.join(hsRoot(), ((readJson(fileM(c), null) || {}).hm || c), "ho-so.json")).mtimeMs; } catch (e) { return 0; } };
+const dauHs = c => { try { return fs.statSync(path.join(hsRoot(), maHs(c), "ho-so.json")).mtimeMs + "/" + sm.ms(c); } catch (e) { return "0/" + sm.ms(c); } };
 
 // Mô hình và mặt bằng không nằm trong bộ cài (kho công khai): lấy file người dùng tải về, rồi giữ mỗi hạng mục một bản trong userData/mo-hinh.
 const MODEL = /^(HM\d+|TMB|MAU).*\.json$/i, SITE = "TMB", MAU = "MAU", dirM = () => user("mo-hinh"), fileM = code => path.join(dirM(), path.basename(code) + ".json");
 const okModel = m => !!(m && /^HM\d+[A-Z]?$/.test(m.code) && Array.isArray(m.elements) && m.elements.length && m.grid && m.levels);
 const okSite = m => !!(m && m.code === SITE && Array.isArray(m.items) && m.items.length && m.img), okForms = m => !!(m && m.code === MAU && m.forms && Object.values(m.forms).every(f => f && f.name && f.docx)), okAny = m => okModel(m) || okSite(m) || okForms(m), ver = m => (m && m.version) || "";
 let index = null; // { mã: { name, version } } và các file đã xét, để không phải đọc lại file lớn mỗi lần đổi màn
-function keep(m) { writeJson(fileM(m.code), m); index.items[m.code] = { name: m.name || m.code, version: ver(m), osName: m.osName }; writeJson(user("mo-hinh-ds.json"), index); }
+// thay bản mô hình thì giữ lại bản cũ (10 bản gần nhất) trong mo-hinh/cu
+function giuCu(code) { try { const x = index.items[code], f = fileM(code), d = path.join(dirM(), "cu"); if (!x || !/^HM/.test(code) || !isFile(f)) return; fs.mkdirSync(d, { recursive: true }); fs.copyFileSync(f, path.join(d, `${code}.${clean(x.version || "khong-ro")}.json`)); const L = list(d).filter(n => n.startsWith(code + ".")).map(n => tuoi(path.join(d, n))); for (const o of moiTruoc(L).slice(10)) fs.rmSync(o.f, { force: true }); } catch (e) { /* không giữ được bản cũ thì vẫn nhận bản mới */ } }
+function keep(m) { giuCu(m.code); writeJson(fileM(m.code), m); index.items[m.code] = { name: m.name || m.code, version: ver(m), osName: m.osName }; writeJson(user("mo-hinh-ds.json"), index); }
 function scan() {
   if (!index) {
     index = readJson(user("mo-hinh-ds.json"), null) || { items: {}, seen: {} }; for (const c of Object.keys(index.items)) if (!isFile(fileM(c))) { delete index.items[c]; index.seen = {}; }
@@ -87,17 +89,28 @@ function bare(code) {
 }
 ipcMain.handle("model:get", e => {
   const mo = kn.maNgam(e.sender) || cfg.open, b = bare(mo); if (b) return { ...b, list: [...models(), { code: b.model.code, name: b.model.name }], site: true };
-  const L = models(), code = L.some(x => x.code === mo) ? mo : L.length ? L[0].code : null; if (code) { const m = readJson(fileM(code), null); return { model: m, seed: (m && m.seed) || null, list: L, site: !!scan()[SITE] }; }
+  const L = models(), code = L.some(x => x.code === mo) ? mo : L.length ? L[0].code : null; if (code) { let m = readJson(fileM(code), null), sua = null; try { const x = m && sm.ap(code); if (x) { m = x.model; sua = sm.tin(x); } } catch (e) { sua = { nk: [], dung: [], da: [], loi: e.message }; } return { model: m, sua, seed: (m && m.seed) || null, list: L, site: !!scan()[SITE] }; }
   const dir = path.join(__dirname, "app", "data"), f = list(dir).filter(n => MODEL.test(n)).map(n => path.join(dir, n))[0], m = f ? readJson(f, null) : null;
   return { model: m, seed: (m && m.seed) || readJson(path.join(dir, "seed.json"), null), list: L, site: !!scan()[SITE] };
 });
 // phần hình của mô hình riêng để đặt lên mặt bằng tổng thể, bỏ thông số cấu kiện cho nhẹ
-ipcMain.handle("site:mau", (_, code) => { if (!models().some(x => x.code === code)) return null; const m = readJson(fileM(code), null); return m && { elements: (m.elements || []).map(e => ({ id: e.id, type: e.type, level: e.level, stages: e.stages, geo: e.geo, buoc: e.buoc, xk: e.xk, nhip: e.nhip, maTim: e.maTim, finish: e.finish, vat: e.vat })), nhipAnh: m.nhipAnh, xacNhan: m.xacNhan }; });
+ipcMain.handle("site:mau", (_, code) => { if (!models().some(x => x.code === code)) return null; let m = readJson(fileM(code), null), nk = []; try { const x = m && sm.ap(code); if (x) { m = x.model; nk = x.nk.filter(o => o.t === "kl"); } } catch (e) { /* file sửa hỏng: dùng mô hình gốc */ } return m && { sua: nk, elements: (m.elements || []).map(e => ({ id: e.id, type: e.type, level: e.level, stages: e.stages, geo: e.geo, buoc: e.buoc, xk: e.xk, nhip: e.nhip, maTim: e.maTim, finish: e.finish, vat: e.vat, tach: e.tach })), nhipAnh: m.nhipAnh, xacNhan: m.xacNhan }; });
 ipcMain.handle("site:get", () => ({ site: scan()[SITE] ? readJson(fileM(SITE), null) : null, models: models().map(x => x.code), rules: Object.fromEntries(models().map(x => [x.code, (readJson(fileM(x.code), {}) || {}).rules])) }));
 ipcMain.handle("nav", (e, code) => { if (code && code !== SITE && code !== MAU) { cfg.open = code; writeJson(user("cai-dat.json"), cfg); show("index.html"); } else show("site.html"); return true; });
+// Chỉnh sửa mô hình: ghi vào thư mục hồ sơ của hạng mục, không đè file mô hình gốc
+const coHinh = c => { if (!models().some(x => x.code === c)) throw new Error("Hạng mục này chưa có mô hình 3D"); return c; };
+ipcMain.handle("mh:sua", (e, c, y, ai) => sm.sua(coHinh(c), y, ai)); ipcMain.handle("mh:bo", (e, c, id, lam, ai) => sm.bo(coHinh(c), id, lam, ai)); ipcMain.handle("mh:xuly", (e, c, id, giu, ai) => sm.xuLy(coHinh(c), id, giu, ai));
+ipcMain.handle("mh:luu", (e, c, ten) => sm.luuRieng(coHinh(c), ten)); ipcMain.handle("mh:ban", (e, c) => sm.dsRieng(coHinh(c))); ipcMain.handle("mh:mo", (e, c, ten) => sm.moRieng(coHinh(c), ten));
 ipcMain.handle("model:pick", async () => {
   const r = await dialog.showOpenDialog(win, { properties: ["openFile"], defaultPath: app.getPath("downloads"), filters: [{ name: "Mô hình 3D hoặc mặt bằng", extensions: ["json"] }] }); if (r.canceled || !r.filePaths[0]) return null;
   const m = readJson(r.filePaths[0], null); if (!okAny(m)) return { err: `File "${path.basename(r.filePaths[0])}" không phải mô hình 3D của phần mềm` }; scan(); keep(m); return { ok: true, code: m.code };
+});
+// Bảng chia khối lượng hợp đồng theo mã (Excel): tìm cạnh file tiến độ, Tải xuống, Màn hình, Drive; giữ một bản trong máy phòng khi file bị dời
+const KLF = /^(HM\d+[A-Z]?)[ _-]*chia[ _-]*kh[oố]i[ _-]*l[uư][oợ]ng.*\.xlsx$/i;
+ipcMain.handle("kl:read", (e, hm) => {
+  if (!HM.test(hm)) throw new Error("Mã hạng mục không hợp lệ"); const L = [], co = n => { const m = KLF.exec(nfc(n)); return m && m[1].toUpperCase() === hm; }; for (const d of [path.dirname(D_TD), app.getPath("downloads"), app.getPath("desktop"), ...drives()]) for (const n of list(d)) if (co(n)) L.push(tuoi(path.join(d, n))); for (const x of drv() || []) if (co(x.name)) L.push({ f: x.f, ms: x.ms });
+  const luu = user(path.join("ban-luu", `kl-${hm}.xlsx`)), tin = readJson(luu + ".json", null); for (const x of moiTruoc(L)) try { const data = buf(x.f); if (!tin || tin.f !== x.f || tin.ms !== x.ms) { fs.mkdirSync(path.dirname(luu), { recursive: true }); fs.writeFileSync(luu, Buffer.from(data)); writeJson(luu + ".json", { f: x.f, ms: x.ms }); } return { name: path.basename(x.f), f: x.f, ms: x.ms, data }; } catch (e) { /* đang mở hoặc chưa tải về: thử file khác */ }
+  return tin && isFile(luu) ? { name: path.basename(tin.f), f: tin.f, ms: tin.ms, luu: true, data: buf(luu) } : null;
 });
 ipcMain.handle("os:read", () => { const r = docFile("os"); theoDoi(); return r; });
 ipcMain.handle("td:read", () => { const r = docFile("td"); theoDoi(); return r; });
@@ -155,7 +168,10 @@ ipcMain.handle("ai:open", async (e, text) => { await clipboard.writeText(String(
 
 // ---------- hồ sơ: mỗi hạng mục một thư mục, gồm ho-so.json và bản sao các file đính kèm ----------
 const HM = /^HM\d+[A-Z]?$/, ATT = ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png", "heic", "webp", "dwg", "dxf", "txt", "zip", "msg", "eml"];
+// mã thư mục hồ sơ của một hạng mục (mô hình có thể ghi mã hồ sơ riêng ở trường hm)
+const nhoHm = new Map(), maHs = c => { if (!nhoHm.has(c)) nhoHm.set(c, (readJson(fileM(c), null) || {}).hm || c); return nhoHm.get(c); };
 const hsRoot = () => cfg.hsDir || path.join(app.getPath("documents"), "Hồ sơ Tiến độ 3D"), hsDir = hm => { if (!HM.test(hm)) throw new Error("Mã hạng mục không hợp lệ"); return path.join(hsRoot(), hm); };
+const sm = require("./sua-mo-hinh.js")({ writeJson, sach: s => clean(s), thuMuc: c => hsDir(maHs(c)), goc: c => { const f = fileM(c); let k; try { const s = fs.statSync(f); k = s.mtimeMs + "/" + s.size; } catch (e) { return null; } return { k, get m() { const m = readJson(f, null); if (m) nhoHm.set(c, m.hm || c); return m; } }; } });
 const clean = s => nfc(String(s)).replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 90).replace(/[. ]+$/, "") || "ho so";
 const inside = (d, rel) => { const f = path.resolve(d, String(rel)); if (!f.startsWith(path.resolve(d) + path.sep)) throw new Error("Đường dẫn không hợp lệ"); return f; };
 const free = f => { const e = path.extname(f), b = f.slice(0, -e.length || undefined); let g = f, n = 2; while (fs.existsSync(g)) g = `${b} (${n++})${e}`; return g; };
@@ -163,11 +179,11 @@ const extOk = f => ATT.includes(path.extname(f).slice(1).toLowerCase());
 ipcMain.handle("hs:get", (e, hm) => {
   const d = hsDir(hm), f = path.join(d, "ho-so.json"); let v = null;
   if (fs.existsSync(f)) { try { v = JSON.parse(fs.readFileSync(f, "utf8")); if (!Array.isArray(v.recs)) throw 0; } catch (x) { throw new Error(`Không đọc được ${f}. Bản sao từng ngày nằm trong thư mục "sao-luu" cạnh đó.`); } } // không coi như trống, kẻo lần lưu sau ghi đè mất
-  return { dir: d, recs: (v && v.recs) || [], skip: (v && v.skip) || {}, vol: (v && v.vol) || {}, nk: (v && v.nk) || {}, dt: (v && v.dt) || [], anh: (v && v.anh) || { duyet: [], xn: [] } };
+  return { dir: d, recs: (v && v.recs) || [], skip: (v && v.skip) || {}, vol: (v && v.vol) || {}, nk: (v && v.nk) || {}, kld: (v && v.kld) || {}, dt: (v && v.dt) || [], anh: (v && v.anh) || { duyet: [], xn: [] } };
 });
 ipcMain.handle("hs:save", (e, hm, v) => {
   if (!v || !Array.isArray(v.recs)) throw new Error("Dữ liệu hồ sơ không hợp lệ"); const d = hsDir(hm), f = path.join(d, "ho-so.json"), b = path.join(d, "sao-luu", `ho-so_${localIso(Date.now())}.json`);
-  if (isFile(f) && !isFile(b)) { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(f, b); } const cu = v.anh ? null : readJson(f, null); writeJson(f, { v: 1, hm, recs: v.recs, skip: v.skip || {}, vol: v.vol || {}, nk: v.nk || {}, dt: v.dt || [], anh: v.anh || (cu && cu.anh) || { duyet: [], xn: [] } }); return true;
+  if (isFile(f) && !isFile(b)) { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(f, b); } const cu = v.anh && v.kld ? null : readJson(f, null); writeJson(f, { v: 1, hm, recs: v.recs, skip: v.skip || {}, vol: v.vol || {}, nk: v.nk || {}, kld: v.kld || (cu && cu.kld) || {}, dt: v.dt || [], anh: v.anh || (cu && cu.anh) || { duyet: [], xn: [] } }); return true;
 });
 ipcMain.handle("hs:attach", async (e, hm, folder) => {
   const r = await dialog.showOpenDialog(win, { title: "Chọn file hồ sơ", properties: ["openFile", "multiSelections"], filters: [{ name: "Hồ sơ", extensions: ATT }] }); if (r.canceled) return [];
