@@ -53,13 +53,13 @@
     }
     for (const e of model.elements) {
       const parts = e.geo.map(o => strip(mk[o.k](o))), g = T.mergeGeometries(parts, false), nhom = nhomCua(e, parts);
-      const vatM = new T.MeshLambertMaterial({ side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), hoa = !nhe && e.geo.length && e.geo.every(o => o.k === "hoagio"); let m;
+      const vatM = new T.MeshLambertMaterial({ side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: e.vat === "da" ? 0 : 1, polygonOffsetUnits: e.vat === "da" ? 0 : 1 }), hoa = !nhe && e.geo.length && e.geo.every(o => o.k === "hoagio"); let m;
       if (hoa) { const L = e.geo.flatMap(Hh.viTri); m = new T.InstancedMesh(Hh.vien(e.geo[0].t), vatM, L.length); L.forEach((q, i) => m.setMatrixAt(i, q)); } else m = new T.Mesh(g, vatM);
       const l = new T.LineSegments(new T.EdgesGeometry(g, 28), new T.LineBasicMaterial({ transparent: true })); if (opt.troi) { uv(m.geometry); m.castShadow = m.receiveShadow = true; m.material.clipShadows = true; } m.userData.e = e; const G = new T.Group(); G.add(m, l); root.add(G); const b = new T.Box3().setFromObject(m), cut = cutter(e, g, b); if (nhom) l.geometry = nhom.l; els.push({ e, m, l, G, cut, nhom, nh: e.nhip ? {} : null, ct: {}, c: b.getCenter(new V3()) });
     }
     // mặt đất + trục
     const gl = [], add = (a, b) => gl.push(a.x, a.y, a.z, b.x, b.y, b.z), gz = -.65, G = model.grid;
-    const lab = (t, p) => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.strokeStyle = "#1d4971"; x.lineWidth = 3; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill(); x.stroke(); x.fillStyle = "#1d4971"; x.font = "600 30px 'Segoe UI',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, 32, 34); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: true })); s.scale.set(1.9, 1.9, 1); s.position.copy(p); scene.add(s); };
+    const lab = (t, p) => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.strokeStyle = "#1d4971"; x.lineWidth = 3; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill(); x.stroke(); x.fillStyle = "#1d4971"; x.font = "600 30px 'Segoe UI',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, 32, 34); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: true })); s.scale.set(1.9, 1.9, 1); s.position.copy(p); s.userData.truc = p.y; scene.add(s); };
     const ax = (X, Y) => { if (!X || !Y) return; const x0 = X[0][1], x1 = X[X.length - 1][1], y0 = Y[0][1], y1 = Y[Y.length - 1][1]; for (const [n, x] of X) { add(W(x, y0 - 4, gz), W(x, y1 + 1.5, gz)); lab(n, W(x, y0 - 5.2, gz + .3)); } for (const [n, y] of Y) { add(W(x0 - 6, y, gz), W(x1 + 1.5, y, gz)); lab(n, W(x0 - 7.2, y, gz + .3)); } };
     ax(G.x, G.y); if (G.x2) for (const [n, x] of G.x2) { const Y = G.y2; add(W(x, Y[0][1] - 3, gz), W(x, Y[Y.length - 1][1] + 1.5, gz)); lab(n, W(x, Y[0][1] - 4.2, gz + .3)); }
     const lg = new T.BufferGeometry(); lg.setAttribute("position", new T.Float32BufferAttribute(gl, 3)); scene.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0xa9b7c6 })));
@@ -163,13 +163,17 @@
     // ghim lỗi trên mô hình: luôn nổi trên khối, cỡ không đổi khi phóng to
     const pinT = new Map(), pinG = new T.Group(); scene.add(pinG);
     const tex = c => { if (!pinT.has(c)) { const k = document.createElement("canvas"); k.width = k.height = 64; const x = k.getContext("2d"); x.fillStyle = c; x.strokeStyle = "#fff"; x.lineWidth = 5; x.beginPath(); x.arc(32, 24, 19, Math.PI * .82, Math.PI * 2.18); x.lineTo(32, 61); x.closePath(); x.fill(); x.stroke(); x.fillStyle = "#fff"; x.beginPath(); x.arc(32, 24, 7, 0, 7); x.fill(); const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; pinT.set(c, t); } return pinT.get(c); };
+    // bóng ghi trục: khi đã hiện sân hoàn thiện thì đặt trên mặt sân cho khỏi bị đất che
+    let nang = null; const trucLen = () => { const S = els.filter(x => x.e.vat === "san"); if (!S.length) return; const co = S.some(x => x.m.visible && x.G.visible), L = scene.children.filter(o => o.isSprite && o.userData.truc != null);
+      if (co && !nang) { const q = new T.Raycaster(); root.updateMatrixWorld(true); nang = L.map(o => { q.set(new T.Vector3(o.position.x, 60, o.position.z), new T.Vector3(0, -1, 0)); const h = S.map(x => q.intersectObject(x.m, false)[0]).filter(Boolean).map(h => h.point.y); return h.length ? Math.max(o.userData.truc, Math.max(...h) + 1.05) : o.userData.truc; }); }
+      L.forEach((o, i) => { o.position.y = co ? nang[i] : o.userData.truc; }); };
     function pins(L) { for (const s of pinG.children) s.material.dispose(); pinG.clear(); for (const q of L) { const x = els.find(o => o.e.id === q.el); if (!x) continue; const s = new T.Sprite(new T.SpriteMaterial({ map: tex(q.c), depthTest: false, sizeAttenuation: false, transparent: true })); s.center.set(.5, .05); s.scale.set(.034, .034, 1); s.renderOrder = 9; s.userData = { id: q.id, x, p: q.pt ? W(...q.pt) : x.c.clone() }; pinG.add(s); } draw(); }
     const putPins = m => { pinG.visible = m === "tt"; for (const s of pinG.children) { const x = s.userData.x; s.visible = !levels || levels.has(x.e.level); s.position.copy(s.userData.p); s.position.y += boom * lvIdx.get(x.e.level) * 4; } };
     // Chỉ khối đã có khối lượng mới hiện, trừ khối đang chọn hoặc khi bật "Phần chưa làm"
     const shown = (x, s) => (!levels || levels.has(x.e.level)) && (ghost || sel === x.e.id || s.p > 0 || !!(coBuoc(x) && s.b) || s.nv > 0);
     function render() {
       dirty = false; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const pr = R.getPixelRatio(); if (cv.width !== Math.floor(w * pr) || cv.height !== Math.floor(h * pr)) R.setSize(w, h, false);
-      const pass = (m, x, ww) => { cam.aspect = ww / h; cam.updateProjectionMatrix(); R.setViewport(x, 0, ww, h); R.setScissor(x, 0, ww, h); R.setScissorTest(true); apply(m); putPins(m); if (xem) pinG.visible = false; R.shadowMap.needsUpdate = bong || two; R.render(scene, cam); };
+      const pass = (m, x, ww) => { cam.aspect = ww / h; cam.updateProjectionMatrix(); R.setViewport(x, 0, ww, h); R.setScissor(x, 0, ww, h); R.setScissorTest(true); apply(m); trucLen(); putPins(m); if (xem) pinG.visible = false; R.shadowMap.needsUpdate = bong || two; R.render(scene, cam); };
       if (two) { const a = Math.floor(w / 2); pass("tt", 0, a); pass("kh", a, w - a); } else pass(mode, 0, w); bong = false;
     }
     function draw(ev) { if (!ev || ev.type !== "change") bong = true; if (!dirty) { dirty = true; requestAnimationFrame(render); } }
