@@ -3,14 +3,20 @@
 (function (root, f) { if (typeof module === "object" && module.exports) module.exports = f(); else root.Buoc = f(); })(typeof self !== "undefined" ? self : this, function () {
   const cl = x => Math.max(0, Math.min(1, x)), OK = .9995;
   // f(mã, ngày) -> 0..1. Trả về hàm tính theo khối, có nhớ kết quả.
-  function make(f, d0, d1) {
-    const mem = new Map(), xong = c => { if (!mem.has(c)) { let r = Infinity; if (f(c, d1) >= OK) { let lo = d0 - 1, hi = d1; while (hi - lo > 1) { const m = (lo + hi) >> 1; f(c, m) >= OK ? hi = m : lo = m; } r = hi; } mem.set(c, r); } return mem.get(c); };
+  // o.xn(id khối, bước) -> { d, uoc } | null: ngày đã xác nhận tháo ván khuôn, giáo dầm sàn (uoc = chỉ biết đã tháo trước ngày d); o.now: hôm nay. Không truyền o thì mọi việc tháo tính theo số ngày ước tính (dùng cho kế hoạch).
+  function make(f, d0, d1, o) {
+    const mem = new Map(), dat = (c, m) => { const k = c + "|" + m; if (!mem.has(k)) { let r = Infinity; if (f(c, d1) >= m) { let lo = d0 - 1, hi = d1; while (hi - lo > 1) { const g = (lo + hi) >> 1; f(c, g) >= m ? hi = g : lo = g; } r = hi; } mem.set(k, r); } return mem.get(k); };
+    const xong = (c, den) => dat(c, den == null ? OK : den - 5e-4), bat = c => dat(c, 1e-6);   // ngày đầu tiên mã đạt mức den (mặc định xong hẳn), ngày đầu tiên mã có khối lượng
     // giáo, ván khuôn, thép dầm sàn (có s.doi) chỉ hiện khi cột bên dưới đã đổ xong 24 giờ và tháo cốp pha; s.qua là mã đổ sàn: sàn đổ xong trước cả ngày ghi cột xong thì số ghi của cột thiếu, không chờ
-    const cho = (s, d) => !!s.doi && d < xong(s.doi) + 1 && !(s.qua && (f(s.qua, d) > 0 || xong(s.qua) <= xong(s.doi)) && xong(s.qua) < Infinity);
-    const q1 = (s, d) => cho(s, d) ? 0 : s.sau ? cl((d - xong(s.sau) - s.ngay) / (s.dai || 1)) : (p => p >= OK ? 1 : cl((p - (s.a || 0)) / (((s.b == null ? 1 : s.b) - (s.a || 0)) || 1)))(f(s.c, d));
+    const cho = (s, d) => !!s.doi && d < xong(s.doi, s.dm) + 1 && !(s.qua && (f(s.qua, d) > 0 || xong(s.qua) <= xong(s.doi, s.dm)) && xong(s.qua) < Infinity);
+    // Việc tháo dỡ: ngày bắt đầu (trừ 1) và số ngày. Ván khuôn, giáo dầm sàn (khối có bước thaoch) chỉ coi là đã tháo khi có ảnh, nhật ký hoặc người dùng xác nhận; chưa xác nhận thì sớm nhất là sau hôm nay.
+    const canXn = (e, s) => !!(o && e && s.sau && /^thao/.test(s.k) && e.buoc.some(b => b.k === "thaoch"));
+    const thao = (s, e) => { const n = s.dai || 1, u = xong(s.sau, s.den) + s.ngay; if (!canXn(e, s)) return [u, n]; const c = o.xn(e.id, s.k) || (s.k === "thao" ? o.xn(e.id, "thaoch") : null); return c ? [(c.uoc ? Math.min(u + n, c.d) : c.d) - n, n] : [Math.max(u, o.now), n]; };
+    const q1 = (s, d, e) => cho(s, d) ? 0 : s.sau ? (t => cl((d - t[0]) / t[1]))(thao(s, e)) : (p => p >= OK ? 1 : cl((p - (s.a || 0)) / (((s.b == null ? 1 : s.b) - (s.a || 0)) || 1)))(f(s.c, d));
     // Không cho bước sau vượt bước trước, dù % trong file có ghi chồng nhau: bước sau chỉ làm trên phần bước trước đã xong.
     // Riêng dầm sàn: giáo đạt 50% mới lắp ván khuôn, ván khuôn đạt 50% mới lắp thép, mọi việc trước xong hết mới đổ bê tông. File đã ghi đổ xong thì các bước trước coi như xong.
-    const tho = (e, d) => { const q = {}; for (const s of e.buoc || []) q[s.k] = q1(s, d); return q; };
+    // e.xk: mã đổ sàn tựa lên cột này. Sàn đã đổ thì cột bên dưới chắc chắn đã đổ và tháo cốp pha, dù file ghi cột chưa đủ 100%.
+    const tho = (e, d) => { const q = {}, x = e.xk && d >= bat(e.xk); for (const s of e.buoc || []) q[s.k] = x ? 1 : q1(s, d, e); return q; };
     function state(e, d) {
       const q = tho(e, d), L = (e.buoc || []).filter(s => !s.sau && s.k !== "lap"), san = L.some(s => s.k === "giao"); let xg = -1; L.forEach((s, i) => { if (/^bt/.test(s.k) && q[s.k] >= OK) xg = i; });
       L.forEach((s, i) => { if (i < xg) { q[s.k] = 1; return; } if (!i) return; const t = q[L[i - 1].k]; if (san && s.k === "bt") { if (t < OK) q.bt = 0; return; }
@@ -20,10 +26,10 @@
     const vuot = (e, d) => { const a = tho(e, d), b = state(e, d); return (e.buoc || []).filter(s => a[s.k] > b[s.k] + .02).map(s => [s, a[s.k], b[s.k]]); };
     // ngày đầu tiên bước bắt đầu và ngày xong, null nếu ngoài khoảng xét
     function ngay(s, e) {
-      if (s.sau) { const x = xong(s.sau); return x === Infinity ? [null, null] : [x + s.ngay + 1, x + s.ngay + (s.dai || 1)]; }
-      let a = null, b = null; for (let d = d0; d <= d1; d++) { const v = e ? state(e, d)[s.k] : q1(s, d); if (v > 0 && a == null) a = d; if (v >= OK) { b = d; break; } } return [a, b];
+      if (s.sau) { const [x, n] = thao(s, e), m = e && e.xk ? Math.min(x + n, bat(e.xk)) : x + n; return x === Infinity && m === Infinity ? [null, null] : [m - n + 1, m]; }
+      let a = null, b = null; for (let d = d0; d <= d1; d++) { const v = e ? state(e, d)[s.k]  : q1(s, d, e); if (v > 0 && a == null) a = d; if (v >= OK) { b = d; break; } } return [a, b];
     }
-    return { state, ngay, xong, vuot };
+    return { state, ngay, xong, vuot, chuaXn: (e, s) => canXn(e, s) && !o.xn(e.id, s.k) && !(s.k === "thao" && o.xn(e.id, "thaoch")) && xong(s.sau, s.den) + s.ngay < o.now, canXn };
   }
   // trạng thái khi xem tới hết bước thứ i
   const den = (e, i) => Object.fromEntries((e.buoc || []).map((s, j) => [s.k, j <= i ? 1 : 0]));

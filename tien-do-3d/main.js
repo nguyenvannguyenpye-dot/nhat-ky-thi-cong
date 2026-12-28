@@ -1,6 +1,6 @@
 // Tiến độ 3D - bản máy tính (Electron): đọc file tiến độ + thư mục nhật ký trên máy, tự nạp lại khi file đổi.
 const { app, BrowserWindow, ipcMain, shell, dialog, clipboard } = require("electron");
-const path = require("path"), fs = require("fs");
+const path = require("path"), fs = require("fs"), Anh = require("./app/anh.js");
 
 const D_TD = "D:\\THE ANAM\\9. BÁO CÁO TUẦN\\Tiến độ thi công.xlsx", D_NK = "D:\\THE ANAM\\8. NHẬT KÝ THI CÔNG";
 const DIARY = /(?<!\d)(\d{1,2})[-._ ](\d{1,2})[-._ ](\d{4})(?!\d)/, TD = /^Tiến độ thi công.*\.xlsx$/i;
@@ -21,12 +21,12 @@ function driveRoots() {
 }
 let roots = null; const drives = () => roots || (roots = driveRoots());
 // Thư mục Google Drive người dùng chọn thêm: gom mọi file Excel trong đó, nhớ 10 giây để không quét liên tục. null = Drive đang mất kết nối.
-let quet = { t: 0, L: null };
+let quet = { t: 0, L: null }; const ANH = /^ANH-\d{4}-\d{2}-\d{2}.*\.json$/i;
 // Lối tắt trong Google Drive hiện trên Windows là file .lnk: tìm tới file hoặc thư mục gốc
 const loiTat = p => { if (process.platform !== "win32" || !/\.lnk$/i.test(p)) return null; try { return shell.readShortcutLink(p).target || null; } catch (e) { return null; } };
 function drv() {
   if (!cfg.driveDir) return []; if (Date.now() - quet.t < 10000) return quet.L; let n = 0; const L = [];
-  const go = (d, rel, cap) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { if (++n > 4000) return; const p = path.join(d, x.name), r = rel ? rel + "/" + x.name : x.name; if (x.isDirectory()) { if (cap < 4 && !x.name.startsWith(".")) try { go(p, r, cap + 1); } catch (e) { /* thư mục con không đọc được */ } } else if (/\.lnk$/i.test(x.name)) { const t = loiTat(p); if (t && isDir(t)) { if (cap < 4) try { go(t, r, cap + 1); } catch (e) { /* lối tắt hỏng */ } } else if (t && /\.xlsx$/i.test(t)) try { const st = fs.statSync(t); L.push({ f: t, rel: r, name: nfc(path.win32.basename(t)), ms: st.mtimeMs, size: st.size }); } catch (e) { /* lối tắt trỏ tới file không còn */ } } else if (/\.xlsx$/i.test(x.name) && !/^[~.]/.test(x.name)) try { const st = fs.statSync(p); L.push({ f: p, rel: r, name: nfc(x.name), ms: st.mtimeMs, size: st.size }); } catch (e) { /* bỏ qua */ } } };
+  const go = (d, rel, cap) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { if (++n > 4000) return; const p = path.join(d, x.name), r = rel ? rel + "/" + x.name : x.name; if (x.isDirectory()) { if (cap < 4 && !x.name.startsWith(".")) try { go(p, r, cap + 1); } catch (e) { /* thư mục con không đọc được */ } } else if (/\.lnk$/i.test(x.name)) { const t = loiTat(p); if (t && isDir(t)) { if (cap < 4) try { go(t, r, cap + 1); } catch (e) { /* lối tắt hỏng */ } } else if (t && /\.xlsx$/i.test(t)) try { const st = fs.statSync(t); L.push({ f: t, rel: r, name: nfc(path.win32.basename(t)), ms: st.mtimeMs, size: st.size }); } catch (e) { /* lối tắt trỏ tới file không còn */ } } else if ((/\.xlsx$/i.test(x.name) && !/^[~.]/.test(x.name)) || ANH.test(x.name)) try { const st = fs.statSync(p); L.push({ f: p, rel: r, name: nfc(x.name), ms: st.mtimeMs, size: st.size }); } catch (e) { /* bỏ qua */ } } };
   try { go(cfg.driveDir, "", 0); quet = { t: Date.now(), L }; } catch (e) { quet = { t: Date.now(), L: null }; } return quet.L;
 }
 const tuoi = f => { try { const st = fs.statSync(f); return st.isFile() ? { f, ms: st.mtimeMs } : null; } catch (e) { return null; } }, moiTruoc = L => L.filter(Boolean).sort((a, b) => b.ms - a.ms);
@@ -54,6 +54,7 @@ function findNk() {
   for (const r of drives()) { const d = child(r, "NHẬT KÝ THI CÔNG"); if (d && isDir(d)) return d; } return null;
 }
 const buf = f => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+const buf8 = f => fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "");
 const localIso = ms => { const d = new Date(ms), p = x => String(x).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
 
 // Mô hình và mặt bằng không nằm trong bộ cài (kho công khai): lấy file người dùng tải về, rồi giữ mỗi hạng mục một bản trong userData/mo-hinh.
@@ -85,7 +86,7 @@ ipcMain.handle("model:get", () => {
   return { model: m, seed: (m && m.seed) || readJson(path.join(dir, "seed.json"), null), list: L, site: !!scan()[SITE] };
 });
 // phần hình của mô hình riêng để đặt lên mặt bằng tổng thể, bỏ thông số cấu kiện cho nhẹ
-ipcMain.handle("site:mau", (_, code) => { if (!models().some(x => x.code === code)) return null; const m = readJson(fileM(code), null); return m && { elements: (m.elements || []).map(e => ({ id: e.id, type: e.type, level: e.level, stages: e.stages, geo: e.geo, buoc: e.buoc })) }; });
+ipcMain.handle("site:mau", (_, code) => { if (!models().some(x => x.code === code)) return null; const m = readJson(fileM(code), null); return m && { elements: (m.elements || []).map(e => ({ id: e.id, type: e.type, level: e.level, stages: e.stages, geo: e.geo, buoc: e.buoc, xk: e.xk })), xacNhan: m.xacNhan }; });
 ipcMain.handle("site:get", () => ({ site: scan()[SITE] ? readJson(fileM(SITE), null) : null, models: models().map(x => x.code), rules: Object.fromEntries(models().map(x => [x.code, (readJson(fileM(x.code), {}) || {}).rules])) }));
 ipcMain.handle("nav", (e, code) => { if (code && code !== SITE && code !== MAU) { cfg.open = code; writeJson(user("cai-dat.json"), cfg); show("index.html"); } else show("site.html"); return true; });
 ipcMain.handle("model:pick", async () => {
@@ -109,9 +110,25 @@ function gopNk() {
   const d = findNk(), a = d ? listNk(d) : { files: [], la: [] }, b = cfg.driveDir && drv() !== null ? listNk(cfg.driveDir) : { files: [], la: [] }, m = new Map(a.files.map(f => [f.iso, f]));
   for (const f of b.files) if (!m.has(f.iso) || f.mtime > m.get(f.iso).mtime) m.set(f.iso, { ...f, name: "drive:" + f.name }); return { files: [...m.values()].sort((x, y) => x.iso < y.iso ? 1 : -1), la: [...a.la, ...b.la] };
 }
+// ---------- ảnh hiện trường: file ANH-ngày.json lập từ ảnh chụp hằng ngày. Mỗi ngày giữ một bản trong máy, ảnh tách riêng để mở nhanh ----------
+const anhDir = hm => { if (!HM.test(hm)) throw new Error("Mã hạng mục không hợp lệ"); return user(path.join("anh-tien-do", hm)); };
+function dsAnh() {
+  const L = []; for (const d of [app.getPath("downloads"), app.getPath("desktop"), path.dirname(D_TD), ...drives().flatMap(r => [r, child(r, "ẢNH TIẾN ĐỘ 3D")])]) if (d) for (const n of list(d)) if (ANH.test(n)) L.push(tuoi(path.join(d, n)));
+  return moiTruoc([...L, ...(drv() || []).filter(x => ANH.test(x.name)).map(x => ({ f: x.f, ms: x.ms }))]).reverse();
+}
+ipcMain.handle("anh:list", (e, hm) => {
+  const d = anhDir(hm), so = readJson(path.join(d, "da-doc.json"), {}), hong = []; let doi = false;
+  for (const x of dsAnh()) {
+    if (so[x.f] === x.ms) continue; let m; try { m = JSON.parse(buf8(x.f)); } catch (e) { hong.push(path.basename(x.f)); continue; } if (!Anh.ok(m)) { hong.push(path.basename(x.f)); continue; } if (m.hm !== hm) continue; so[x.f] = x.ms; doi = true;
+    const f = path.join(d, m.ngay + ".json"), cu = readJson(f, null); if (cu && String(cu.luc || "") > String(m.luc || "")) continue;
+    m.anh.forEach((a, i) => { const q = a.data && /^data:image\/(?:jpeg|png);base64,(.+)$/.exec(a.data); a.co = !!q; delete a.data; if (q) { fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, `${m.ngay}-${i}.jpg`), Buffer.from(q[1], "base64")); } }); writeJson(f, m);
+  }
+  if (doi) writeJson(path.join(d, "da-doc.json"), so); theoDoi("anh:changed"); return { files: list(d).filter(n => /^\d{4}-\d\d-\d\d\.json$/.test(n)).map(n => readJson(path.join(d, n), null)).filter(Anh.ok), hong };
+});
+ipcMain.handle("anh:img", (e, hm, ngay, i) => { const f = inside(anhDir(hm), `${ngay}-${+i}.jpg`); return isFile(f) ? buf(f) : null; });
 // Theo dõi file tiến độ, bảng giám sát và nhật ký, trên máy lẫn trên Drive. Chờ hai lần xem giống nhau để file chép xong hẳn rồi mới báo giao diện nạp lại.
 const dauNk = () => (findNk() || "mất") + "|" + (cfg.driveDir && drv() === null ? "mất Drive" : "") + "|" + gopNk().files.map(f => f.name + f.mtime + f.size).join("|"), dauTd = () => ["td", "os"].map(k => { const x = dsFile(k)[0]; return x ? x.f + x.ms : ""; }).join("|") + (cfg.driveDir && drv() === null ? "|mất Drive" : "");
-const TDOI = { "nk:changed": { dau: dauNk }, "td:changed": { dau: dauTd } }; let tdT = null;
+const TDOI = { "nk:changed": { dau: dauNk }, "td:changed": { dau: dauTd }, "anh:changed": { dau: () => dsAnh().map(x => x.f + x.ms).join("|") } }; let tdT = null;
 function theoDoi(k = "td:changed") {
   TDOI[k].cu = TDOI[k].dau(); TDOI[k].cho = null; if (tdT) return;
   tdT = setInterval(() => { if (!win || win.isDestroyed()) return;
@@ -140,11 +157,11 @@ const extOk = f => ATT.includes(path.extname(f).slice(1).toLowerCase());
 ipcMain.handle("hs:get", (e, hm) => {
   const d = hsDir(hm), f = path.join(d, "ho-so.json"); let v = null;
   if (fs.existsSync(f)) { try { v = JSON.parse(fs.readFileSync(f, "utf8")); if (!Array.isArray(v.recs)) throw 0; } catch (x) { throw new Error(`Không đọc được ${f}. Bản sao từng ngày nằm trong thư mục "sao-luu" cạnh đó.`); } } // không coi như trống, kẻo lần lưu sau ghi đè mất
-  return { dir: d, recs: (v && v.recs) || [], skip: (v && v.skip) || {}, vol: (v && v.vol) || {}, nk: (v && v.nk) || {}, dt: (v && v.dt) || [] };
+  return { dir: d, recs: (v && v.recs) || [], skip: (v && v.skip) || {}, vol: (v && v.vol) || {}, nk: (v && v.nk) || {}, dt: (v && v.dt) || [], anh: (v && v.anh) || { duyet: [], xn: [] } };
 });
 ipcMain.handle("hs:save", (e, hm, v) => {
   if (!v || !Array.isArray(v.recs)) throw new Error("Dữ liệu hồ sơ không hợp lệ"); const d = hsDir(hm), f = path.join(d, "ho-so.json"), b = path.join(d, "sao-luu", `ho-so_${localIso(Date.now())}.json`);
-  if (isFile(f) && !isFile(b)) { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(f, b); } writeJson(f, { v: 1, hm, recs: v.recs, skip: v.skip || {}, vol: v.vol || {}, nk: v.nk || {}, dt: v.dt || [] }); return true;
+  if (isFile(f) && !isFile(b)) { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(f, b); } const cu = v.anh ? null : readJson(f, null); writeJson(f, { v: 1, hm, recs: v.recs, skip: v.skip || {}, vol: v.vol || {}, nk: v.nk || {}, dt: v.dt || [], anh: v.anh || (cu && cu.anh) || { duyet: [], xn: [] } }); return true;
 });
 ipcMain.handle("hs:attach", async (e, hm, folder) => {
   const r = await dialog.showOpenDialog(win, { title: "Chọn file hồ sơ", properties: ["openFile", "multiSelections"], filters: [{ name: "Hồ sơ", extensions: ATT }] }); if (r.canceled) return [];

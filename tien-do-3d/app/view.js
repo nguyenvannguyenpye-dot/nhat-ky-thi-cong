@@ -6,6 +6,16 @@
     const R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: false }), scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .5, opt.troi ? 2000 : 900), root = new T.Group(), xemG = new T.Group();
     R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.localClippingEnabled = true; scene.background = new T.Color(0xe9eef3); scene.add(root, xemG);
     scene.add(new T.HemisphereLight(0xffffff, 0x9aa8b5, 2.1)); const sun = new T.DirectionalLight(0xffffff, 2); sun.position.set(-40, 90, 60); scene.add(sun);
+    // ---------- vật liệu: vân bê tông, gạch, vữa trát, tôn vẽ sẵn bằng canvas; bóng đổ chỉ có ở bản máy tính ----------
+    let vl = !!opt.vatLieu, bong = true;
+    if (opt.troi) { R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; sun.position.set(-70, 95, 75); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 330 }); scene.add(sun.target); }
+    let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, tv = (w, h, rx, ry, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = 1000; t.anisotropy = 8; t.repeat.set(1 / rx, 1 / ry); return t; }, dom = (x, w, h, n, a, b, r) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${rnd() < .5 ? a : b})`; const X = rnd() * w, Y = rnd() * h, q = rnd() * r + .4; for (const i of X < q ? [0, w] : X > w - q ? [0, -w] : [0]) for (const j of Y < q ? [0, h] : Y > h - q ? [0, -h] : [0]) { x.beginPath(); x.arc(X + i, Y + j, q, 0, 7); x.fill(); } } };
+    const TX = { bt: tv(512, 512, 2.44, 2.44, (x, w, h) => { x.fillStyle = "#b9b6ae"; x.fillRect(0, 0, w, h); dom(x, w, h, 260, "120,116,108,.05", "235,233,226,.06", 60); dom(x, w, h, 2600, "80,78,72,.13", "240,238,232,.13", 1.3); x.strokeStyle = "rgba(95,92,86,.42)"; x.lineWidth = 1.6; x.strokeRect(0, 0, w, h); x.beginPath(); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke(); }),
+      gach: tv(512, 512, 1.76, 1.36, (x, w, h) => { x.fillStyle = "#c9c0b1"; x.fillRect(0, 0, w, h); const H = h / 16, B = w / 8; for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { const k = rnd(), o = j % 2 ? B / 2 : 0, c = [176 + k * 26, 84 + k * 24, 58 + k * 16].map(Math.round); x.fillStyle = `rgb(${c})`; x.fillRect(i * B + o + 2, j * H + 2, B - 4, H - 4); } }),
+      trat: tv(256, 256, 3, 3, (x, w, h) => { x.fillStyle = "#e9e2d2"; x.fillRect(0, 0, w, h); dom(x, w, h, 900, "190,180,160,.1", "255,255,255,.14", 3); }),
+      ton: tv(128, 8, 1, 1, (x, w, h) => { const g = x.createLinearGradient(0, 0, 32, 0); g.addColorStop(0, "#5f7f97"); g.addColorStop(.45, "#a9c1d2"); g.addColorStop(1, "#5f7f97"); for (let i = 0; i < 4; i++) { x.save(); x.translate(i * 32, 0); x.fillStyle = g; x.fillRect(0, 0, 32, h); x.restore(); } }) };
+    const vatOf = e => e.kc && e.kc.t === "tuong" ? "gach" : e.id === "kho_ton" ? "ton" : /^kho_(khung|xago)$/.test(e.id) ? "thep" : "bt";
+    const uv = g => { const P = g.attributes.position, N = g.attributes.normal, U = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { const a = Math.abs(N.getX(i)), b = Math.abs(N.getY(i)), c = Math.abs(N.getZ(i)); if (b > a && b > c) { U[2 * i] = P.getX(i); U[2 * i + 1] = P.getZ(i); } else { U[2 * i] = a > c ? P.getZ(i) : P.getX(i); U[2 * i + 1] = P.getY(i); } } g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); };
     const ctl = new T.OrbitControls(cam, cv); ctl.maxPolarAngle = Math.PI * .56; ctl.minDistance = 8; ctl.maxDistance = 300; ctl.zoomToCursor = true;
     const W = (x, y, z) => new V3(x, z, -y), els = [], lvIdx = new Map(); let sel = null, hot = null, levels = null, two = false, boom = 0, dirty = false, ghost = false;
     const LV = [...new Set(model.elements.map(e => e.level))];
@@ -35,7 +45,7 @@
     for (const e of model.elements) {
       const parts = e.geo.map(o => strip(mk[o.k](o))), g = T.mergeGeometries(parts, false), nhom = nhomCua(e, parts);
       const m = new T.Mesh(g, new T.MeshLambertMaterial({ side: T.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-      const l = new T.LineSegments(new T.EdgesGeometry(g, 28), new T.LineBasicMaterial({ transparent: true })); m.userData.e = e; const G = new T.Group(); G.add(m, l); root.add(G); const b = new T.Box3().setFromObject(m), cut = cutter(e, g, b); if (nhom) l.geometry = nhom.l; els.push({ e, m, l, G, cut, nhom, ct: {}, c: b.getCenter(new V3()) });
+      const l = new T.LineSegments(new T.EdgesGeometry(g, 28), new T.LineBasicMaterial({ transparent: true })); if (opt.troi) { uv(g); m.castShadow = m.receiveShadow = true; m.material.clipShadows = true; } m.userData.e = e; const G = new T.Group(); G.add(m, l); root.add(G); const b = new T.Box3().setFromObject(m), cut = cutter(e, g, b); if (nhom) l.geometry = nhom.l; els.push({ e, m, l, G, cut, nhom, ct: {}, c: b.getCenter(new V3()) });
     }
     // mặt đất + trục
     const gl = [], add = (a, b) => gl.push(a.x, a.y, a.z, b.x, b.y, b.z), gz = -.65, G = model.grid;
@@ -81,7 +91,7 @@
       const L = lops(x.e); let any = false; L.forEach((l, n) => {
         const key = m + n, on = q && !l.xem && q[l.k] > 0 && !(l.to && q[l.to] >= 1) && !(l.an && q[l.an] >= 1) && !(l.den && bq[m].f(l.den) >= .9995); let D = x.ct[key]; if (!on) { if (D) for (const o of D) o.g.visible = false; return; }
         any = true; if (!D) { D = x.ct[key] = dungLop(x, l); for (const o of D) x.G.add(o.g); }
-        for (const o of D) { const a = l.to ? lower(o.q, q[l.to]) : 0, b = Math.max(a, lower(o.q, q[l.k])); o.g.visible = b > a; if (l.tt) o.g.material.color.setHex(mau).lerp(TRANG, .55); if (a === o.a && b === o.b) continue; o.a = a; o.b = b; if (o.f) o.g.geometry.setDrawRange(a * 6, (b - a) * 6); else { o.g.instanceMatrix.array.set(o.A.subarray(a * 16, b * 16)); o.g.instanceMatrix.needsUpdate = true; o.g.count = b - a; } }
+        for (const o of D) { const a = l.to ? lower(o.q, q[l.to]) : 0, b = Math.max(a, lower(o.q, q[l.k])); o.g.visible = b > a; if (l.tt) o.g.material.color.setHex(mau).lerp(TRANG, vl ? .12 : .55); if (a === o.a && b === o.b) continue; o.a = a; o.b = b; if (o.f) o.g.geometry.setDrawRange(a * 6, (b - a) * 6); else { o.g.instanceMatrix.array.set(o.A.subarray(a * 16, b * 16)); o.g.instanceMatrix.needsUpdate = true; o.g.count = b - a; } }
       }); return any;
     }
     const TRANG = new T.Color(0xffffff);
@@ -94,7 +104,7 @@
     function apply(mode) {
       for (const x of els) {
         const s = sty[mode].get(x.e.id) || { k: "todo", p: 0 }, on = shown(x, s); x.G.visible = on; if (!on) continue;
-        const pl = mode === "kh", q = coBuoc(x) ? bq[mode].state(x.e) : null, full = ghost || (sel === x.e.id && !q), P = full || (q && x.nhom) ? null : [x.cut.pl]; tatChi(x, mode); chi(x, mode, q, pl ? PAL.plan : PAL[s.k]);
+        const pl = mode === "kh", q = coBuoc(x) ? bq[mode].state(x.e) : null, full = ghost || (sel === x.e.id && !q), P = full || (q && x.nhom) ? null : [x.cut.pl]; tatChi(x, mode); chi(x, mode, q, pl ? PAL.plan : vl ? 0xe3d9c2 : PAL[s.k]);
         if (x.nhom) { let a = 1e9, b = 1e9, c = 0; if (q && !full) { a = b = 0; for (const h of x.nhom.moc) { const n = Math.ceil(h.n * (q[h.k] || 0) - 1e-6), i = h.from + n; if (n > 0) { a = x.nhom.nm[i]; b = x.nhom.nl[i]; } if (n < h.n) break; } } x.m.geometry.setDrawRange(0, a); x.l.geometry.setDrawRange(0, b); }
         const bt = q ? q[chinh(x)] : s.p; x.m.visible = x.l.visible = full || bt > 0; x.m.material.clippingPlanes = P; x.l.material.clippingPlanes = P; x.cut.pl.constant = x.cut.at(bt) + (x.cut.a === "y" ? boom * lvIdx.get(x.e.level) * 4 : 0); let col = pl ? (s.k === "done" ? PAL.plan : PAL.doing) : PAL[s.k], op = !full || s.k === "done" || (q && bt >= .9995) ? 1 : s.k === "todo" ? .05 : .22 + .7 * s.p;
         if (pl && s.k === "todo") col = PAL.todo;
@@ -102,6 +112,8 @@
         x.m.material.color.setHex(col); x.m.material.opacity = op; x.m.material.depthWrite = op > .6; if (x.m.material.transparent !== op < 1) { x.m.material.transparent = op < 1; x.m.material.needsUpdate = true; } x.m.material.emissive.setHex(me ? 0x222222 : hot === x.e.id ? 0x1a1a1a : 0); x.m.renderOrder = op > .6 ? 0 : 1;
         if (q && !full && bt < .9995 && (s.k === "late" || s.k === "risk") && !pl) { x.l.visible = true; x.l.geometry.setDrawRange(0, 1e9); x.l.material.clippingPlanes = null; }   // khối đang trễ: viền đủ khối theo màu trạng thái
         x.l.material.color.setHex(me ? 0x10263b : s.k === "late" && !pl ? 0xc0301f : q && s.k === "risk" && !pl ? 0xb87800 : 0x30465c); x.l.material.opacity = me ? 1 : s.k === "todo" ? .13 : far ? .16 : q && !pl && bt < .9995 && s.k === "late" ? .95 : .42;
+        const v = vl && !pl ? vatOf(x.e) : null, vm = x.m.material, vt = (v && TX[v]) || null; if (vm.map !== vt) { vm.map = vt; vm.needsUpdate = true; }
+        if (v) { vm.color.setHex(v === "thep" ? 0x5b7f9c : 0xffffff); if (!far && op > .5) { vm.opacity = 1; vm.depthWrite = true; } if (!me) x.l.material.opacity = Math.min(x.l.material.opacity, s.k === "late" && bt < .9995 ? .95 : .3); }
         x.G.position.y = boom * lvIdx.get(x.e.level) * 4;
       }
     }
@@ -115,10 +127,10 @@
     const shown = (x, s) => (!levels || levels.has(x.e.level)) && (ghost || sel === x.e.id || s.p > 0 || !!(coBuoc(x) && s.b));
     function render() {
       dirty = false; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const pr = R.getPixelRatio(); if (cv.width !== Math.floor(w * pr) || cv.height !== Math.floor(h * pr)) R.setSize(w, h, false);
-      const pass = (m, x, ww) => { cam.aspect = ww / h; cam.updateProjectionMatrix(); R.setViewport(x, 0, ww, h); R.setScissor(x, 0, ww, h); R.setScissorTest(true); apply(m); putPins(m); if (xem) pinG.visible = false; R.render(scene, cam); };
-      if (two) { const a = Math.floor(w / 2); pass("tt", 0, a); pass("kh", a, w - a); } else pass(mode, 0, w);
+      const pass = (m, x, ww) => { cam.aspect = ww / h; cam.updateProjectionMatrix(); R.setViewport(x, 0, ww, h); R.setScissor(x, 0, ww, h); R.setScissorTest(true); apply(m); putPins(m); if (xem) pinG.visible = false; R.shadowMap.needsUpdate = bong || two; R.render(scene, cam); };
+      if (two) { const a = Math.floor(w / 2); pass("tt", 0, a); pass("kh", a, w - a); } else pass(mode, 0, w); bong = false;
     }
-    function draw() { if (!dirty) { dirty = true; requestAnimationFrame(render); } }
+    function draw(ev) { if (!ev || ev.type !== "change") bong = true; if (!dirty) { dirty = true; requestAnimationFrame(render); } }
     ctl.addEventListener("change", draw); new ResizeObserver(draw).observe(cv);
     // ---------- xem từng bước: cắt một ô quanh điểm pt của khối, vẽ đủ chi tiết với màu vật liệu ----------
     const BAN = { mong: 4.6, cot: 2.4, san: 4.4, nen: 4.2, day: 5, vach: 2.6, be: 3, thang: 4.2, tuong: 2.6, thep: 6 };
@@ -139,13 +151,15 @@
       cam.near = .1; ctl.minDistance = 1.5; if (moi) { const zz = lops(e).flatMap(l => l.I.flatMap(o => o.p ? [o.p[2]] : [o.a[2], o.b[2]])), z0 = zz.length ? zz.reduce((a, b) => Math.min(a, b)) : x.cut.a === "y" ? x.c.y : 0, z1 = zz.length ? zz.reduce((a, b) => Math.max(a, b)) : x.c.y, mt = W(c[0], c[1], (z0 + z1) / 2), asp = cv.clientWidth / Math.max(1, cv.clientHeight), s = Math.max(r * 2.9, (z1 - z0) * 1.9) * Math.max(1, 1.25 / asp), cao = /^(mong|nen|day)$/.test(e.kc.t) ? .85 : /^(san)$/.test(e.kc.t) ? .3 : .42; ctl.target.copy(mt); cam.position.copy(mt).addScaledVector(new V3(-.55, cao, .85).normalize(), s); ctl.update(); }
       draw(); return { c, n: xemG.children.length };
     }
-    // bầu trời và mặt đất cho bản máy tính: mặt đất trong mờ để vẫn thấy móng, bể ngầm
-    let dat = null; if (opt.troi) {
-      const c = document.createElement("canvas"); c.width = 4; c.height = 256; const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, "#8dbde6"); g.addColorStop(.3, "#d3e5f3"); g.addColorStop(.5, "#e6edf0"); g.addColorStop(1, "#dde3e3"); x.fillStyle = g; x.fillRect(0, 0, 4, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; scene.background = t;
-      const k = document.createElement("canvas"); k.width = k.height = 256; const y = k.getContext("2d"), r = y.createRadialGradient(128, 128, 20, 128, 128, 127); r.addColorStop(0, "rgba(186,192,184,.72)"); r.addColorStop(.45, "rgba(196,203,198,.6)"); r.addColorStop(1, "rgba(220,228,230,0)"); y.fillStyle = r; y.fillRect(0, 0, 256, 256); const m = new T.CanvasTexture(k); m.colorSpace = T.SRGBColorSpace;
-      dat = new T.Mesh(new T.CircleGeometry(size * 3, 64), new T.MeshBasicMaterial({ map: m, transparent: true, depthWrite: false })); dat.rotation.x = -Math.PI / 2; dat.position.set(mid.x, gz - .04, mid.z); dat.renderOrder = -1; dat.name = "dat"; scene.add(dat);
+    // bầu trời và nền cát cho bản máy tính: cát trong mờ để vẫn thấy móng, bể ngầm
+    let dat = null, hat = null; if (opt.troi) {
+      const ve = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = f(x); x.fillRect(0, 0, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+      scene.background = ve(4, 512, x => { const g = x.createLinearGradient(0, 0, 0, 512); [[0, "#6fa9d6"], [.3, "#b9d8ea"], [.47, "#f3ecdd"], [.55, "#ecdec2"], [1, "#dfcba6"]].forEach(([a, b]) => g.addColorStop(a, b)); return g; });
+      const lop = (r, m) => { const o = new T.Mesh(new T.CircleGeometry(r, 64), new T.MeshLambertMaterial({ map: m, transparent: true, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.set(mid.x, gz - .04, mid.z); o.renderOrder = -1; scene.add(o); return o; };
+      dat = lop(size * 3, ve(512, 512, x => { const g = x.createRadialGradient(256, 256, 30, 256, 256, 255); [[0, "rgba(229,211,176,.95)"], [.4, "rgba(232,216,184,.92)"], [1, "rgba(236,222,194,0)"]].forEach(([a, b]) => g.addColorStop(a, b)); return g; })); dat.receiveShadow = true;
+      const n = 9 / (size * 3); hat = lop(size * 1.5, tv(512, 512, n, n, (x, w, h) => { dom(x, w, h, 260, "150,115,65,.03", "255,240,205,.04", 42); dom(x, w, h, 9000, "120,88,45,.17", "255,243,214,.2", 1.1); })); hat.position.y += .01; sun.target.position.copy(mid); sun.position.add(mid);
     }
-    const nenO = scene.children.filter(o => o.isSprite || o.isLineSegments || o === dat), nen = b => { for (const o of nenO) o.visible = b; };
+    const nenO = scene.children.filter(o => o.isSprite || o.isLineSegments || (o && (o === dat || o === hat))), nen = b => { for (const o of nenO) o.visible = b; };
     const rc = new T.Raycaster();
     function pick(ev) {
       if (xem) return null; const r = cv.getBoundingClientRect(); let x = ev.clientX - r.left, w = r.width, m = mode; if (two) { w = r.width / 2; m = x < w ? "tt" : "kh"; if (x >= w) x -= w; }
@@ -155,7 +169,7 @@
       const solid = hit.find(q => { const s = sty[m].get(q.object.userData.e.id); return s && s.k !== "todo"; }), g = solid || hit[0], X = els.find(o => o.m === g.object), r2 = v => Math.round(v * 100) / 100; return { e: X.e, m, pt: [r2(g.point.x), r2(-g.point.z), r2(g.point.y - X.G.position.y)] };
     }
     const zoom = f => { const d = cam.position.clone().sub(ctl.target), n = Math.max(ctl.minDistance, Math.min(ctl.maxDistance, d.length() * f)); cam.position.copy(ctl.target).add(d.setLength(n)); ctl.update(); draw(); };
-    return { zoom, keo(b) { ctl.mouseButtons.LEFT = b ? 2 : 0; }, xemBuoc, dangXem: () => xem && { id: xem.id, i: xem.i }, chiTiet(b) { chiTiet = b; draw(); }, buoc(o) { bq = o; draw(); }, pins, draw, render, home, pick, set(m, id, s) { sty[m].set(id, s); }, mode(m) { two = m === "ss"; if (!two) mode = m; draw(); }, levels(s) { levels = s; draw(); }, ghost(b) { ghost = b; draw(); }, shownCount: () => els.filter(x => shown(x, sty[mode].get(x.e.id) || { p: 0 })).length, boom(b) { boom = b ? 1 : 0; draw(); }, select(id) { sel = id; draw(); }, hot(id) { if (hot !== id) { hot = id; draw(); } },
+    return { zoom, vatLieu(b) { vl = b; draw(); }, keo(b) { ctl.mouseButtons.LEFT = b ? 2 : 0; }, xemBuoc, dangXem: () => xem && { id: xem.id, i: xem.i }, chiTiet(b) { chiTiet = b; draw(); }, buoc(o) { bq = o; draw(); }, pins, draw, render, home, pick, set(m, id, s) { sty[m].set(id, s); }, mode(m) { two = m === "ss"; if (!two) mode = m; draw(); }, levels(s) { levels = s; draw(); }, ghost(b) { ghost = b; draw(); }, shownCount: () => els.filter(x => shown(x, sty[mode].get(x.e.id) || { p: 0 })).length, boom(b) { boom = b ? 1 : 0; draw(); }, select(id) { sel = id; draw(); }, hot(id) { if (hot !== id) { hot = id; draw(); } },
       focus(id) { const x = els.find(q => q.e.id === id); if (!x) return; const d = cam.position.clone().sub(ctl.target), c = x.c.clone(); c.y += x.G.position.y; ctl.target.copy(c); cam.position.copy(c.add(d)); ctl.update(); draw(); }, PAL };
   }
   window.View3D = View;

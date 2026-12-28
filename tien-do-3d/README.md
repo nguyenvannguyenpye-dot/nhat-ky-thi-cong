@@ -47,3 +47,10 @@ File riêng `MAU*.json` (không nằm trong kho) chứa các mẫu Word có ô d
 - Bảng giám sát để trống cột Mã WBS thì đọc theo tiêu đề `BX-HMxx` phía trên. Dòng gạch đầu dòng là việc con. Hạng mục có nhiều ô % trống ở công tác đã qua hạn thì ghi "Chưa ghi đủ %" và không cộng vào số chung.
 - Mặt bằng tổng thể 3D: khung Thực tế hiện khối lượng tới đúng phần đã làm, khung Hoàn thành hiện công trình khi xong. Hạng mục chưa có mô hình là khối minh họa dựng từ đường bao; số tầng ghi ở `tang`, `tangs` trong file mặt bằng.
 - Đọc được lối tắt `.lnk` của Google Drive trên Windows.
+
+## Vật liệu và ảnh hiện trường (0.9.2)
+
+- Khối hiện theo vật liệu (bê tông, gạch, trát, thép, ván, giáo), nút **Vật liệu | Tiến độ** đổi cách tô. Vân vẽ bằng canvas trong `app/view.js`, không kèm file ảnh.
+- `app/anh.js`, `app/anh-ui.js`: đọc file `ANH-YYYY-MM-DD.json` (cấu trúc ghi đầu file `app/anh.js`) trong thư mục Tải xuống, Màn hình, thư mục báo cáo tuần hoặc Drive. Số % chỉ đổi khi người dùng duyệt, lưu ở trường `anh` của `ho-so.json`, và hết hiệu lực khi file tiến độ ghi số mới.
+- Ván khuôn, giáo dầm sàn (khối có bước `thaoch`) chỉ tháo khi có xác nhận: `xacNhan` trong mô hình, duyệt từ ảnh, hoặc nút trong thẻ Các bước. Kế hoạch vẫn tính theo số ngày.
+- Mô hình: `xk` là mã đổ sàn tựa lên cột (sàn đã đổ thì cột coi như xong), `pv` là đoạn % của mã mà khối đó ứng với.

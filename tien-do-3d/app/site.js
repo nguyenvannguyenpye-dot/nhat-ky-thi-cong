@@ -18,10 +18,12 @@
     const own = (await PC.get("lich-su")) || [], H = new Map(); if (snaps.length) { const o = new Map(own.map(x => [x.d, x])); for (const s of snaps) o.set(s.d, { d: s.d, pct: Object.assign({}, (o.get(s.d) || {}).pct, s.pct) }); await PC.set("lich-su", [...o.values()].sort((a, b) => a.d - b.d)); }
     const cur = {}; for (const L of T.values()) for (const t of L) cur[t.code] = t.p;
     for (const x of [...(seed.history || []).map(x => ({ d: E.toDay(x.date), pct: x.pct })), ...own, ...snaps, { d: date, pct: cur }]) if (x && x.d) H.set(x.d, { d: x.d, pct: Object.assign({}, (H.get(x.d) || {}).pct, x.pct) }); S.hist = [...H.values()].sort((a, b) => a.d - b.d);
-    S.by = new Map(); for (const it of site.items) { let L = it.noTask ? [] : T.get(it.hm || it.code) || []; if (L.length && (rules || {})[it.code]) L = E.addRules(L, rules[it.code]); S.by.set(it.code, { it, L, F: L.length ? E.forecast(L, S.now) : null, first: Math.min(S.now, ...S.hist.filter(x => L.some(t => x.pct[t.code] != null)).map(x => x.d)) }); }
+    await theoAnh(T); S.by = new Map(); for (const it of site.items) { let L = it.noTask ? [] : T.get(it.hm || it.code) || []; if (L.length && (rules || {})[it.code]) L = E.addRules(L, rules[it.code]); S.by.set(it.code, { it, L, F: L.length ? E.forecast(L, S.now) : null, anh: AN.get(it.code), first: Math.min(S.now, ...S.hist.filter(x => L.some(t => x.pct[t.code] != null)).map(x => x.d)) }); }
     const all = [...S.by.values()].flatMap(x => x.L); S.d0 = Math.min(...all.map(t => t.start), S.now) - 2; S.d1 = Math.max(...[...S.by.values()].filter(x => x.L.length).map(x => Math.max(E.finishOf(x.L, x.F), ...x.L.map(t => t.end))), S.now) + 4;
     $("src").textContent = `Số liệu ngày ${E.vn(date)} · ` + (src.length ? src.join(", ") : "kèm theo file mặt bằng"); if (!quiet) S.d = S.now; paint(); if (errs.length) toast(errs.join(". "), 7000); return truoc.length ? E.doiPct(truoc, [...S.by.values()].flatMap(x => x.L)) : null;
   }
+  // số % và việc tháo giáo đã duyệt ở màn hạng mục, để hai màn ra cùng một số
+  const AN = new Map(); async function theoAnh(T) { for (const it of site.items) { const L = T.get(it.hm || it.code); if (!mau[it.code] || !L) continue; let a = null; try { a = (await PC.hsGet(it.hm || it.code)).anh; } catch (e) { /* hồ sơ hỏng: màn hạng mục sẽ báo */ } AN.set(it.code, a); S.hist = window.Anh.ap(L, S.hist, a); } }
   const act = (x, t, d) => E.actualAt(t, d, S.hist, S.now, x.F);
   function at(x, d) { if (!x.L.length) return { k: "na", p: 0, plan: 0 }; const p = E.overall(x.L, t => act(x, t, d)), plan = E.overall(x.L, t => E.planAt(t, d)); return { p, plan, k: thieu(x) ? "thieu" : E.rate(p, plan) }; }
   // Nhiều công tác đã qua hạn mà bảng giám sát để trống ô %: không biết đã làm hay chưa, nên không đánh giá chậm và không cộng vào số chung
@@ -49,7 +51,7 @@
   // % từng phần của hạng mục tại ngày đang xem, khớp với màn hạng mục
   function phan(x) {
     const c = x.it.code, by = x.map || (x.map = new Map(x.L.map(t => [t.code, t]))); if (!x.L.length) return {}; if (!V.rieng(c)) return window.phanNha(x.L.filter(t => !(t.trong && t.end <= S.d)), t => act(x, t, S.d), V.tang(c));
-    const f = (m, d) => { const t = by.get(m); return t ? act(x, t, d) : 0; }, B = x.B || (x.B = window.Buoc.make(f, S.d0, S.d1)), R = {}; for (const e of mau[c].elements) { if (e.buoc && e.buoc.length) { const q = B.state(e, S.d), b = e.buoc.filter(b => /^(bt|btv|btco|xay)$/.test(b.k)); R["#" + e.id] = b.length ? b.reduce((s, b) => s + q[b.k], 0) / b.length : q[e.buoc[0].k]; } else { const L = (e.stages || []).map(s => f(s, S.d)); R["#" + e.id] = L.length ? L[L.length - 1] : 0; } } return R;
+    const f = (m, d) => { const t = by.get(m); return t ? act(x, t, d) : 0; }, B = x.B || (x.B = window.Buoc.make(f, S.d0, S.d1, { xn: window.Anh.xacNhan(mau[c].xacNhan, x.anh), now: S.now })), R = {}; for (const e of mau[c].elements) { if (e.buoc && e.buoc.length) { const q = B.state(e, S.d), b = e.buoc.filter(b => /^(bt|btv|btco|xay)$/.test(b.k)); R["#" + e.id] = b.length ? b.reduce((s, b) => s + q[b.k], 0) / b.length : q[e.buoc[0].k]; } else { const L = (e.stages || []).map(s => f(s, S.d)); R["#" + e.id] = L.length ? L[L.length - 1] : 0; } } return R;
   }
   function place() {
     if (la3()) return V.draw(); view.classList.remove("b3d");
