@@ -1,0 +1,6 @@
+{
+  "appId": "vn.baixep.tiendo3d.app",
+  "appName": "Tiến độ 3D",
+  "webDir": "www",
+  "android": { "adjustMarginsForEdgeToEdge": "disable" }
+}
