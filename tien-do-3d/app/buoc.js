@@ -10,8 +10,9 @@
     // giáo, ván khuôn, thép dầm sàn (có s.doi) chỉ hiện khi cột bên dưới đã đổ xong 24 giờ và tháo cốp pha; s.qua là mã đổ sàn: sàn đổ xong trước cả ngày ghi cột xong thì số ghi của cột thiếu, không chờ
     const cho = (s, d) => !!s.doi && d < xong(s.doi, s.dm) + 1 && !(s.qua && (f(s.qua, d) > 0 || xong(s.qua) <= xong(s.doi, s.dm)) && xong(s.qua) < Infinity);
     // Việc tháo dỡ: ngày bắt đầu (trừ 1) và số ngày. Ván khuôn, giáo dầm sàn (khối có bước thaoch) chỉ coi là đã tháo khi có ảnh, nhật ký hoặc người dùng xác nhận; chưa xác nhận thì sớm nhất là sau hôm nay.
+    // s.tang: mã đổ sàn tầng trên, chưa đổ xong thì cây chống tầng này còn phải đỡ.
     const canXn = (e, s) => !!(o && e && s.sau && /^thao/.test(s.k) && e.buoc.some(b => b.k === "thaoch"));
-    const thao = (s, e) => { const n = s.dai || 1, u = xong(s.sau, s.den) + s.ngay; if (!canXn(e, s)) return [u, n]; const c = o.xn(e.id, s.k) || (s.k === "thao" ? o.xn(e.id, "thaoch") : null); return c ? [(c.uoc ? Math.min(u + n, c.d) : c.d) - n, n] : [Math.max(u, o.now), n]; };
+    const thao = (s, e) => { const n = s.dai || 1, u = Math.max(xong(s.sau, s.den) + s.ngay, s.tang ? xong(s.tang) : -Infinity); if (!canXn(e, s)) return [u, n]; const c = o.xn(e.id, s.k) || (s.k === "thao" ? o.xn(e.id, "thaoch") : null); return c ? [(c.uoc ? Math.min(u + n, c.d) : c.d) - n, n] : [Math.max(u, o.now), n]; };
     const q1 = (s, d, e) => cho(s, d) ? 0 : s.sau ? (t => cl((d - t[0]) / t[1]))(thao(s, e)) : (p => p >= OK ? 1 : cl((p - (s.a || 0)) / (((s.b == null ? 1 : s.b) - (s.a || 0)) || 1)))(f(s.c, d));
     // Không cho bước sau vượt bước trước, dù % trong file có ghi chồng nhau: bước sau chỉ làm trên phần bước trước đã xong.
     // Riêng dầm sàn: giáo đạt 50% mới lắp ván khuôn, ván khuôn đạt 50% mới lắp thép, mọi việc trước xong hết mới đổ bê tông. File đã ghi đổ xong thì các bước trước coi như xong.

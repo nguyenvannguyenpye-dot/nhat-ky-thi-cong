@@ -173,17 +173,21 @@
         for (const [n, D] of cot) { const x = k.gx[Math.floor(n / 1000)], y = k.gy[n % 1000]; kichU(x, y, dinhCay(D), D); }
         for (const o of k.o) { if (khoang((o[0] + o[2]) / 2, (o[1] + o[3]) / 2) < 0) continue; for (const x of k.gx) if (x > o[0] + .05 && x < o[2] - .05) beam([x, o[1] + .1, zS + .05], [x, o[3] - .1, zS + .05], .05, .1, C.hop); for (const y of range(o[1] + .15, o[3] - .15, .3)) beam([o[0] + .09, y, zS + .125], [o[2] - .09, y, zS + .125], .05, .05, C.hop); }
       });
-      lop("van", "thao", {}, () => {
-        for (const D of k.dam) { const r = D.r, a = D.a, zd = D.z != null ? D.z - D.h : k.zd, day = zd - VAN; if (D.z != null) for (const s of canh(gR(r), .5)) doc(s, 0, s.l, VAN / 2, VAN, day, D.z, C.van); for (let u = r[a]; u < r[a + 2]; u += 2.44) { const v = Math.min(r[a + 2], u + 2.44); a ? box(r[0], u, day, r[2], v, zd, C.van) : box(u, r[1], day, v, r[3], zd, C.van); } }
-        for (const g of dam) for (const s of canh(g, .1)) { const m = at(s, s.l / 2, .15, 0), P = oPhu(m[0], m[1]), go = P.filter(p => p.z1 > k.z - .01)[0], ha = P.filter(p => p.z1 < k.z - .01)[0], bien = !tr(m[0], m[1]) || !!ha, top = go ? go.z0 - VAN : bien ? k.z : zs, day = ha ? ha.z1 : k.zd - VAN; doc(s, 0, s.l, VAN / 2, VAN, day, top, C.van); if (s.l > .6 && !ha) { doc(s, 0, s.l, VAN + .075, .05, day + .01, day + .06, C.go); for (const t of range(.1, s.l - .1, .5)) { dung(s, t, VAN + .025, .04, day, Math.min(top, vs) - (bien ? 0 : .05), C.go); min(() => beam(at(s, t, .09, day + .25), at(s, t, .33, day + .03), .04, .04, C.go)); } } }
-        for (const g of san) for (const s of canh(g, .3)) { const m = at(s, s.l / 2, -.1, 0); if (!duoiDam(m[0], m[1])) doc(s, 0, s.l, VAN / 2, VAN, vs, k.z, C.van); }
+      // ván đáy và ván thành: có bước tháo thành riêng thì thành dầm, mép sàn mất trước, ván đáy ở lại với giáo
+      const van = (day0, thanh0) => {
+        if (day0) for (const D of k.dam) { const r = D.r, a = D.a, zd = D.z != null ? D.z - D.h : k.zd, day = zd - VAN; for (let u = r[a]; u < r[a + 2]; u += 2.44) { const v = Math.min(r[a + 2], u + 2.44); a ? box(r[0], u, day, r[2], v, zd, C.van) : box(u, r[1], day, v, r[3], zd, C.van); } }
+        if (thanh0) for (const D of k.dam) if (D.z != null) for (const s of canh(gR(D.r), .5)) doc(s, 0, s.l, VAN / 2, VAN, D.z - D.h - VAN, D.z, C.van);
+        if (thanh0) for (const g of dam) for (const s of canh(g, .1)) { const m = at(s, s.l / 2, .15, 0), P = oPhu(m[0], m[1]), go = P.filter(p => p.z1 > k.z - .01)[0], ha = P.filter(p => p.z1 < k.z - .01)[0], bien = !tr(m[0], m[1]) || !!ha, top = go ? go.z0 - VAN : bien ? k.z : zs, day = ha ? ha.z1 : k.zd - VAN; doc(s, 0, s.l, VAN / 2, VAN, day, top, C.van); if (s.l > .6 && !ha) { doc(s, 0, s.l, VAN + .075, .05, day + .01, day + .06, C.go); for (const t of range(.1, s.l - .1, .5)) { dung(s, t, VAN + .025, .04, day, Math.min(top, vs) - (bien ? 0 : .05), C.go); min(() => beam(at(s, t, .09, day + .25), at(s, t, .33, day + .03), .04, .04, C.go)); } } }
+        if (thanh0) for (const g of san) for (const s of canh(g, .3)) { const m = at(s, s.l / 2, -.1, 0); if (!duoiDam(m[0], m[1])) doc(s, 0, s.l, VAN / 2, VAN, vs, k.z, C.van); }
         // gờ biên, sàn hạ: ván đáy, ván mép, thanh đỡ dưới gờ
+        if (!day0) return;
         for (const p of phu) box(p.r[0], p.r[1], p.z0 - VAN, p.r[2], p.r[3], p.z0, C.van); bienPhu((s, p) => { doc(s, 0, s.l, VAN / 2, VAN, p.z0 - VAN, p.z1, C.van); if (p.z1 > k.z - .01) for (const t of range(.15, s.l - .15, .6)) {
           // môi trên: thanh đứng nằm ngoài ván thành, tay ngang đỡ ván đáy. Có môi dưới thì khoảng giữa hai môi để trống, không chống lên bê tông môi dưới
           dung(s, t, VAN + .03, .05, day, p.z1, C.go); beam(at(s, t, VAN + .03, p.z0 - VAN - .03), at(s, t, -.16, p.z0 - VAN - .03), .04, .06, C.go); if (!coDuoi(p, at(s, t, -.05, 0))) dung(s, t, -.04, .05, day - .05, p.z0 - VAN - .06, C.go); } });
         for (const q of xien) { const n = 4; for (let i = 0; i < n; i++) face([diem(q, i / n, 0, -.142), diem(q, (i + 1) / n, 0, -.142), diem(q, (i + 1) / n, 1, -.142), diem(q, i / n, 1, -.142)], C.van); for (const v of [.15, .5, .85]) beam(diem(q, .02, v, -.2), diem(q, .98, v, -.2), .05, .1, C.hop); }
         for (const o of k.o) { const nx = Math.max(1, Math.round((o[2] - o[0]) / 1.22)), ny = Math.max(1, Math.round((o[3] - o[1]) / 1.22)), w = (o[2] - o[0]) / nx, h = (o[3] - o[1]) / ny; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) box(o[0] + i * w + .002, o[1] + j * h + .002, vs, o[0] + (i + 1) * w - .002, o[1] + (j + 1) * h - .002, zs, C.van); }
-      });
+      };
+      if (has.has("thanh")) { lop("van", "thanh", {}, () => van(false, true)); lop("van", "thao", {}, () => van(true, false)); } else lop("van", "thao", {}, () => van(true, true));
       lop("thep", null, { st: 1, an: "bt" }, () => { for (const D of k.dam) thepDam(D, k.zd, k.z - .015); thepO(); });
       // cây chống giữ lại dưới dầm và giữa ô sàn lớn
       lop("thao", "thaoch", {}, () => {
@@ -233,7 +237,9 @@
     // ---------------- tường: mạch vữa khi xem từng bước, lớp trát ----------------
     if (k.t === "tuong") {
       const S = e.geo.filter(g => g.k === "ex").flatMap(g => canh(g, .05).map(s => [g, s])), N = S.length, moi = f => S.forEach(([g, s], j) => { key = (j + .5) / N; f(g, s); key = null; });
-      lop("xay", null, { xem: 1 }, () => { for (const [g, s] of S) { let r = 0; for (let z = g.z0 + .1; z < g.z1 - .02; z += .1, r++) { key = (z - g.z0) / (g.z1 - g.z0) * .999; doc(s, 0, s.l, .001, .006, z - .006, z + .006, C.vua); for (let t = r % 2 ? .1 : .2; t < s.l; t += .2) beam(at(s, t, .001, z - .1), at(s, t, .001, z), .01, .01, C.vua); } } key = null; });
+      const chua = new Set(); if (e.nhip && has.has("khoa")) { let i = 0; for (const b of e.nhip) for (let j = 0; j < b.n; j++, i++) if (b.kh && e.geo[i].z1 > b.z1 - .03) chua.add(e.geo[i]); } const dinh = g => chua.has(g) ? g.z1 - .22 : g.z1;
+      lop("xay", null, { xem: 1 }, () => { for (const [g, s] of S) { let r = 0; for (let z = g.z0 + .1; z < dinh(g) - .02; z += .1, r++) { key = (z - g.z0) / (g.z1 - g.z0) * .999; doc(s, 0, s.l, .001, .006, z - .006, z + .006, C.vua); for (let t = r % 2 ? .1 : .2; t < s.l; t += .2) beam(at(s, t, .001, z - .1), at(s, t, .001, z), .01, .01, C.vua); } } key = null; });
+      if (e.nhip && has.has("khoa")) { const Q = (typeof window !== "undefined" ? window.Nhip : require("./nhip.js")); lop("khoa", "trat", { xem: 1 }, () => { for (const b of e.nhip) for (const r of b.kh || []) for (const [a, c, w, h, m] of Q.gachKhoa(r, b.z1)) beam(a, c, w, h, Q.MAU[m]); }); }
       lop("trat", null, { tt: 1 }, () => moi((g, s) => { for (let t = 0; t < s.l; t += 1.5) doc(s, t - .008, Math.min(s.l + .008, t + 1.5), .0085, .015, g.z0, g.z1, C.trat); }));
     }
     return L;

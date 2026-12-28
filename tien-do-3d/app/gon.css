@@ -62,3 +62,5 @@ dialog.anhto{width:auto;max-width:94vw;padding:12px}.anhto img{display:block;max
 /* khung rất hẹp (màn hình nhỏ, mở cả hai ngăn): thanh nút xuống hai hàng, không cho khung 3D bị cuộn lệch */
 .moi #view{overflow:clip}
 @container (max-width:960px){.moi #bar{flex-wrap:wrap;row-gap:6px}.moi #sub{margin-left:0}.moi .tag,#xb{top:92px}}
+
+#right .nh,.dn .nh{display:flex;align-items:center;gap:6px;padding:7px 8px;margin:0;border-radius:6px;font-size:13px;line-height:1.35}#right .nh+.nh,.dn .nh+.nh{border-top:1px solid var(--line)}#right .nh.on{background:#eaf2fd}.nh span{flex:1;min-width:0}.nh small{display:block;font-size:11.500px;line-height:1.35;color:#5a6b7e}.nh input{width:66px;height:28px;font:inherit;font-weight:600;text-align:right;border:1px solid #bcd0ea;border-radius:6px;padding:0 4px;box-sizing:border-box}details>summary{cursor:pointer;padding:8px;font-size:13px;color:#1d4971;font-weight:600}
