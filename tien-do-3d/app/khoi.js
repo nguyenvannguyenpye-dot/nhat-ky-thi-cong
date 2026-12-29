@@ -42,7 +42,7 @@
     const doc = (s, t0, t1, v, w, z0, z1, c) => beam(at(s, t0, v, (z0 + z1) / 2), at(s, t1, v, (z0 + z1) / 2), w, z1 - z0, c), dung = (s, t, v, w, z0, z1, c) => beam(at(s, t, v, z0), at(s, t, v, z1), w, w, c);
 
     // hố đào mái dốc 1:0,5 quanh đáy r
-    function ho(r, zd, gl) { const m = .6, s = Math.max(0, gl - zd) * .5, a = [r[0] - m, r[1] - m, r[2] + m, r[3] + m], t = [a[0] - s, a[1] - s, a[2] + s, a[3] + s]; rect(a, zd, C.dat); const A = gR(a).o, B = gR(t).o; for (let i = 0; i < 4; i++) face([[...A[i], zd], [...A[(i + 1) % 4], zd], [...B[(i + 1) % 4], gl], [...B[i], gl]], C.doc); return t; }
+    function ho(r, zd, gl, rong) { const m = .6, s = Math.max(0, gl - zd) * .5, a = [r[0] - m, r[1] - m, r[2] + m, r[3] + m], t = [a[0] - s, a[1] - s, a[2] + s, a[3] + s]; if (!rong) rect(a, zd, C.dat); const A = gR(a).o, B = gR(t).o; for (let i = 0; i < 4; i++) face([[...A[i], zd], [...A[(i + 1) % 4], zd], [...B[(i + 1) % 4], gl], [...B[i], gl]], C.doc); return t; }
     // cốp pha thành: ván, sườn đứng, hai thanh ngang, chống xiên xuống cọc
     function thanh(s, z0, z1, zd, chong) {
       doc(s, -VAN, s.l + VAN, VAN / 2, VAN, z0, z1, C.van); for (const t of range(.05, s.l - .05, .5)) dung(s, t, VAN + .025, .05, z0, z1, C.go);
@@ -81,7 +81,9 @@
     // ---------------- móng đơn, cổ móng ----------------
     if (k.t === "mong") {
       const N = k.m.length, moi = f => k.m.forEach((i, j) => { key = (j + .5) / N; f(i); key = null; }), zd = i => i.z - .1;
-      lop("dao", "lap", {}, () => moi(i => ho(i.o, zd(i), k.gl)));
+      lop("dao", "lap", {}, () => { if (!k.ho) return moi(i => ho(i.o, zd(i), k.gl));
+        // hố đào chung: k.ho = [[đáy, cao độ đáy, cao độ miệng, ô chừa cho hố sâu hơn]]
+        k.ho.forEach(([r, z, gl, o]) => { key = .5; ho(r, z, gl, !!o); if (o) { const m = .6, a = [r[0] - m, r[1] - m, r[2] + m, r[3] + m]; for (const q of [[a[0], a[1], o[0], a[3]], [o[2], a[1], a[2], a[3]], [o[0], a[1], o[2], o[1]], [o[0], o[3], o[2], a[3]]]) if (q[2] - q[0] > .01 && q[3] - q[1] > .01) rect(q, z, C.dat); } key = null; }); });
       lop("vklot", "thep", {}, () => moi(i => { for (const s of canh(gR(noR(i.o, .1)))) { doc(s, -.03, s.l + .03, .015, .03, zd(i), i.z + .02, C.van); for (const t of range(0, s.l, .8)) dung(s, t, .05, .04, zd(i) - .05, zd(i) + .22, C.go); } }));
       lop("lot", null, {}, () => moi(i => { const r = noR(i.o, .1); box(r[0], r[1], zd(i), r[2], r[3], i.z, C.lot); }));
       lop("thep", null, { st: 1, an: "bt" }, () => moi(i => {

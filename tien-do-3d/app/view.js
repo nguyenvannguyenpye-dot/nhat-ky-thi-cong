@@ -202,7 +202,8 @@
     }
     // lòng hồ hở (khối có e.ho = [x0, y0, x1, y1]): khoét nền cỏ tại đó
     const HO = { so: { value: 0 }, o: { value: Array.from({ length: 8 }, () => new T.Vector4()) } }, khoet = m => { m.onBeforeCompile = s => { s.uniforms.hoSo = HO.so; s.uniforms.hoO = HO.o; s.vertexShader = "varying vec3 hoP;\n" + s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n hoP = (modelMatrix * vec4(transformed, 1.)).xyz;"); s.fragmentShader = "varying vec3 hoP; uniform int hoSo; uniform vec4 hoO[8];\n" + s.fragmentShader.replace("void main() {", "void main() {\n for (int i = 0; i < 8; i++) if (i < hoSo && hoP.x > hoO[i].x && hoP.x < hoO[i].z && -hoP.z > hoO[i].y && -hoP.z < hoO[i].w) discard;"); }; m.customProgramCacheKey = () => "khoet"; return m; };
-    const datHo = m => { let n = 0; for (const x of els) if (x.e.ho && n < 8 && (CD.k() || !bq || !x.e.buoc || bq[m].state(x.e).dao >= .3)) HO.o.value[n++].set(...x.e.ho); HO.so.value = n; };
+    const moHo = (e, m) => { if (CD.k() || !bq || !e.buoc) return !e.hoDong; const q = bq[m].state(e); return q[e.hoMo || "dao"] >= .3 && !(q[e.hoDong] >= .5); };   // hoMo: bước mở hố, hoDong: bước lấp lại
+    const datHo = m => { let n = 0; for (const x of els) if (x.e.ho && n < 8 && moHo(x.e, m)) HO.o.value[n++].set(...x.e.ho); HO.so.value = n; };
     // bầu trời và nền cỏ cho bản máy tính: cỏ trong mờ để vẫn thấy móng, bể ngầm
     let dat = null, hat = null; if (opt.troi) {
       const ve = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = f(x); x.fillRect(0, 0, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
