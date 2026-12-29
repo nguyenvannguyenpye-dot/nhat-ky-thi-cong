@@ -112,6 +112,13 @@ ipcMain.handle("kl:read", (e, hm) => {
   const luu = user(path.join("ban-luu", `kl-${hm}.xlsx`)), tin = readJson(luu + ".json", null); for (const x of moiTruoc(L)) try { const data = buf(x.f); if (!tin || tin.f !== x.f || tin.ms !== x.ms) { fs.mkdirSync(path.dirname(luu), { recursive: true }); fs.writeFileSync(luu, Buffer.from(data)); writeJson(luu + ".json", { f: x.f, ms: x.ms }); } return { name: path.basename(x.f), f: x.f, ms: x.ms, data }; } catch (e) { /* đang mở hoặc chưa tải về: thử file khác */ }
   return tin && isFile(luu) ? { name: path.basename(tin.f), f: tin.f, ms: tin.ms, luu: true, data: buf(luu) } : null;
 });
+// Bảng định danh cấu kiện, cao độ (JSON do Claude lập khi soát hồ sơ): tìm như bảng chia khối lượng, giữ một bản trong máy
+const DDF = /^(HM\d+[A-Z]?)[ _.-].*dinh[-_ ]?danh.*\.json$/i;
+ipcMain.handle("dd:read", (e, hm) => {
+  if (!HM.test(hm)) throw new Error("Mã hạng mục không hợp lệ"); const L = [], co = n => { const m = DDF.exec(nfc(n)); return m && m[1].toUpperCase() === hm; }, doc = f => { if (fs.statSync(f).size > 2e7) return null; const d = readJson(f, null); return d && Array.isArray(d.cauKien) && Array.isArray(d.caoDo) ? { nguon: d.nguon, caoDo: d.caoDo, cauKien: d.cauKien } : null; }; for (const d of [path.dirname(D_TD), app.getPath("downloads"), app.getPath("desktop"), ...drives()]) for (const n of list(d)) if (co(n)) L.push(tuoi(path.join(d, n))); for (const x of drv() || []) if (co(x.name)) L.push({ f: x.f, ms: x.ms });
+  const luu = user(path.join("ban-luu", `dd-${hm}.json`)), tin = readJson(luu + ".json", null); for (const x of moiTruoc(L)) try { const data = doc(x.f); if (!data) continue; if (!tin || tin.f !== x.f || tin.ms !== x.ms) { fs.mkdirSync(path.dirname(luu), { recursive: true }); writeJson(luu, data); writeJson(luu + ".json", { f: x.f, ms: x.ms }); } return { name: path.basename(x.f), data }; } catch (e) { /* đang mở hoặc chưa tải về: thử file khác */ }
+  const data = tin && isFile(luu) && doc(luu); return data ? { name: path.basename(tin.f), data, luu: true } : null;
+});
 ipcMain.handle("os:read", () => { const r = docFile("os"); theoDoi(); return r; });
 ipcMain.handle("td:read", () => { const r = docFile("td"); theoDoi(); return r; });
 // Nhật ký: đọc cả thư mục con (chia theo tháng, năm), mỗi ngày lấy file mới nhất. Tên file có chữ nhật ký mà không ra ngày thì trả về để báo.

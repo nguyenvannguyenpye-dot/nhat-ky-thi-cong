@@ -30,6 +30,14 @@ npm run build    # ra dist/TienDo3D-CaiDat.exe và dist/TienDo3D-ChayNgay.exe
 - `app/sua-ui.js`: bảng Chỉnh sửa, và hàm `ghi` để Claude sửa thẳng vào mô hình đang mở (`ket-noi.js`, các công cụ khai báo `readOnlyHint: false` trong `ket-noi/cong-cu.js`). Tắt được quyền này trong Nguồn dữ liệu.
 - Số nhập trên 3D chỉ để đối chiếu, % chính thức theo file tiến độ. Phần mềm không ghi vào file tiến độ, bảng giám sát.
 
+Kéo chuột (`keo` trong `app/sua-ui.js`, tay cầm vẽ trong `app/view.js`): mũi tên để dời, ô trên mặt để đổi kích thước, bước 5 cm (Shift 1 cm), dính trục và cao độ tầng (Alt để không dính). Lần đổi kích thước ghi `mep: 1` thì chỉ mặt bị kéo dời đi, bề dày dầm, vách giữ nguyên; cốt thép, ván khuôn trong `kc` tính lại theo hình mới, giữ đường kính và khoảng cách.
+
+## Đo, đi bộ, định danh
+
+- `app/cong-cu-3d.js`: giao diện đo, đi bộ, thẻ định danh, bảng cao độ. `app/do.js`: phép đo.
+- `app/di-bo.js`: mặt sàn đứng được, tường cột chặn, leo bậc tới 45 cm, tính trên hình đang hiện theo ngày.
+- `app/dinh-danh.js`: đọc `<mã>_..._dinh-danh.json` (`caoDo`, `cauKien`), để cạnh file tiến độ, trong Tải xuống, màn hình hoặc Drive. File này không nằm trong kho.
+
 ## Khối lượng
 
 `app/khoi-luong.js`, `app/khoi-luong-ui.js`: đọc `<mã>_chia-khoi-luong*.xlsx` (một tờ có cột STT, Nội dung, Đơn vị, Mã công tác, Tỷ lệ; một tờ có STT, Nội dung, Đơn vị, Hợp đồng, Điều chỉnh, Đơn giá). File này không nằm trong kho. Số nhập tay và sổ phát sinh lưu trong `ho-so.json`.

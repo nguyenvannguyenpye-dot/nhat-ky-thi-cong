@@ -1,0 +1,16 @@
+/* Đo, đi bộ trong nhà, định danh, cao độ */
+#cv{outline:0}#ban{padding:6px 10px 2px;border-top:1px solid var(--line);margin-top:4px;font-size:12.500px;white-space:nowrap}
+#lv button{display:flex;justify-content:space-between;gap:18px}#lv small{color:var(--mut);font-variant-numeric:tabular-nums}
+.dodac #cv{cursor:crosshair!important}.dodac #tip{display:none!important}.dangkeo,.dangkeo *{cursor:grabbing!important;user-select:none}
+#doB{position:absolute;left:66px;top:56px;width:380px;max-width:calc(100% - 80px);max-height:calc(100% - 70px);overflow:auto;background:#fff;border-radius:8px;box-shadow:0 3px 14px #0b203640;padding:10px 12px;z-index:4;font-size:13.500px}#doB .seg{margin-right:30px}#doB .seg button{padding:5px 9px;font-size:13px}#doB p{margin:8px 0 4px;color:var(--mut);font-size:12.500px}
+#doX,#dtX{position:absolute;right:8px;top:8px;border:0;background:none;font-size:20px;line-height:1;padding:5px 8px}
+#doB ol{list-style:none;margin:6px 0 0;padding:0}#doB li{display:grid;grid-template-columns:1fr auto;gap:0 8px;border-top:1px solid #e6ecf3;padding:6px 0}#doB li b{font-size:16px;font-variant-numeric:tabular-nums}#doB li span{grid-row:2;color:var(--mut);font-size:12.500px}#doB li button{border:0;background:none;color:var(--mut);font-size:16px;padding:2px 8px}
+#doB .ft{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e6ecf3;margin-top:6px;padding-top:7px;font-size:12px;color:var(--mut)}#doB .ft button{flex:none}
+.dodac .moi .tag{display:none}
+.dibo :is(#bar,#tool,#legend,#legR,#ck,#right,#left,#xb,.tag,#split){display:none!important}
+#db{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#fffffff0;border-radius:8px;box-shadow:0 3px 14px #0b203640;padding:9px 12px;z-index:4;font-size:13.500px}#dbV{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;font-variant-numeric:tabular-nums}#dbV>b{font-size:16px;color:var(--navy)}#db .hg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}#db .hg button{display:flex;align-items:center;gap:6px;padding:6px 11px}#db .hg label{white-space:nowrap}#dbT .kv+.kv,#right .kv+.kv{margin-top:3px}#db select{font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff}#db .i{width:16px;height:16px}#db .hg>button[aria-pressed=true]{background:var(--teal2);border-color:#9cc3f2}#db p{flex:1 0 100%;margin:0;font-size:12.500px;color:var(--mut)}
+#dbT{position:absolute;right:12px;bottom:12px;width:350px;max-height:calc(100% - 130px);overflow:auto;background:#fff;border-radius:8px;box-shadow:0 3px 14px #0b203640;padding:12px 14px;z-index:4;font-size:13.500px}#dbT h2{margin:0 28px 2px 0;font-size:16px}#dbT h3{margin:10px 0 4px;font-size:13.500px}
+.ddb{max-height:52vh;overflow:auto;margin-top:6px}.ddb tr.t td{font-weight:600}.ddb td{font-variant-numeric:tabular-nums}.dc th{position:sticky;top:0;background:#fff}
+.dangkeo #tip{display:none!important}#keoT{position:absolute;z-index:6;pointer-events:none;white-space:nowrap;background:#fff;color:#a3161c;border:2px solid #c62027;border-radius:6px;padding:4px 9px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.ddb{outline:0}
+.dibo #tip{display:none!important}

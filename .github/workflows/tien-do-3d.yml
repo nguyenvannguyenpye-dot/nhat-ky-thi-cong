@@ -41,6 +41,8 @@ jobs:
           if ($LASTEXITCODE) { throw "bài thử không đạt" }
           node test/win-sua.js "$d\TienDo3D.exe" .
           if ($LASTEXITCODE) { throw "bài thử chỉnh sửa không đạt" }
+          node test/win-3d.js "$d\TienDo3D.exe" .
+          if ($LASTEXITCODE) { throw "bài thử kéo chuột, đo, đi bộ không đạt" }
       - name: Gỡ cài đặt
         run: |
           $d = "$env:LOCALAPPDATA\Programs\TienDo3D"

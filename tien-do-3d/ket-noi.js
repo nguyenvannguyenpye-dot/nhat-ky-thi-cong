@@ -3,7 +3,7 @@
 const net = require("net"), fs = require("fs"), os = require("os"), path = require("path"), crypto = require("crypto");
 const { CONG_CU } = require("./ket-noi/cong-cu.js"), TEN = new Set(CONG_CU.map(c => c.name)), GHI = new Set(CONG_CU.filter(c => !c.annotations.readOnlyHint).map(c => c.name));
 // các kênh cửa sổ ngầm được dùng; kênh khác đều bị từ chối
-const DOC = new Set(["model:get", "site:mau", "site:get", "os:read", "td:read", "anh:list", "anh:img", "nk:list", "nk:read", "store:get", "cfg:get", "hs:get", "hs:img", "kl:read"]), THAY = { "store:set": () => true, "hs:forms": () => ({ forms: {}, info: {}, dir: "" }) };
+const DOC = new Set(["model:get", "site:mau", "site:get", "os:read", "td:read", "anh:list", "anh:img", "nk:list", "nk:read", "store:get", "cfg:get", "hs:get", "hs:img", "kl:read", "dd:read"]), THAY = { "store:set": () => true, "hs:forms": () => ({ forms: {}, info: {}, dir: "" }) };
 const fileKn = () => process.env.TD3D_KET_NOI || path.join(os.homedir(), ".tien-do-3d", "ket-noi.json");
 
 module.exports = function (o) {
