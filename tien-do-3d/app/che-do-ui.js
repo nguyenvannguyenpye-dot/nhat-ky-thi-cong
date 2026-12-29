@@ -19,9 +19,12 @@ window.CheDoUI = function ({ S, model, HM, V, CC, toast, setMode, suaMode, moSua
     return { ten: ten || e.name, loai, tang: d && d.tang || e.level, dot: dot(e), ve: d ? d.nguon : (/(KC:[\d/]+|A\.\d\d\.\d\d|KT-\d+)/.exec(e.note || "") || [""])[0], mo: mo || e.name, O, ghi: g.join(". "), I, bo, id: e.id };
   }
   function dong() { $("ddT").hidden = true; ch = null; V.phan(null); }
+  const than = d => `<h2>${h(d.ten)}</h2><p class="d1">${[d.loai, d.tang, d.dot ? "Đợt " + d.dot : "Chưa có đợt"].map(h).join(" · ")}${d.ve ? ` · <b>${h(d.ve)}</b>` : ""}</p><p class="mo">${h(d.mo)}</p><dl>${d.O.map(([k, v]) => `<div><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`).join("")}</dl>${d.ghi ? `<p class="gc">${h(d.ghi)}</p>` : ""}`;
+  // thẻ dùng chung cho khung bên phải và màn đi bộ
+  S.theMau = (e, c) => `<div class="ddM">${than(duLieu(e, c))}</div>`;
   function ve() {
     const T = $("ddT"); if (!ch) return dong(); const d = ch.d; T.hidden = false;
-    T.innerHTML = `<button id="ddX" aria-label="Đóng">×</button><h2>${h(d.ten)}</h2><p class="d1">${[d.loai, d.tang, d.dot ? "Đợt " + d.dot : "Chưa có đợt"].map(h).join(" · ")}${d.ve ? ` · <b>${h(d.ve)}</b>` : ""}</p><p class="mo">${h(d.mo)}</p><dl>${d.O.map(([k, v]) => `<div><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`).join("")}</dl>${d.ghi ? `<p class="gc">${h(d.ghi)}</p>` : ""}<div class="nut"><button data-n="gan">Đến gần</button><button data-n="tach" aria-pressed="${CD.dangTach()}">${CD.dangTach() ? "Hiện cả nhà" : "Tách riêng"}</button>${d.bo && d.bo.canh.length ? `<button data-n="cua">${CD.dangMo(d.bo) ? "Đóng cửa" : "Mở cửa"}</button>` : ""}<button data-n="an">Ẩn</button><button data-n="sua">Sửa</button></div>`;
+    T.innerHTML = `<button id="ddX" aria-label="Đóng">×</button>${than(d)}<div class="nut"><button data-n="gan">Đến gần</button><button data-n="tach" aria-pressed="${CD.dangTach()}">${CD.dangTach() ? "Hiện cả nhà" : "Tách riêng"}</button>${d.bo && d.bo.canh.length ? `<button data-n="cua">${CD.dangMo(d.bo) ? "Đóng cửa" : "Mở cửa"}</button>` : ""}<button data-n="an">Ẩn</button><button data-n="sua">Sửa</button></div>`;
     $("ddX").onclick = dong; const nh = () => { if (!d.bo) return [[d.id, d.I.length === ch.e.geo.length ? null : d.I]]; const M = new Map(); for (const x of d.bo.M) (M.get(x.e.id) || M.set(x.e.id, []).get(x.e.id)).push(x.i); return [...M]; };
     const L = { gan: () => V.ganManh(d.id, d.bo ? [d.bo.k.e === ch.e ? d.bo.k.i : ch.c.manh] : d.I), tach: () => { CD.tach(CD.dangTach() ? null : nh()); ve(); }, an: () => { for (const [id, I] of nh()) CD.an(id, I); dong(); CD.tach(null); nut(); }, cua: () => { CD.cua(d.bo, !CD.dangMo(d.bo)); V.phan(null); ve(); }, sua: () => { const c = ch.c, e = ch.e; dat(null); moSua(e, c); } };
     T.querySelectorAll("[data-n]").forEach(b => b.onclick = () => L[b.dataset.n]());
@@ -44,5 +47,7 @@ window.CheDoUI = function ({ S, model, HM, V, CC, toast, setMode, suaMode, moSua
     if (!S.curve) return; k = k || null; if (k === CD.k()) return; if (k) { stop(); if (S.sm) suaMode(false); tatTach(); if (S.mode === "ss") setMode("tt"); if (S.sel) S.boChon(); } else { cat = false; moNha(false); $("catB").hidden = true; dong(); } dong(); CD.dat(k); document.body.classList.toggle("chedo", !!k); $("tip").style.display = "none"; nut();
   }
   $("cdB").querySelectorAll("[data-k]").forEach(b => b.onclick = () => dat(b.dataset.k)); $("cdC").onclick = () => moCat(!cat); $("cdN").onclick = () => tang ? (moNha(false), V.home()) : moNha(true); $("cdH").onclick = () => { CD.hienLai(); nut(); };
+  // thanh trên xuống hai hàng thì hàng chế độ xem lùi xuống theo, không đè nút
+  new ResizeObserver(() => $("view").parentElement.style.setProperty("--thanh", ($("bar").offsetHeight ? $("bar").offsetTop + $("bar").offsetHeight + 12 : 56) + "px")).observe($("bar"));
   return { dat, bam, k: () => CD.k(), dong: () => { if (ch) { dong(); return true; } if (CD.k()) { dat(null); return true; } return false; }, chu: p => { const d = p && window.Sua.phan(p.e, model.grid).find(q => q.i.includes(p.manh)); return p ? p.e.name + (d && !d.k.startsWith("g:") ? ", " + d.ten : "") : ""; }, duLieu, moCat, moNha };
 };

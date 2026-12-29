@@ -42,7 +42,7 @@
     const doc = (s, t0, t1, v, w, z0, z1, c) => beam(at(s, t0, v, (z0 + z1) / 2), at(s, t1, v, (z0 + z1) / 2), w, z1 - z0, c), dung = (s, t, v, w, z0, z1, c) => beam(at(s, t, v, z0), at(s, t, v, z1), w, w, c);
 
     // hố đào mái dốc 1:0,5 quanh đáy r
-    function ho(r, zd, gl, rong) { const m = .6, s = Math.max(0, gl - zd) * .5, a = [r[0] - m, r[1] - m, r[2] + m, r[3] + m], t = [a[0] - s, a[1] - s, a[2] + s, a[3] + s]; if (!rong) rect(a, zd, C.dat); const A = gR(a).o, B = gR(t).o; for (let i = 0; i < 4; i++) face([[...A[i], zd], [...A[(i + 1) % 4], zd], [...B[(i + 1) % 4], gl], [...B[i], gl]], C.doc); return t; }
+    function ho(r, zd, gl, rong, gh) { const m = .6, s = Math.max(0, gl - zd) * .5, kep = q => gh ? [Math.max(q[0], gh[0]), Math.max(q[1], gh[1]), Math.min(q[2], gh[2]), Math.min(q[3], gh[3])] : q, a = kep([r[0] - m, r[1] - m, r[2] + m, r[3] + m]), t = kep([a[0] - s, a[1] - s, a[2] + s, a[3] + s]); if (!rong) rect(a, zd, C.dat); const A = gR(a).o, B = gR(t).o; for (let i = 0; i < 4; i++) face([[...A[i], zd], [...A[(i + 1) % 4], zd], [...B[(i + 1) % 4], gl], [...B[i], gl]], C.doc); return t; }
     // cốp pha thành: ván, sườn đứng, hai thanh ngang, chống xiên xuống cọc
     function thanh(s, z0, z1, zd, chong) {
       doc(s, -VAN, s.l + VAN, VAN / 2, VAN, z0, z1, C.van); for (const t of range(.05, s.l - .05, .5)) dung(s, t, VAN + .025, .05, z0, z1, C.go);
@@ -214,7 +214,7 @@
     // ---------------- bể ngầm nhỏ (bể bơm, bể tự hoại): b = [{ r, z0 đáy, z1 mặt đáy }], khối xếp theo k.nhom: đáy, thành, nắp đan ----------------
     if (k.t === "be") {
       const N = k.b.length, moi = f => k.b.forEach((b, j) => { key = (j + .5) / N; f(b, e.geo[N + j]); key = null; }), [d, a] = k.l;
-      lop("dao", "lap", {}, () => moi(b => ho(b.r, b.z0 - .1, k.gl)));
+      lop("dao", "lap", {}, () => moi(b => ho(b.r, b.z0 - .1, k.gl, false, k.gh)));
       lop("lot", null, {}, () => moi(b => { const r = noR(b.r, .1); box(r[0], r[1], b.z0 - .1, r[2], r[3], b.z0, C.lot); }));
       lop("thep", null, { st: 1, an: "btv" }, () => moi((b, g) => { luoi(gR(b.r), b.z0 + .05, d, a, d, a, C.thep); luoi(gR(b.r), b.z1 - .05, d, a, d, a, C.moi); for (const s of canh(g, .1)) thepVach(Object.assign({}, g, { z0: b.z0 + .05 }), s, d, a, d, a); }));
       lop("vk", "thao", {}, () => moi((b, g) => { for (const s of canh(gR(b.r))) thanh(s, b.z0, b.z1, b.z0 - .1, true); for (const s of canh(g, .1)) vanVach(g, s, .5); }));

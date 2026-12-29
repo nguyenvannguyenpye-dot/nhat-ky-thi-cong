@@ -32,6 +32,12 @@ npm run build    # ra dist/TienDo3D-CaiDat.exe và dist/TienDo3D-ChayNgay.exe
 
 Kéo chuột (`keo` trong `app/sua-ui.js`, tay cầm vẽ trong `app/view.js`): mũi tên để dời, ô trên mặt để đổi kích thước, bước 5 cm (Shift 1 cm), dính trục và cao độ tầng (Alt để không dính). Lần đổi kích thước ghi `mep: 1` thì chỉ mặt bị kéo dời đi, bề dày dầm, vách giữ nguyên; cốt thép, ván khuôn trong `kc` tính lại theo hình mới, giữ đường kính và khoảng cách.
 
+## Chế độ xem (0.12)
+
+- `app/che-do-3d.js`: chia nhóm khối, vẽ nét viền, X-quang, mặt cắt. `app/che-do-ui.js`: thanh Kết cấu, Xây thô, Hoàn thiện, X-quang, Cắt, Trong nhà và thẻ định danh (`S.theMau` dùng chung cho khung bên phải, đi bộ).
+- Mô hình có thể kèm tiến độ giả định: `seed.giaDinh: true`. Khối có `ho`, `hoMo`, `hoDong`: khoét nền cỏ từ bước mở tới bước lấp. `kc.ho`: hố đào chung, `kc.gh`: giới hạn vùng đào.
+- Đi bộ: lăn chuột giữa để tới, lui.
+
 ## Đo, đi bộ, định danh
 
 - `app/cong-cu-3d.js`: giao diện đo, đi bộ, thẻ định danh, bảng cao độ. `app/do.js`: phép đo.
