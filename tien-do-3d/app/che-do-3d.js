@@ -4,8 +4,8 @@
   const TEN = { kc: "Kết cấu", xt: "Xây thô", ht: "Hoàn thiện", xq: "X-quang" };
   // nhóm của khối: kc kết cấu, xt xây thô, ht hoàn thiện, null không vẽ (cốt thép, biện pháp thi công)
   function nhom(e) {
-    const v = e.vat, n = (e.name || "").toLowerCase(), t = e.type; if (/cốt thép/.test(n)) return null; if (/tấm đan|chống thấm|cán nền|cán vữa/.test(n)) return "ht";
-    if (t === "mai") return v ? "ht" : "xt"; if (t === "mong" && v === "da" && e.stages && e.stages.length) return "kc"; if (/^(to|son|cua|kinh|bac|gio|san|da|trat)$/.test(v)) return "ht";
+    const v = e.vat, n = (e.name || "").toLowerCase(), t = e.type; if (/cốt thép/.test(n)) return null; if (/^(căn \d+: )?(ống|cáp) /.test(n)) return "ht"; if (/tấm đan|chống thấm|cán nền|cán vữa/.test(n)) return "ht";
+    if (t === "mai") return v ? "ht" : "xt"; if (t === "mong" && v === "da" && (e.goc0 ? e.goc0.s : e.stages || []).length) return "kc"; if (/^(to|son|cua|kinh|bac|gio|san|da|trat)$/.test(v)) return "ht";
     if (t === "tuong") return v === "thep" ? "ht" : "xt"; return "kc";
   }
   const hien = (k, n) => !!n && (k === "kc" ? n === "kc" : k === "xt" ? n !== "ht" : true);
@@ -32,7 +32,7 @@
   }
 
   // ---------- phần vẽ ----------
-  function make({ T, els, scene, W, mk, strip, TX, vatOf, mid, size, gz, grid, chu, levelOk, day, doi, draw, R, cam }) {
+  function make({ T, els, scene, W, mk, strip, TX, vatOf, mid, size, gz, grid, chu, levelOk, day, doi, draw, R, cam, khoet }) {
     const V3 = T.Vector3; let k = null, an = new Map(), rieng = null, cua = new Map(), cat = null, PL = [], luu = null;
     const NET = [[0, 0], [1, 0], [0, 1]], res = { value: new T.Vector2(1, 1) };
     const matNet = (c, i, o) => { const m = new T.LineBasicMaterial({ color: c, transparent: true, opacity: o }); if (i) { const [x, y] = NET[i]; m.onBeforeCompile = s => { s.uniforms.res = res; s.vertexShader = "uniform vec2 res;\n" + s.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>\n gl_Position.xy += vec2(${x.toFixed(1)}, ${y.toFixed(1)}) * 2. / res * gl_Position.w;`); }; m.customProgramCacheKey = () => "net" + i; } return m; };
@@ -56,24 +56,23 @@
         const on = thay(x); x.G.visible = on; if (!on) continue; for (const o of x.G.children) o.visible = false; const c = lay(x), n = nhomE(x.e), v0 = vatOf(x.e), b = x.e.buoc || [], v = k !== "ht" ? v0 : b.some(s => s.k === "son") ? "son" : b.some(s => s.k === "trat") ? "to" : v0, m = c.m.material; if (!c.own) { c.m.geometry.setDrawRange(0, Infinity); if (c.L[0]) c.L[0].geometry.setDrawRange(0, Infinity); }
         let op = 1, col = 0xffffff, map = null, net = .92, day = 3, nc = 0x1b242e;
         if (xq) { op = n === "kc" ? (/^(cot|thep|mong)$/.test(x.e.type) ? .92 : .42) : n === "xt" ? .2 : .07; col = n === "kc" ? (/^(cot|mong)$/.test(x.e.type) ? 0x9fb0bb : x.e.type === "thep" ? 0x4d6779 : 0xa9c6d4) : 0x8fb6d0; net = n === "kc" ? .85 : n === "xt" ? .4 : .13; day = n === "kc" ? 3 : 1; nc = 0x20323f; }
-        else { if (v === "thep" || /^(thep|mai)$/.test(x.e.type)) day = 1; if (v === "thep") col = MAU.thep; else { map = TX[v] || null; if (!map) col = MAU[v] || 0xb9b6ae; } if (v === "kinh") { op = .5; net = .7; } else if (n === "ht" && k === "ht") { net = .55; day = 1; } if (k === "ht" && n !== "ht") { net = .6; day = 2; } if (v === "san") { net = .25; } if (x.hoa) { net = .3; day = 1; } }
-        c.m.visible = true; if (m.map !== map) { m.map = map; m.needsUpdate = true; } m.color.setHex(col); if (m.transparent !== op < 1) { m.transparent = op < 1; m.needsUpdate = true; } m.opacity = op; m.depthWrite = op > .6; m.clippingPlanes = PL; c.m.castShadow = op > .3 && n !== "x"; c.m.renderOrder = op < 1 ? 2 : 0; m.emissive.setHex(0);
+        else { if (v === "thep" || /^(thep|mai)$/.test(x.e.type)) day = 1; if (v === "thep") col = MAU.thep; else { map = TX[v] || null; if (!map) col = MAU[v] || 0xb9b6ae; } if (v === "kinh") { op = .5; net = .7; } else if (n === "ht" && k === "ht") { net = .55; day = 1; } if (k === "ht" && n !== "ht") { net = .6; day = 2; } if (v === "san") net = 0; if (x.hoa) { net = .3; day = 1; } }
+        c.m.visible = true; if (m.map !== map) { m.map = map; m.needsUpdate = true; } m.color.setHex(col); if (m.transparent !== op < 1) { m.transparent = op < 1; m.needsUpdate = true; } m.opacity = op; m.depthWrite = op > .6; m.clippingPlanes = PL; c.m.castShadow = op > .3 && v !== "san"; c.m.renderOrder = op < 1 ? 2 : 0; m.emissive.setHex(0);
         c.L.forEach((l, i) => { l.visible = i < day; l.material.opacity = net; l.material.color.setHex(nc); l.material.clippingPlanes = PL; }); x.G.position.y = 0;
       }
     }
-    // nền: ô lưới trắng, cỏ; trục nét đứt
+    // nền cỏ; Kết cấu và X-quang thì cỏ trong mờ để thấy móng; trục nét đứt
     let N = null; function nen() {
-      if (N) return N; N = { o: new T.Group(), co: new T.Group(), tr: new T.Group() }; const r = size * 3, dat = (m, z, ro) => { const o = new T.Mesh(new T.CircleGeometry(r, 72), m); o.rotation.x = -Math.PI / 2; o.position.set(mid.x, z, mid.z); o.renderOrder = ro; return o; };
-      const luoi = dat(new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { r: { value: size * 1.6 }, c: { value: new T.Vector2(mid.x, mid.z) } }, vertexShader: "varying vec3 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: "varying vec3 p; uniform float r; uniform vec2 c; float n(float s, float w){ vec2 q = p.xz / s, f = fwidth(q), g = abs(fract(q - .5) - .5) / f; return (1. - min(min(g.x, g.y) / w, 1.)) * clamp(1.4 - 2.6 * max(f.x, f.y), 0., 1.); } void main(){ float a = max(n(1., 1.) * .16, n(5., 1.6) * .5) * smoothstep(r, r * .35, distance(p.xz, c)); gl_FragColor = vec4(.42, .44, .47, a); }" }), gz - .03, -2), bong = dat(new T.ShadowMaterial({ opacity: .2, transparent: true, depthWrite: false }), gz - .04, -1); bong.receiveShadow = true; N.o.add(luoi, bong);
+      if (N) return N; N = { co: new T.Group(), tr: new T.Group() }; const r = size * 3, dat = (m, z, ro) => { const o = new T.Mesh(new T.CircleGeometry(r, 72), m); o.rotation.x = -Math.PI / 2; o.position.set(mid.x, z, mid.z); o.renderOrder = ro; return o; };
       const cv = document.createElement("canvas"); cv.width = cv.height = 1024; const x = cv.getContext("2d"); let s = 11; const rd = () => (s = s * 16807 % 2147483647) / 2147483647; x.fillStyle = "#8a9f63"; x.fillRect(0, 0, 1024, 1024); const cham = (n, q, f) => { for (let i = 0; i < n; i++) { const X = rd() * 1024, Y = rd() * 1024, u = q * (.4 + rd()); for (const a of [-1024, 0, 1024]) for (const b of [-1024, 0, 1024]) if (X + a > -u && X + a < 1024 + u && Y + b > -u && Y + b < 1024 + u) f(X + a, Y + b, u); } };
       cham(420, 60, (X, Y, u) => { const g = x.createRadialGradient(X, Y, 0, X, Y, u); g.addColorStop(0, rd() < .5 ? "rgba(98,122,62,.16)" : "rgba(176,186,120,.15)"); g.addColorStop(1, "rgba(130,150,90,0)"); x.fillStyle = g; x.fillRect(X - u, Y - u, 2 * u, 2 * u); }); cham(26000, 5, (X, Y, u) => { x.strokeStyle = rd() < .5 ? "rgba(84,108,50,.3)" : "rgba(188,198,132,.26)"; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + (rd() - .5) * u, Y - u); x.stroke(); });
-      const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = 1000; t.repeat.set(r / 7, r / 7); t.anisotropy = 8; const co = dat(new T.MeshLambertMaterial({ map: t }), gz - .05, -2); co.receiveShadow = true; N.co.add(co);
+      const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = 1000; t.repeat.set(r / 7, r / 7); t.anisotropy = 8; const co = dat(khoet(new T.MeshLambertMaterial({ map: t })), gz - .05, -2); co.receiveShadow = true; N.co.add(co); N.m = co.material;
       const A = [], add = (a, b) => A.push(a.x, a.y, a.z, b.x, b.y, b.z), chuTr = (n, p) => N.tr.add(chu(n, p, { tron: 1, cao: 24 })), z = gz + .02, ax = (X, Y, ca) => { if (!X || !Y || !X.length || !Y.length) return; const c = L => [Math.min(...L.map(a => a[1])), Math.max(...L.map(a => a[1]))], [x0, x1] = c(X), [y0, y1] = c(Y); for (const [n, v] of X) { add(W(v, y0 - 4, z), W(v, y1 + 3, z)); chuTr(n, W(v, y0 - 5.2, z)); } if (ca) for (const [n, v] of Y) { add(W(x0 - 4, v, z), W(x1 + 3, v, z)); chuTr(n, W(x0 - 5.2, v, z)); } }; ax(grid.x, grid.y, true); ax(grid.x2, grid.y2, false);
-      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(A, 3)); const l = new T.LineSegments(g, new T.LineDashedMaterial({ color: 0xd9553a, dashSize: .9, gapSize: .45, transparent: true, opacity: .85 })); l.computeLineDistances(); N.tr.add(l); scene.add(N.o, N.co, N.tr); return N;
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(A, 3)); const l = new T.LineSegments(g, new T.LineDashedMaterial({ color: 0xd9553a, dashSize: .9, gapSize: .45, transparent: true, opacity: .85 })); l.computeLineDistances(); N.tr.add(l); scene.add(N.co, N.tr); return N;
     }
     function dat(kk) {
-      if (kk === k) return; if (kk && !luu) luu = scene.background; k = kk; if (!k) { for (const x of els) bo(x); an.clear(); cua.clear(); rieng = null; cat = null; PL = []; if (N) N.o.visible = N.co.visible = N.tr.visible = false; if (luu) scene.background = luu; luu = null; doi(false); draw(); return; }
-      const n = nen(), tr = k === "kc" || k === "xq"; n.o.visible = tr; n.co.visible = !tr; n.tr.visible = true; scene.background = new T.Color(tr ? 0xffffff : 0xb9c1a4); doi(true); draw();
+      if (kk === k) return; if (kk && !luu) luu = scene.background; k = kk; if (!k) { for (const x of els) bo(x); an.clear(); cua.clear(); rieng = null; cat = null; PL = []; if (N) N.co.visible = N.tr.visible = false; if (luu) scene.background = luu; luu = null; doi(false); draw(); return; }
+      const n = nen(), tr = k === "kc" || k === "xq"; n.co.visible = n.tr.visible = true; n.m.opacity = tr ? .62 : 1; n.m.transparent = tr; n.m.depthWrite = !tr; n.m.needsUpdate = true; scene.background = new T.Color(0xb9c1a4); doi(true); draw();
     }
     // mặt phẳng cắt. o: { t: 0 X | 1 Y | 2 Z, v, dao }
     function datCat(o) { cat = o; if (!o) PL = []; else { const n = o.t === 0 ? new V3(-1, 0, 0) : o.t === 1 ? new V3(0, 0, 1) : new V3(0, -1, 0), d = o.t === 1 ? o.v : o.v; const p = new T.Plane(n, d); if (o.dao) p.negate(); PL = [p]; } draw(); }
